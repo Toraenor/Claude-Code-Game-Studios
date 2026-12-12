@@ -42,6 +42,7 @@ public static class GameSceneBuilder
     // The driver HUD's progress bar must fit half the screen (the stock bar is as wide as the whole half)
     private const float SplitHudBarWidth = 520f;
     private const int JoinSortingOrder = 10;
+    private const int EndSortingOrder = 11;
 
     /// <summary>Creates every missing story-004 asset and prefab. Returns false if one could not be made.</summary>
     [MenuItem("PizzaRush/Create Game Prefabs")]
@@ -55,7 +56,7 @@ public static class GameSceneBuilder
 
         NameLayers(tuning);
         bool ok = CreateCookCamera(tuning) && CreateShell(tuning) && CreateGameTruck(tuning) && CreateSplitHud() && CreateSplitBoard()
-            && CreateJoinScreen() && CreateGameRun() && CreateSplitScreenSetup();
+            && CreateSwayGauge() && CreateEndScreen() && CreateJoinScreen() && CreateGameRun() && CreateSplitScreenSetup();
         AssetDatabase.SaveAssets();
         return ok;
     }
@@ -82,6 +83,8 @@ public static class GameSceneBuilder
         GameObject board = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SplitOrderBoard.prefab", scene);
         GameObject prompt = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "CookPrompt.prefab", scene);
         GameObject join = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "JoinScreen.prefab", scene);
+        GameObject gauge = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "KitchenSwayGauge.prefab", scene);
+        GameObject endScreen = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "EndScreen.prefab", scene);
         GameObject gameRun = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "GameRun.prefab", scene);
         GameObject split = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SplitScreenSetup.prefab", scene);
         RouteTuning routeTuning = AssetDatabase.LoadAssetAtPath<RouteTuning>(RouteTuningPath);
@@ -92,6 +95,8 @@ public static class GameSceneBuilder
         TruckController controller = truck.GetComponent<TruckController>();
         ChaseCamera chase = driverCamera.GetComponent<ChaseCamera>();
         Kitchen kitchen = truck.GetComponentInChildren<Kitchen>();
+        KitchenPhysics kitchenPhysics = kitchen != null ? kitchen.GetComponent<KitchenPhysics>() : null;
+        KitchenSwayGauge swayGauge = gauge.GetComponent<KitchenSwayGauge>();
         CookController cook = truck.GetComponentInChildren<CookController>();
         Camera cookCamera = truck.GetComponentInChildren<Camera>();
         DriverHud driverHud = hud.GetComponent<DriverHud>();
@@ -111,10 +116,13 @@ public static class GameSceneBuilder
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_truck", controller);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_cook", cook);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_run", run);
+        DrivingTestSceneBuilder.SetReference(gameRunComponent, "_kitchen", kitchen);
+        DrivingTestSceneBuilder.SetReference(gameRunComponent, "_endScreen", endScreen.GetComponent<EndScreen>());
+        DrivingTestSceneBuilder.SetReference(swayGauge, "_physics", kitchenPhysics);
         DrivingTestSceneBuilder.SetReference(splitSetup, "_cookCamera", cookCamera);
         DrivingTestSceneBuilder.SetReference(splitSetup, "_driverCamera", driverCamera.GetComponent<Camera>());
         SetList(splitSetup, "_cookDocuments", board.GetComponent<UIDocument>(), prompt.GetComponent<UIDocument>());
-        SetList(splitSetup, "_driverDocuments", hud.GetComponent<UIDocument>());
+        SetList(splitSetup, "_driverDocuments", hud.GetComponent<UIDocument>(), gauge.GetComponent<UIDocument>());
 
         // Start on the road centre, facing along the road
         float startX = RouteBuilder.CenterXAt(routeTuning, 0f);
@@ -128,10 +136,11 @@ public static class GameSceneBuilder
             || !Linked(driverHud, "_run") || !Linked(run, "_route") || kitchen == null || cook == null || cookCamera == null
             || !Linked(orderBoard, "_kitchen") || !Linked(cookPrompt, "_kitchen") || !Linked(cookPrompt, "_camera")
             || !Linked(gameRunComponent, "_join") || !Linked(gameRunComponent, "_truck") || !Linked(gameRunComponent, "_cook") || !Linked(gameRunComponent, "_run")
+            || !Linked(gameRunComponent, "_kitchen") || !Linked(gameRunComponent, "_endScreen") || !Linked(swayGauge, "_physics")
             || !Linked(splitSetup, "_cookCamera") || !Linked(splitSetup, "_driverCamera") || !Linked(splitSetup, "_tuning")
             || !ListLinked(splitSetup, "_cookDocuments") || !ListLinked(splitSetup, "_driverDocuments"))
         {
-            Debug.LogError("GameSceneBuilder: a scene link is missing (route truck, truck road, camera truck, HUD run, board or prompt kitchen, cook camera, game run or split-screen links); scene not saved.");
+            Debug.LogError("GameSceneBuilder: a scene link is missing (route truck, truck road, camera truck, HUD run, board or prompt kitchen, cook camera, game run, sway gauge or split-screen links); scene not saved.");
             return;
         }
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -245,6 +254,29 @@ public static class GameSceneBuilder
         tags.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    private static bool CreateSwayGauge()
+    {
+        if (Exists("KitchenSwayGauge")) return true;
+        GameObject root = new GameObject("KitchenSwayGauge");
+        UIDocument document = root.AddComponent<UIDocument>();
+        document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+        KitchenSwayGauge gauge = root.AddComponent<KitchenSwayGauge>();
+        // The kitchen physics is a scene link, set on the instance by the scene
+        return Save(root, "KitchenSwayGauge", gauge, document.panelSettings);
+    }
+
+    private static bool CreateEndScreen()
+    {
+        if (Exists("EndScreen")) return true;
+        GameObject root = new GameObject("EndScreen");
+        UIDocument document = root.AddComponent<UIDocument>();
+        document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+        document.sortingOrder = EndSortingOrder;
+        EndScreen screen = root.AddComponent<EndScreen>();
+        DrivingTestSceneBuilder.SetReference(screen, "_restartAction", Action("Lobby", "Start"));
+        return Save(root, "EndScreen", screen, document.panelSettings, "_restartAction");
+    }
+
     private static bool CreateJoinScreen()
     {
         if (Exists("JoinScreen")) return true;
@@ -328,7 +360,7 @@ public static class GameSceneBuilder
     private static bool Save(GameObject root, string name, Object component, PanelSettings panel, params string[] required)
     {
         string[] missing = required.Where(p => !Linked(component, p)).ToArray();
-        bool panelMissing = component is JoinScreen && panel == null;
+        bool panelMissing = (component is JoinScreen || component is EndScreen || component is KitchenSwayGauge) && panel == null;
         if (missing.Length > 0 || panelMissing)
         {
             Object.DestroyImmediate(root);

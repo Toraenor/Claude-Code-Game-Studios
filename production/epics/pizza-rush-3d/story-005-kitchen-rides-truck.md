@@ -1,12 +1,12 @@
 # Story 005: The kitchen rides the truck + win/lose
 
 > **Epic**: Pizza Rush 3D
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -58,12 +58,21 @@
 ## Files
 
 - PizzaCoop/Assets/Scripts/Kitchen/KitchenPhysics.cs
-- PizzaCoop/Assets/Scripts/Kitchen/KitchenPhysicsTuning.cs (ScriptableObject) + PizzaCoop/Assets/Data/KitchenPhysicsTuning.asset
-- PizzaCoop/Assets/Scripts/Game/RunState.cs (finish, deadline, win/lose)
+- PizzaCoop/Assets/Scripts/Kitchen/KitchenPhysicsTuning.cs
+- PizzaCoop/Assets/Data/KitchenPhysicsTuning.asset
 - PizzaCoop/Assets/Scripts/UI/KitchenSwayGauge.cs
 - PizzaCoop/Assets/Scripts/UI/EndScreen.cs
-
----
+- PizzaCoop/Assets/Scripts/Kitchen/Kitchen.cs
+- PizzaCoop/Assets/Scripts/Kitchen/CookController.cs
+- PizzaCoop/Assets/Scripts/Kitchen/Orders.cs
+- PizzaCoop/Assets/Scripts/Players/GameRun.cs
+- PizzaCoop/Assets/Scripts/UI/OrderBoard.cs
+- PizzaCoop/Assets/Editor/KitchenSceneBuilder.cs
+- PizzaCoop/Assets/Editor/GameSceneBuilder.cs
+- PizzaCoop/Assets/Prefabs/Kitchen.prefab
+- PizzaCoop/Assets/Prefabs/KitchenSwayGauge.prefab
+- PizzaCoop/Assets/Prefabs/EndScreen.prefab
+- PizzaCoop/Assets/Scenes/Game.unity
 
 ## QA Test Cases
 
@@ -84,3 +93,19 @@
 
 - Depends on: `production/epics/pizza-rush-3d/story-001-truck-driving-handling.md`, `production/epics/pizza-rush-3d/story-002-route-and-obstacles.md`, `production/epics/pizza-rush-3d/story-003-cooking-in-the-truck-kitchen.md`, `production/epics/pizza-rush-3d/story-004-two-players-split-screen.md`
 - Unlocks: None (completes the first slice)
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-12
+**Criteria**: 9/9 passing (AC-1 to AC-8 confirmed by the person after playing; AC-9 by the data asset)
+**Deviations**: Win/lose is in `GameRun.cs`, not a new `Game/RunState.cs`; four numeric tolerances are named constants in `KitchenPhysics.cs`; engine-check nits left open (`Kitchen.Physics` hides `UnityEngine.Physics`; `KitchenSceneBuilder` resaves `Kitchen.prefab` every run; `EndScreen.Show` null risk if disabled in Awake; gauge restyles every frame; item visuals not interpolated)
+**Test Evidence**: waived at qa.level minimal; screenshots in `production/qa/evidence/story-005-kitchen-rides-truck/`
+**Reviewed by**: self, no independent review
+
+## Calls beyond the design
+- Win needs every box standing in the rack; timeout always loses; win/lose in `GameRun.cs` · kept 2026-12-12
+- Loose items replace the counter list, any can be picked up, no Drop action; ruined pizzas removed and not counted; topping also misses above 0.03 m (`Kitchen.cs`, `KitchenPhysics.cs`) · kept 2026-12-12
+- Cook values: stumble 0.6 s, slide 6, bounce 0.2, rebound 0.35 above 1.2 m/s, half of an above-grip push; acts only when grounded and not stumbling; locked at run end; seed 1; jolt thresholds per 0.02 s step (`KitchenPhysicsTuning.asset`, `CookController.cs`) · kept 2026-12-12
+- Messages "A box fell out!", "It flew off the oven!", "Pizza on the floor!", "Whoa-oa!", "Whoa!", "Missed! It was sliding"; ON THE FLOOR in red (`OrderBoard.cs`); sway gauge prefab full at 45, grip mark 6, green/amber/red, 360x20 px 64 px up (`KitchenSwayGauge.cs`) · kept 2026-12-12
+- End screen titles, reasons and hint; restart on lobby Start after 1.5 s back to the join screen; spilled items land on the side the tuning's velocity sign gives (`EndScreen.cs`, `KitchenPhysics.cs`) · kept 2026-12-12

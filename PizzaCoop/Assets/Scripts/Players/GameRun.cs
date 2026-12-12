@@ -3,8 +3,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Runs the game scene's start: the join screen, then the countdown, then the run.
-/// Implements story-004 (design/game-brief.md, MVP feature 1). Phases: Joining -> Countdown -> Running.
+/// Runs the game scene's start: the join screen, then the countdown, then the run, then the end.
+/// Implements story-004 (design/game-brief.md, MVP feature 1) and, for the end, story-005 (Goal and fail state):
+/// the route's run reports the finish or the deadline (<see cref="RouteRun.OnRunEnded"/>); this decides win or lose
+/// from the orders in the rack and shows the end screen. Phases: Joining -> Countdown -> Running -> Ended.
 /// Until Running, the truck and the cook are locked and the route's deadline does not tick.
 /// Each device drives only its own role: when Start is pressed, the Driver action map is limited to the
 /// driver seat's device and the Cook map to the cook seat's device (InputActionMap.devices), so the left
@@ -12,7 +14,7 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class GameRun : MonoBehaviour
 {
-    private enum Phase { Joining, Countdown, Running }
+    private enum Phase { Joining, Countdown, Running, Ended }
 
     [SerializeField] private GameTuning _tuning;
     [Tooltip("Any action of the Driver map: its map is limited to the driver's device.")]
@@ -27,6 +29,10 @@ public class GameRun : MonoBehaviour
     [SerializeField] private CookController _cook;
     [Tooltip("Scene link: the route's run, held until the countdown ends.")]
     [SerializeField] private RouteRun _run;
+    [Tooltip("Scene link: the kitchen whose rack holds the boxed orders.")]
+    [SerializeField] private Kitchen _kitchen;
+    [Tooltip("Scene link: shown when the run ends.")]
+    [SerializeField] private EndScreen _endScreen;
 
     private Phase _phase;
     private float _left;
@@ -38,9 +44,9 @@ public class GameRun : MonoBehaviour
 
     private void Awake()
     {
-        if (_tuning == null || _driverMapAction == null || _cookMapAction == null || _join == null || _truck == null || _cook == null || _run == null)
+        if (_tuning == null || _driverMapAction == null || _cookMapAction == null || _join == null || _truck == null || _cook == null || _run == null || _kitchen == null || _endScreen == null)
         {
-            Debug.LogError("GameRun: the tuning, an input action or a scene link is not assigned. Use the GameRun prefab (Assets/Prefabs/GameRun.prefab) and link the join screen, truck, cook and run in the scene.", this);
+            Debug.LogError("GameRun: the tuning, an input action or a scene link is not assigned. Use the GameRun prefab (Assets/Prefabs/GameRun.prefab) and link the join screen, truck, cook, run, kitchen and end screen in the scene.", this);
             enabled = false;
             return;
         }
@@ -55,9 +61,28 @@ public class GameRun : MonoBehaviour
         _run.Route.TrafficPaused = true;
     }
 
-    private void OnEnable() => _join.StartRequested += BeginCountdown;
+    private void OnEnable()
+    {
+        _join.StartRequested += BeginCountdown;
+        _run.OnRunEnded += EndRun;
+    }
 
-    private void OnDisable() => _join.StartRequested -= BeginCountdown;
+    private void OnDisable()
+    {
+        _join.StartRequested -= BeginCountdown;
+        _run.OnRunEnded -= EndRun;
+    }
+
+    // Win: across the finish before the deadline with every order boxed in the rack. Anything else loses.
+    private void EndRun(RunState result)
+    {
+        _phase = Phase.Ended;
+        _cook.ControlLocked = true;
+        int ordered = _kitchen.Orders.Orders.Count;
+        RunOutcome outcome = result == RunState.TimedOut ? RunOutcome.LostTimeUp
+            : _kitchen.AllBoxedInRack ? RunOutcome.Won : RunOutcome.LostOrdersMissing;
+        _endScreen.Show(outcome, _kitchen.BoxesInRack, ordered);
+    }
 
     private void OnDestroy()
     {

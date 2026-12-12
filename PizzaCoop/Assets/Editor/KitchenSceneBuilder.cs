@@ -15,10 +15,13 @@ using UnityEngine.UIElements;
 /// Each prefab and asset is created only when missing, so edits made to it in the editor are kept.
 /// Layout: BINS, OVEN, COUNTER, RACK, TRASH and RACK_SLOTS of prototypes/pizza-rush-2/index.html,
 /// whose truck-local z points backwards; here z is flipped so +z points to the cab, as on the Truck.
+/// Story 005 adds KitchenPhysicsTuning.asset and a KitchenPhysics component on the Kitchen prefab; an existing
+/// Kitchen prefab gets the component added (and its tuning linked when empty), nothing else of it is touched.
 /// </summary>
 public static class KitchenSceneBuilder
 {
     private const string TuningPath = "Assets/Data/KitchenTuning.asset";
+    private const string PhysicsTuningPath = "Assets/Data/KitchenPhysicsTuning.asset";
     private const string ControlsPath = "Assets/Input/PizzaRushControls.inputactions";
     private const string PanelSettingsPath = "Assets/Data/HudPanelSettings.asset";
     private const string PrefabFolder = "Assets/Prefabs/";
@@ -39,7 +42,10 @@ public static class KitchenSceneBuilder
         if (AssetDatabase.LoadAssetAtPath<KitchenTuning>(TuningPath) == null)
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<KitchenTuning>(), TuningPath);
 
-        bool ok = CreateItemVisuals() && CreateCook() && CreateKitchen() && CreateTestTruck()
+        if (AssetDatabase.LoadAssetAtPath<KitchenPhysicsTuning>(PhysicsTuningPath) == null)
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<KitchenPhysicsTuning>(), PhysicsTuningPath);
+
+        bool ok = CreateItemVisuals() && CreateCook() && CreateKitchen() && AddPhysicsToKitchen() && CreateTestTruck()
             && CreateUi("OrderBoard", typeof(OrderBoard)) && CreateUi("CookPrompt", typeof(CookPrompt));
         AssetDatabase.SaveAssets();
         return ok;
@@ -245,6 +251,31 @@ public static class KitchenSceneBuilder
             return false;
         }
         return Save(root, "Kitchen", kitchen, "_tuning", "_ingredientPrefab", "_pizzaPrefab", "_boxPrefab");
+    }
+
+    // Adds KitchenPhysics to the Kitchen prefab when it has none, and links its tuning when that is empty
+    private static bool AddPhysicsToKitchen()
+    {
+        string path = PrefabFolder + "Kitchen.prefab";
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            KitchenPhysics physics = root.GetComponent<KitchenPhysics>();
+            if (physics == null) physics = root.AddComponent<KitchenPhysics>();
+            if (!Linked(physics, "_tuning"))
+                DrivingTestSceneBuilder.SetReference(physics, "_tuning", AssetDatabase.LoadAssetAtPath<KitchenPhysicsTuning>(PhysicsTuningPath));
+            if (!Linked(physics, "_tuning"))
+            {
+                Debug.LogError("KitchenSceneBuilder: could not link " + PhysicsTuningPath + " to the Kitchen prefab's KitchenPhysics; Kitchen prefab not changed.");
+                return false;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            return true;
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     // A stationary truck body with an open back, for playing the kitchen without driving (no scripts of ours)

@@ -596,6 +596,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &1309089499285215954
 GameObject:
@@ -805,6 +806,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &1613895530397875951
 GameObject:
@@ -983,6 +985,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &1960643051381787685
 GameObject:
@@ -1270,6 +1273,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &2743262920132779320
 GameObject:
@@ -1538,6 +1542,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &3731507820232233842
 GameObject:
@@ -2045,6 +2050,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &5546650227622532742
 GameObject:
@@ -2105,6 +2111,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &5804846804670423028
 GameObject:
@@ -2162,6 +2169,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &5836805931810765436
 GameObject:
@@ -3029,6 +3037,7 @@ MonoBehaviour:
   _coldColor: {r: 0.35, g: 0.16, b: 0.1, a: 1}
   _bakingColor: {r: 1, g: 0.55, b: 0.1, a: 1}
   _readyColor: {r: 0.3, g: 0.9, b: 0.35, a: 1}
+  _warningColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   _burntColor: {r: 0.08, g: 0.07, b: 0.07, a: 1}
 --- !u!1 &8761493675182633022
 GameObject:
@@ -3192,6 +3201,7 @@ GameObject:
   m_Component:
   - component: {fileID: 320185028599545664}
   - component: {fileID: 600424710095046814}
+  - component: {fileID: 5306892340823484141}
   m_Layer: 0
   m_Name: Kitchen
   m_TagString: Untagged
@@ -3257,6 +3267,19 @@ MonoBehaviour:
   _burntColor: {r: 0.16, g: 0.11, b: 0.08, a: 1}
   _carryHeight: 0.85
   _carryAhead: 0.35
+--- !u!114 &5306892340823484141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9148867494995686726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78fa8984f1f873f4b92e9dc509bd9f72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KitchenPhysics
+  _tuning: {fileID: 11400000, guid: 8d67cb68f0b8a98449f137cc2ccdf972, type: 2}
 --- !u!1001 &8875517102000080591
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -17,12 +17,15 @@ public class OrderBoard : MonoBehaviour
     [SerializeField] private string _title = "ORDERS";
     [SerializeField] private string _todoText = "TO DO";
     [SerializeField] private string _boxedText = "BOXED";
+    [Tooltip("Shown while the order's box lies on the floor (story 005).")]
+    [SerializeField] private string _spilledText = "ON THE FLOOR";
     [SerializeField] private int _titleSize = 26;
     [SerializeField] private int _nameSize = 22;
     [SerializeField] private int _detailSize = 15;
     [SerializeField] private Color _textColor = new Color(1f, 0.97f, 0.88f);
     [SerializeField] private Color _todoColor = new Color(1f, 0.8f, 0.3f);
     [SerializeField] private Color _boxedColor = new Color(0.45f, 1f, 0.55f);
+    [SerializeField] private Color _spilledColor = new Color(1f, 0.42f, 0.36f);
 
     [Header("Layout")]
     [SerializeField] private float _margin = 24f;
@@ -94,9 +97,9 @@ public class OrderBoard : MonoBehaviour
     {
         for (int i = 0; i < _status.Length; i++)
         {
-            bool boxed = _kitchen.Orders.Orders[i].Status == OrderStatus.Boxed;
-            _status[i].text = boxed ? _boxedText : _todoText;
-            _status[i].style.color = boxed ? _boxedColor : _todoColor;
+            OrderStatus status = _kitchen.Orders.Orders[i].Status;
+            _status[i].text = status == OrderStatus.Boxed ? _boxedText : status == OrderStatus.Spilled ? _spilledText : _todoText;
+            _status[i].style.color = status == OrderStatus.Boxed ? _boxedColor : status == OrderStatus.Spilled ? _spilledColor : _todoColor;
         }
     }
 

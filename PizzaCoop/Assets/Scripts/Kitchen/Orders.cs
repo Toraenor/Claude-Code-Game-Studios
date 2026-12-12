@@ -23,8 +23,8 @@ public class Recipe
         other.Count == toppings.Length && toppings.All(t => other.Contains(t));
 }
 
-/// <summary>Where an order stands.</summary>
-public enum OrderStatus { ToDo, Boxed }
+/// <summary>Where an order stands: to do, boxed (in the rack, or in the cook's hands), or its box is on the floor.</summary>
+public enum OrderStatus { ToDo, Boxed, Spilled }
 
 /// <summary>One line of the order board.</summary>
 public class Order
@@ -90,6 +90,20 @@ public class OrderList
         _orders[orderIndex].Status = OrderStatus.Boxed;
         Changed?.Invoke();
         return BoxResult.Boxed;
+    }
+
+    /// <summary>Marks an order's box as fallen out of the rack: it stays so until the box is put back (<see cref="Rebox"/>).</summary>
+    public void Spill(int orderIndex)
+    {
+        _orders[orderIndex].Status = OrderStatus.Spilled;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Marks an order boxed again (its fallen box was put back in the rack).</summary>
+    public void Rebox(int orderIndex)
+    {
+        _orders[orderIndex].Status = OrderStatus.Boxed;
+        Changed?.Invoke();
     }
 
     /// <summary>Puts a boxed order back to "to do" (its box was thrown away).</summary>
