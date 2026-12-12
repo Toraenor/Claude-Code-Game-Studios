@@ -1,0 +1,1352 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Does bad driving make the cook's job chaotic in a funny way, and does it push the two players to shout at each other? -->
+<!-- Date: 2026-12-12 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizza Rush 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1016; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  #wrap { position: relative; margin: 0 auto; }
+  #wrap canvas { position: absolute; left: 0; top: 0; display: block; }
+  #gl { filter: sepia(0.14) saturate(1.08) contrast(1.04); }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="gl"></canvas><canvas id="game"></canvas></div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;
+const W = 1280, H = 720;
+const PIXEL = false;
+const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
+const TITLE = 'Pizza Rush 3D';
+const CONTROLS = [
+  'Join: Enter (keyboard) or A (gamepad). Press twice on one keyboard to take both seats.',
+  'DRIVER: stick / arrows steer, RT / Up gas, LT / Down brake, Y / Backspace reset, B / Right Shift honk',
+  'COOK: stick / WASD move, A / E take - place - use (or click), B / Q shout',
+];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+let vseed = 11; // visual-only noise (grain, shake, wobble): looks never change the game
+function vr() { vseed = (Math.imul(vseed, 1664525) + 1013904223) >>> 0; return vseed / 4294967296; }
+const events = [];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+function hash(n) { let x = Math.imul(n | 0, 2654435761) ^ 0x5bd1e995; x ^= x >>> 13; x = Math.imul(x, 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; }
+
+// ---- Screen: a WebGL canvas under a 2D overlay for the HUD and the film look ------------------
+const wrap = document.getElementById('wrap');
+const glCanvas = document.getElementById('gl');
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: !CHEAP });
+renderer.setPixelRatio(CHEAP ? 0.5 : Math.min(2, devicePixelRatio || 1));
+renderer.setScissorTest(true);
+let RW = W, RH = H; // renderer size in CSS px
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H), r = s * (devicePixelRatio || 1);
+  RW = Math.round(W * s); RH = Math.round(H * s);
+  wrap.style.width = RW + 'px'; wrap.style.height = RH + 'px';
+  wrap.style.marginTop = Math.max(0, Math.floor((innerHeight - RH) / 2)) + 'px';
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = RW + 'px'; canvas.style.height = RH + 'px';
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  renderer.setSize(RW, RH, false); glCanvas.style.width = RW + 'px'; glCanvas.style.height = RH + 'px';
+}
+addEventListener('resize', fit); fit();
+function text(s, x, y, size, c, align = 'center', weight = 'bold', stroke = null) {
+  ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = stroke; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function circle(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+
+// ---- Input: keyboard, mouse and gamepads -------------------------------------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code === 'Tab' || e.code === 'Backspace' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => { startAudio(); hit.add('Mouse0'); });
+addEventListener('blur', () => down.clear());
+let padNow = {}, padPrev = {}, padAxes = {};
+function pollPads() {
+  padPrev = padNow; padNow = {}; padAxes = {};
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) {
+    if (!gp) continue;
+    padNow[gp.index] = gp.buttons.map(b => b.pressed || b.value > 0.5);
+    padAxes[gp.index] = { ax: gp.axes.slice(), bv: gp.buttons.map(b => b.value) };
+  }
+}
+const padDown = (i, b) => !!(padNow[i] && padNow[i][b]);
+const padHit = (i, b) => padDown(i, b) && !(padPrev[i] && padPrev[i][b]);
+const dz = v => Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82;
+
+// ---- Audio ---------------------------------------------------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out, engine: null };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3, slide = 0, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+  g.gain.setValueAtTime(0.0001, audio.ac.currentTime); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  pick: () => tone(660, 0.08, 'triangle', 0.25, 1.3),
+  place: () => tone(420, 0.09, 'triangle', 0.25, 0.8),
+  top: () => { tone(520, 0.06, 'triangle', 0.2); tone(780, 0.08, 'triangle', 0.15, 1, 0.05); },
+  thud: k => tone(80, 0.2, 'sine', clamp(k / 8, 0.1, 0.6), 0.5),
+  boing: () => tone(220, 0.25, 'sine', 0.3, 2.4),
+  crash: () => { tone(130, 0.35, 'sawtooth', 0.45, 0.3); tone(70, 0.4, 'square', 0.3, 0.5); },
+  boxed: () => { tone(784, 0.12, 'triangle', 0.3); tone(1046, 0.2, 'triangle', 0.3, 1, 0.09); },
+  bad: () => tone(160, 0.3, 'square', 0.22, 0.6),
+  ding: () => tone(1318, 0.45, 'sine', 0.3),
+  shout: () => { tone(300, 0.25, 'sawtooth', 0.22, 1.7); tone(360, 0.2, 'sawtooth', 0.15, 1.5, 0.12); },
+  horn: () => { tone(330, 0.32, 'square', 0.22); tone(415, 0.32, 'square', 0.18); },
+  splat: () => tone(220, 0.22, 'sawtooth', 0.22, 0.25),
+  count: hi => tone(hi ? 1046 : 523, hi ? 0.4 : 0.15, 'square', 0.2),
+  whoosh: () => tone(600, 0.3, 'triangle', 0.18, 0.4),
+};
+function engineSound(v, on) {
+  if (!audio || CHEAP) return;
+  if (!audio.engine) {
+    const o = audio.ac.createOscillator(), f = audio.ac.createBiquadFilter(), g = audio.ac.createGain();
+    o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0;
+    o.connect(f).connect(g).connect(audio.out); o.start(); audio.engine = { o, g };
+  }
+  const t = audio.ac.currentTime;
+  audio.engine.o.frequency.setTargetAtTime(42 + v * 4.2, t, 0.06);
+  audio.engine.g.gain.setTargetAtTime(on && !muted ? 0.05 : 0, t, 0.1);
+}
+
+// =================================================================================
+// The look: toon shading in 3 bands with ink outlines (inverted hull)
+// =================================================================================
+const TOON_RAMP = (() => {
+  const t = new THREE.DataTexture(new Uint8Array([70, 160, 255]), 3, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+})();
+const matCache = new Map();
+function toon(color, unique = false, emissive = null) {
+  const key = color + '|' + emissive;
+  if (!unique && matCache.has(key)) return matCache.get(key);
+  const m = new THREE.MeshToonMaterial({ color, gradientMap: TOON_RAMP });
+  if (emissive) { m.emissive = new THREE.Color(emissive); m.emissiveIntensity = 0.8; }
+  if (!unique) matCache.set(key, m);
+  return m;
+}
+const olCache = new Map();
+function outlineMat(th) {
+  const key = th.toFixed(4);
+  if (olCache.has(key)) return olCache.get(key);
+  const m = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: th }, uColor: { value: new THREE.Color(0x1d1218) } }]),
+    vertexShader: `#include <fog_pars_vertex>
+      uniform float uT;
+      void main() {
+        vec3 dir = length(position) > 0.0001 ? normalize(position) : normal;
+        vec3 n = normalize(mix(normal, dir, 0.6));
+        vec4 mvPosition = modelViewMatrix * vec4(position + n * uT, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform vec3 uColor;
+      #include <fog_pars_fragment>
+      void main() { gl_FragColor = vec4(uColor, 1.0);
+        #include <fog_fragment>
+      }`,
+    side: THREE.BackSide, fog: true,
+  });
+  olCache.set(key, m); return m;
+}
+const geoCache = new Map();
+function G(key, make) { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); }
+const box = (w, h, d) => G(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+const cyl = (rt, rb, h, n = 16) => G(`c${rt},${rb},${h},${n}`, () => new THREE.CylinderGeometry(rt, rb, h, n));
+const sph = (r, n = 14) => G(`s${r},${n}`, () => new THREE.SphereGeometry(r, n, Math.max(6, n * 0.7 | 0)));
+// mk: a toon mesh with its ink outline; ol is the outline thickness in metres (0 for none)
+function mk(geo, color, ol = 0.03, opts = {}) {
+  const m = new THREE.Mesh(geo, opts.mat || toon(color));
+  if (ol > 0 && !opts.noOutline) m.add(new THREE.Mesh(geo, outlineMat(ol)));
+  return m;
+}
+function at(o, x, y, z, rx = 0, ry = 0, rz = 0) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; }
+function onLayer(o, l) { o.traverse(c => c.layers.set(l)); return o; }
+
+// =================================================================================
+// The game's constants
+// =================================================================================
+const LANE = 3.6, TW = 2.6, TL = 6.4;
+const CARDIM = { sedan: { w: 1.9, l: 4.2 }, van: { w: 2.1, l: 5.2 }, tractor: { w: 2.3, l: 3.9 } };
+const KIT = { x0: -1.12, x1: 1.12, z0: -1.45, z1: 3.05 };   // kitchen floor, truck-local (forward is -z)
+const FLOOR_Y = 0.62;
+const KINDS = ['dough', 'sauce', 'cheese', 'pepperoni', 'mushroom'];
+const NAMES = { dough: 'Dough', sauce: 'Sauce', cheese: 'Cheese', pepperoni: 'Pepperoni', mushroom: 'Mushrooms', pizza: 'Pizza', box: 'Pizza box' };
+const BINS = KINDS.map((k, i) => ({ kind: k, x: -1.12, z: -1.35 + i * 0.56, w: 0.44, d: 0.5, h: 0.75 }));
+const OVEN = { x: 0.55, z: -1.45, w: 0.57, d: 0.72, h: 0.95 };
+const COUNTER = { x: 0.5, z: -0.6, w: 0.62, d: 1.95, h: 0.85 };
+const RACK = { x: 0.55, z: 1.6, w: 0.57, d: 1.0, h: 1.55 };
+const TRASH = { x: -1.12, z: 2.45, w: 0.46, d: 0.55, h: 0.7 };
+const SOLIDS = [...BINS, OVEN, COUNTER, RACK, TRASH];
+const RACK_SLOTS = [0, 1, 2, 3, 4, 5].map(i => ({ x: 0.84, y: [0.12, 0.6, 1.08][i >> 1], z: [1.85, 2.35][i & 1] }));
+const RECIPES = [
+  { name: 'Margherita', tops: ['sauce', 'cheese'] },
+  { name: 'Pepperoni', tops: ['sauce', 'cheese', 'pepperoni'] },
+  { name: 'Funghi', tops: ['sauce', 'cheese', 'mushroom'] },
+  { name: 'Bianca', tops: ['cheese', 'mushroom'] },
+];
+const RAMP_L = 7, RAMP_H = 1.1;
+const REACH = 0.5;
+
+// ---- Seats: who plays which role, on which device (kept across restarts) ----
+const seats = { driver: null, cook: null }; // 'kb' or a gamepad index
+const devName = d => d === 'kb' ? 'Keyboard' : d === null ? '' : `Gamepad ${d + 1}`;
+
+// ---- The road ----
+function amp(s) { return lerp(tune.curveStart, tune.curveEnd, clamp(s / tune.routeLength, 0, 1)); }
+function center(s) { return amp(s) * (0.6 * Math.sin(s / 150 + 1) + 0.4 * Math.sin(s / 45)); }
+function slope(s) { return center(s + 0.5) - center(s - 0.5); }
+function roadY(s) {
+  for (const r of state.ramps) if (s >= r.s && s <= r.s + RAMP_L) return (s - r.s) / RAMP_L * RAMP_H;
+  return 0;
+}
+function progress() { return clamp(-state.truck.z / tune.routeLength, 0, 1); }
+
+// =================================================================================
+// World building
+// =================================================================================
+const scene3 = new THREE.Scene();
+const SKY = new THREE.Color('#f2e3bf');
+scene3.background = SKY;
+scene3.fog = new THREE.Fog(SKY, 90, 330);
+scene3.add(new THREE.HemisphereLight(0xfff3dc, 0x7d6fa8, 1.1));
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.5); sun.position.set(6, 12, 4); scene3.add(sun);
+const driverCam = new THREE.PerspectiveCamera(62, (W / 2) / H, 0.1, 600);
+driverCam.layers.enable(1);
+const cookCam = new THREE.PerspectiveCamera(52, (W / 2) / H, 0.1, 600);
+const showCam = new THREE.PerspectiveCamera(45, W / H, 0.1, 600); showCam.layers.enable(1);
+
+let world = null; // everything rebuilt on reset: road, hazards, decor
+function ribbon(s0, s1, step, offA, offB, y, color) {
+  const pos = [], idx = []; let n = 0;
+  for (let s = s0; s <= s1; s += step) {
+    const c = center(s), sl = slope(s), len = Math.hypot(1, sl), nx = 1 / len, nz = sl / len;
+    pos.push(c + nx * offA, y, -s + nz * offA, c + nx * offB, y, -s + nz * offB);
+    if (n > 0) { const a = (n - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    n++;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, toon(color)); return m;
+}
+function wallRibbon(s0, s1, step, off, y0, y1, color) {
+  const pos = [], idx = []; let n = 0;
+  for (let s = s0; s <= s1; s += step) {
+    const c = center(s), sl = slope(s), len = Math.hypot(1, sl), x = c + off / len, z = -s + off * sl / len;
+    pos.push(x, y0, z, x, y1, z);
+    if (n > 0) { const a = (n - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    n++;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ color, gradientMap: TOON_RAMP, side: THREE.DoubleSide })); return m;
+}
+function dashes(s0, s1, off, len, gap, w, color) {
+  const pos = [], idx = []; let n = 0;
+  for (let s = s0; s < s1; s += len + gap) {
+    for (const ss of [s, s + len]) {
+      const c = center(ss), sl = slope(ss), L = Math.hypot(1, sl), nx = 1 / L, nz = sl / L;
+      pos.push(c + nx * (off - w), 0.02, -ss + nz * (off - w), c + nx * (off + w), 0.02, -ss + nz * (off + w));
+    }
+    idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, toon(color));
+}
+function labelTexture(draw, w = 512, h = 128) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// ---- Figures (every one drawn as a model) ----
+function buildTruck() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const RED = '#d2402f', CREAM = '#fbf0da';
+  body.add(at(mk(box(2.5, 1.5, 1.7), RED, 0.04), 0, 1.4, -2.35));                       // cab
+  body.add(at(mk(box(2.4, 0.7, 0.5), RED, 0.04), 0, 0.95, -3.1));                        // nose
+  body.add(at(mk(box(2.2, 0.7, 0.08), '#2e5a7c', 0), 0, 1.75, -3.21));                   // windscreen
+  body.add(at(mk(box(2.6, 0.3, 0.3), '#5b5f66', 0.03), 0, 0.72, -3.4));                  // bumper
+  for (const x of [-0.85, 0.85]) body.add(at(mk(sph(0.17), '#ffe27a', 0.025, { mat: toon('#ffe27a', false, '#ffcc44') }), x, 1.05, -3.36));
+  for (const x of [-1.38, 1.38]) body.add(at(mk(box(0.12, 0.3, 0.2), RED, 0.02), x, 1.8, -2.9)); // mirrors
+  // the kitchen box: floor, walls (inner faces seen from the cook's camera)
+  const floorTex = labelTexture((c, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 2 ? '#e9d7b4' : '#d6bd94'; c.fillRect(x * w / 4, y * h / 8, w / 4, h / 8); } }, 128, 256);
+  const floor = new THREE.Mesh(box(2.3, 0.1, 4.55), new THREE.MeshToonMaterial({ map: floorTex, gradientMap: TOON_RAMP }));
+  body.add(at(floor, 0, FLOOR_Y - 0.05, 0.8));
+  // walls: the lower half is seen by both cameras; the upper half only by the driver's (cutaway for the cook)
+  const wallC = '#f6e7c8', upper = new THREE.Group();
+  for (const sx of [-1, 1]) {
+    body.add(at(mk(box(0.12, 1.0, 4.8), wallC, 0.04), sx * 1.24, FLOOR_Y + 0.5, 0.8));
+    upper.add(at(mk(box(0.12, 1.0, 4.8), wallC, 0.04), sx * 1.24, FLOOR_Y + 1.5, 0.8));
+    body.add(at(mk(box(0.04, 0.35, 4.8), RED, 0), sx * 1.31, FLOOR_Y + 0.5, 0.8));        // outer stripe
+    upper.add(at(mk(box(0.04, 0.12, 4.8), RED, 0), sx * 1.31, FLOOR_Y + 1.6, 0.8));
+  }
+  body.add(at(mk(box(2.6, 1.0, 0.12), wallC, 0.04), 0, FLOOR_Y + 0.5, -1.56));           // front wall
+  upper.add(at(mk(box(2.6, 1.0, 0.12), wallC, 0.04), 0, FLOOR_Y + 1.5, -1.56));
+  body.add(at(mk(box(2.6, 1.0, 0.12), '#e8d2a8', 0.04), 0, FLOOR_Y + 0.5, 3.16));        // back doors
+  upper.add(at(mk(box(2.6, 1.0, 0.12), '#e8d2a8', 0.04), 0, FLOOR_Y + 1.5, 3.16));
+  upper.add(at(mk(box(0.05, 1.8, 0.14), '#8a6a4a', 0), 0, FLOOR_Y + 1.0, 3.2));
+  upper.add(at(mk(box(0.7, 0.5, 0.14), '#2e5a7c', 0), -0.6, FLOOR_Y + 1.5, 3.2));
+  upper.add(at(mk(box(0.7, 0.5, 0.14), '#2e5a7c', 0), 0.6, FLOOR_Y + 1.5, 3.2));
+  onLayer(upper, 1); body.add(upper);
+  for (const x of [-0.95, 0.95]) body.add(at(mk(box(0.4, 0.15, 0.06), '#ff3b2a', 0, { mat: toon('#ff3b2a', false, '#aa1100') }), x, 0.85, 3.24));
+  const roof = new THREE.Group();
+  roof.add(at(mk(box(2.62, 0.14, 4.85), CREAM, 0.04), 0, FLOOR_Y + 2.06, 0.8));
+  roof.add(at(mk(cyl(0.05, 0.05, 0.8, 6), '#5b5f66', 0.02), 0, FLOOR_Y + 2.5, 0.8));
+  const sign = new THREE.Group(); sign.position.set(0, FLOOR_Y + 3.0, 0.8); sign.rotation.x = Math.PI / 2 - 0.25;
+  sign.add(mk(cyl(1.0, 1.0, 0.14, 24), '#e3a64b', 0.04)); sign.add(at(mk(cyl(0.85, 0.85, 0.16, 24), '#d1342a', 0), 0, 0.01, 0));
+  for (let i = 0; i < 6; i++) sign.add(at(mk(cyl(0.16, 0.16, 0.18, 10), '#f7d56b', 0), Math.cos(i) * 0.5, 0.02, Math.sin(i) * 0.5));
+  roof.add(sign); onLayer(roof, 1); body.add(roof);
+  const wheels = [];
+  for (const [x, z] of [[-1.2, -2.3], [1.2, -2.3], [-1.2, 2.2], [1.2, 2.2]]) {
+    const w = new THREE.Group(); w.position.set(x, 0.5, z);
+    const tyre = mk(cyl(0.5, 0.5, 0.42, 16), '#24222a', 0.035); tyre.rotation.z = Math.PI / 2; w.add(tyre);
+    const hub = mk(cyl(0.22, 0.22, 0.44, 8), '#e9e3d6', 0); hub.rotation.z = Math.PI / 2; w.add(hub);
+    root.add(w); wheels.push(w);
+  }
+  const shadow = new THREE.Mesh(cyl(1, 1, 0.01, 20), new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.35, depthWrite: false }));
+  shadow.scale.set(1.6, 1, 3.6); root.add(shadow);
+  const kitchen = new THREE.Group(); kitchen.position.y = FLOOR_Y; body.add(kitchen);
+  return { root, body, wheels, kitchen, shadow };
+}
+function buildCar(kind, color) {
+  const g = new THREE.Group();
+  const wheel = (x, z, r, w = 0.3) => { const t = mk(cyl(r, r, w, 12), '#24222a', 0.03); t.rotation.z = Math.PI / 2; return at(t, x, r, z); };
+  if (kind === 'sedan') {
+    g.add(at(mk(box(1.9, 0.7, 4.2), color, 0.035), 0, 0.6, 0));
+    g.add(at(mk(box(1.6, 0.6, 2.0), '#f4efe4', 0.035), 0, 1.2, 0.2));
+    g.add(at(mk(box(1.5, 0.45, 0.06), '#2e5a7c', 0), 0, 1.2, -0.82));
+    g.add(at(mk(box(1.5, 0.45, 0.06), '#2e5a7c', 0), 0, 1.2, 1.22));
+    for (const [x, z] of [[-0.95, -1.3], [0.95, -1.3], [-0.95, 1.3], [0.95, 1.3]]) g.add(wheel(x, z, 0.36));
+    for (const x of [-0.6, 0.6]) g.add(at(mk(box(0.4, 0.15, 0.05), '#ff3b2a', 0), x, 0.75, 2.12));
+  } else if (kind === 'van') {
+    g.add(at(mk(box(2.1, 1.9, 5.2), color, 0.04), 0, 1.3, 0));
+    g.add(at(mk(box(1.8, 0.6, 0.06), '#2e5a7c', 0), 0, 1.75, -2.62));
+    g.add(at(mk(box(2.12, 0.18, 3.6), '#f4efe4', 0), 0, 1.0, 0.5));
+    for (const [x, z] of [[-1.05, -1.7], [1.05, -1.7], [-1.05, 1.7], [1.05, 1.7]]) g.add(wheel(x, z, 0.4));
+    for (const x of [-0.7, 0.7]) g.add(at(mk(box(0.4, 0.2, 0.05), '#ff3b2a', 0), x, 0.9, 2.62));
+  } else { // tractor: big back wheels, small front, open cab frame
+    g.add(at(mk(box(1.0, 0.9, 2.2), color, 0.035), 0, 1.15, -0.7));
+    g.add(at(mk(cyl(0.08, 0.08, 0.9, 8), '#3a3a3a', 0.02), 0.3, 1.9, -1.3));
+    for (const [x, z] of [[-0.75, 0.5], [0.75, 0.5], [-0.75, 1.5], [0.75, 1.5]]) g.add(at(mk(box(0.08, 1.4, 0.08), '#3a3a3a', 0.02), x, 1.9, z));
+    g.add(at(mk(box(1.7, 0.1, 1.3), color, 0.03), 0, 2.62, 1.0));
+    g.add(at(mk(box(0.8, 0.5, 0.6), '#7a5a3a', 0.02), 0, 1.3, 1.0));
+    g.add(wheel(-1.0, 1.1, 0.85, 0.5)); g.add(wheel(1.0, 1.1, 0.85, 0.5));
+    g.add(wheel(-0.7, -1.4, 0.42)); g.add(wheel(0.7, -1.4, 0.42));
+  }
+  const sh = new THREE.Mesh(cyl(1, 1, 0.01, 16), new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.3, depthWrite: false }));
+  const d = CARDIM[kind]; sh.scale.set(d.w * 0.6, 1, d.l * 0.55); sh.position.y = 0.02; g.add(sh);
+  return g;
+}
+function buildCone() {
+  const g = new THREE.Group();
+  g.add(at(mk(box(0.5, 0.06, 0.5), '#d65a14', 0.02), 0, 0.03, 0));
+  g.add(at(mk(G('cone', () => new THREE.ConeGeometry(0.24, 0.72, 14)), '#ff7a1a', 0.025), 0, 0.42, 0));
+  g.add(at(mk(cyl(0.155, 0.185, 0.12, 14), '#ffffff', 0), 0, 0.42, 0));
+  return g;
+}
+function buildPothole() {
+  const g = new THREE.Group();
+  g.add(at(mk(cyl(0.75, 0.75, 0.02, 14), '#3a3b40', 0), 0, 0.02, 0)); g.children[0].scale.set(1, 1, 0.7);
+  g.add(at(mk(cyl(0.55, 0.55, 0.03, 12), '#151519', 0), 0.05, 0.03, 0)); g.children[1].scale.set(1, 1, 0.65);
+  g.add(at(mk(box(0.18, 0.08, 0.12), '#5a5c62', 0.012), 0.7, 0.05, 0.25, 0, 0.5));
+  g.add(at(mk(box(0.12, 0.06, 0.1), '#5a5c62', 0.012), -0.65, 0.04, -0.3, 0, 1.2));
+  return g;
+}
+function buildOil() {
+  const g = new THREE.Group();
+  for (const [x, z, r] of [[0, 0, 2.0], [1.4, 0.8, 1.1], [-1.5, -0.5, 0.9]]) g.add(at(mk(cyl(r, r, 0.02, 18), '#141418', 0), x, 0.025, z));
+  for (const [x, z, r, c] of [[-0.4, -0.3, 0.6, '#6b4fc8'], [0.5, 0.4, 0.45, '#2fb6c9'], [0.1, 0.9, 0.3, '#e0b23a']]) { const m = mk(cyl(r, r, 0.02, 12), c, 0); m.scale.z = 0.35; g.add(at(m, x, 0.04, z)); }
+  return g;
+}
+function buildSpeedBump(width) {
+  const g = new THREE.Group(), n = 12, w = width / n;
+  for (let i = 0; i < n; i++) g.add(at(mk(box(w, 0.16, 0.7), i % 2 ? '#1f1f22' : '#f2c230', i === 0 ? 0 : 0), -width / 2 + w * (i + 0.5), 0.08, 0));
+  return g;
+}
+function buildRamp(width) {
+  const g = new THREE.Group(), ang = Math.atan2(RAMP_H, RAMP_L), len = Math.hypot(RAMP_L, RAMP_H);
+  const deck = mk(box(width, 0.2, len), '#b4824a', 0.04); deck.rotation.x = ang; deck.position.set(0, RAMP_H / 2 - 0.08, -RAMP_L / 2); g.add(deck);
+  for (let i = 0; i < 3; i++) { const ch = mk(box(width * 0.15, 0.03, 0.5), '#f2c230', 0); ch.rotation.x = ang; ch.position.set((i - 1) * width * 0.3, RAMP_H * (0.25 + i * 0.25) + 0.05, -RAMP_L * (0.25 + i * 0.25)); g.add(ch); }
+  g.add(at(mk(box(width, RAMP_H, 0.3), '#8a5f33', 0.04), 0, RAMP_H / 2, -RAMP_L + 0.15));
+  for (const sx of [-1, 1]) { const p = mk(box(0.4, 1.8, 0.4), '#1f1f22', 0.03); g.add(at(p, sx * (width / 2 + 0.4), 0.9, -RAMP_L)); const s = mk(box(0.8, 0.8, 0.06), '#f2c230', 0.02); g.add(at(s, sx * (width / 2 + 0.4), 1.9, -RAMP_L + 0.25, 0, 0, Math.PI / 4)); }
+  return g;
+}
+function buildTree(v) {
+  const g = new THREE.Group();
+  g.add(at(mk(cyl(0.22, 0.3, 2.2, 8), '#8a5a35', 0.04), 0, 1.1, 0));
+  const c = ['#4f9a3e', '#5aa64a', '#6aa84a'][v % 3];
+  g.add(at(mk(sph(1.5, 12), c, 0.06), 0, 3.0, 0)); g.children[1].scale.set(1, 1.15, 1);
+  g.add(at(mk(sph(0.9, 10), c, 0.05), 0.9, 2.4, 0.3));
+  return g;
+}
+function buildBush() { const g = new THREE.Group(); for (const [x, r] of [[-0.5, 0.7], [0.4, 0.85], [1.1, 0.55]]) g.add(at(mk(sph(r, 10), '#3f8a3a', 0.05), x, r * 0.75, 0)); return g; }
+function buildHay() { const g = new THREE.Group(); const h = mk(cyl(0.7, 0.7, 1.4, 14), '#e6c15a', 0.05); h.rotation.z = Math.PI / 2; g.add(at(h, 0, 0.7, 0)); g.add(at(mk(cyl(0.72, 0.72, 0.1, 14), '#c49a3a', 0), 0, 0.7, 0, 0, 0, Math.PI / 2)); return g; }
+function buildCloud() { const g = new THREE.Group(); for (const [x, y, r] of [[0, 0, 6], [6, -1, 4.5], [-6, -1, 4.5], [2, 3, 4]]) g.add(at(mk(sph(r, 10), '#fffaf0', 0.25), x, y, 0)); return g; }
+function buildArch(width) {
+  const g = new THREE.Group();
+  for (const sx of [-1, 1]) g.add(at(mk(box(0.6, 6, 0.6), '#d2402f', 0.05), sx * (width / 2 + 1), 3, 0));
+  const tex = labelTexture((c, w, h) => { for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#1d1218' : '#fffaf0'; c.fillRect(i * w / 32, j * 16, w / 32, 16); }
+    c.fillStyle = '#d2402f'; c.fillRect(0, 32, w, h - 32); c.fillStyle = '#fff3dc'; c.font = 'bold 72px Trebuchet MS'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DELIVERY!', w / 2, 32 + (h - 32) / 2); }, 512, 128);
+  const banner = new THREE.Mesh(box(width + 2.6, 1.6, 0.2), [toon('#d2402f'), toon('#d2402f'), toon('#d2402f'), toon('#d2402f'), new THREE.MeshToonMaterial({ map: tex, gradientMap: TOON_RAMP }), new THREE.MeshToonMaterial({ map: tex, gradientMap: TOON_RAMP })]);
+  banner.add(new THREE.Mesh(box(width + 2.6, 1.6, 0.2), outlineMat(0.05)));
+  g.add(at(banner, 0, 5.6, 0));
+  return g;
+}
+// ---- Kitchen models ----
+function ingredientMesh(kind, s = 1) {
+  const g = new THREE.Group();
+  if (kind === 'dough') { const m = mk(sph(0.13, 12), '#f3dcae', 0.015); m.scale.set(1, 0.7, 1); g.add(at(m, 0, 0.09, 0)); }
+  else if (kind === 'sauce') { g.add(at(mk(cyl(0.12, 0.1, 0.16, 14), '#8a8f98', 0.015), 0, 0.08, 0)); g.add(at(mk(cyl(0.105, 0.105, 0.02, 14), '#c8202b', 0), 0, 0.165, 0)); g.add(at(mk(cyl(0.015, 0.015, 0.28, 6), '#6b4a2a', 0.008), 0.05, 0.24, 0, 0, 0, -0.4)); }
+  else if (kind === 'cheese') { g.add(at(mk(cyl(0.15, 0.15, 0.12, 3), '#f7c948', 0.015), 0, 0.06, 0)); for (const [x, z] of [[0.02, 0.02], [-0.04, -0.03]]) g.add(at(mk(sph(0.025, 6), '#e0a922', 0), x, 0.12, z)); }
+  else if (kind === 'pepperoni') { for (let i = 0; i < 3; i++) g.add(at(mk(cyl(0.07, 0.07, 0.03, 12), i === 1 ? '#b52a24' : '#c9362e', 0.01), (i - 1) * 0.06, 0.03 + i * 0.025, (i % 2) * 0.04)); }
+  else if (kind === 'mushroom') { g.add(at(mk(cyl(0.035, 0.045, 0.1, 8), '#efe3cf', 0.01), 0, 0.05, 0)); const cap = mk(G('cap', () => new THREE.SphereGeometry(0.1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), '#9b6b45', 0.012); g.add(at(cap, 0, 0.09, 0)); }
+  g.scale.setScalar(s); return g;
+}
+const CRUST = ['#f3dcae', '#ebc583', '#d4914a', '#3b2a20'];
+function pizzaStage(p) { return p.cook >= tune.burnTime ? 3 : p.cook >= tune.ovenTime ? 2 : p.cook > 0.1 ? 1 : 0; }
+function pizzaMesh(p) {
+  const g = new THREE.Group(), st = pizzaStage(p), burnt = st === 3;
+  g.add(at(mk(cyl(0.24, 0.24, 0.05, 20), CRUST[st], 0.014), 0, 0.025, 0));
+  const has = k => p.toppings.includes(k);
+  if (has('sauce')) g.add(at(mk(cyl(0.2, 0.2, 0.02, 20), burnt ? '#3b1612' : st === 2 ? '#b3261e' : '#d1342a', 0), 0, 0.055, 0));
+  if (has('cheese')) for (let i = 0; i < 7; i++) { const a = hash(p.id * 31 + i) * 6.28, r = hash(p.id * 17 + i) * 0.12; const m = mk(sph(0.055, 8), burnt ? '#4a3a1a' : st === 2 ? '#f2b33d' : '#fbe08a', 0); m.scale.set(1, 0.3, 0.8); g.add(at(m, Math.cos(a) * r, 0.07, Math.sin(a) * r)); }
+  if (has('pepperoni')) for (let i = 0; i < 6; i++) { const a = i * 1.05 + hash(p.id) * 2, r = 0.07 + (i % 2) * 0.06; g.add(at(mk(cyl(0.035, 0.035, 0.015, 10), burnt ? '#2a0e0e' : '#a11d1d', 0), Math.cos(a) * r, 0.085, Math.sin(a) * r)); }
+  if (has('mushroom')) for (let i = 0; i < 5; i++) { const a = i * 1.26 + hash(p.id + 5) * 3, r = 0.13 - (i % 2) * 0.07; const m = mk(sph(0.035, 6), burnt ? '#2a2018' : '#8a5f3c', 0); m.scale.set(1, 0.4, 1); g.add(at(m, Math.cos(a) * r, 0.085, Math.sin(a) * r)); }
+  g.userData.stage = st; g.userData.tops = p.toppings.join();
+  return g;
+}
+function boxMesh() {
+  const g = new THREE.Group();
+  g.add(at(mk(box(0.5, 0.09, 0.5), '#d9b98a', 0.015), 0, 0.045, 0));
+  g.add(at(mk(cyl(0.12, 0.12, 0.01, 14), '#d2402f', 0), 0, 0.095, 0));
+  g.add(at(mk(cyl(0.07, 0.07, 0.012, 10), '#f7d56b', 0), 0, 0.1, 0));
+  return g;
+}
+function buildCook() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const torso = mk(sph(0.3, 14), '#f7f5f0', 0.025); torso.scale.set(1, 1.15, 0.9); body.add(at(torso, 0, 0.6, 0));
+  body.add(at(mk(G('kerchief', () => new THREE.ConeGeometry(0.12, 0.16, 3)), '#d2402f', 0.012), 0, 0.84, -0.22, Math.PI / 2 + 0.3, 0, 0));
+  for (const y of [0.52, 0.66]) body.add(at(mk(sph(0.03, 6), '#1d1218', 0), 0.0, y, -0.27));
+  const head = new THREE.Group(); head.position.set(0, 1.08, 0); body.add(head);
+  head.add(mk(sph(0.24, 16), '#f1c39b', 0.025));
+  for (const x of [-0.08, 0.08]) { const e = mk(sph(0.06, 10), '#1d1218', 0); e.scale.set(0.7, 1.25, 0.5); head.add(at(e, x, 0.04, -0.2)); head.add(at(mk(sph(0.018, 6), '#ffffff', 0), x + 0.015, 0.09, -0.235)); }
+  head.add(at(mk(sph(0.06, 10), '#e0504a', 0.012), 0, -0.04, -0.24));
+  head.add(at(mk(G('smile', () => new THREE.TorusGeometry(0.08, 0.014, 6, 12, Math.PI)), '#1d1218', 0), 0, -0.08, -0.2, 0, 0, Math.PI));
+  head.add(at(mk(cyl(0.17, 0.15, 0.22, 14), '#ffffff', 0.02), 0, 0.27, 0));
+  for (const [x, z] of [[-0.1, 0], [0.1, 0], [0, -0.09], [0, 0.09]]) head.add(at(mk(sph(0.13, 10), '#ffffff', 0.02), x, 0.42, z));
+  const arm = sx => { const a = new THREE.Group(); a.position.set(sx * 0.3, 0.78, 0); a.add(at(mk(cyl(0.035, 0.035, 0.42, 6), '#1d1218', 0), 0, -0.2, 0)); const glove = mk(sph(0.085, 10), '#ffffff', 0.018); a.add(at(glove, 0, -0.42, 0)); a.add(at(mk(sph(0.035, 6), '#ffffff', 0.01), sx * 0.06, -0.38, -0.04)); body.add(a); return a; };
+  const leg = sx => { const l = new THREE.Group(); l.position.set(sx * 0.11, 0.3, 0); l.add(at(mk(cyl(0.04, 0.04, 0.26, 6), '#1d1218', 0), 0, -0.13, 0)); const shoe = mk(sph(0.09, 10), '#3a2a22', 0.015); shoe.scale.set(0.9, 0.6, 1.5); l.add(at(shoe, 0, -0.27, -0.05)); g.add(l); return l; };
+  const shadow = new THREE.Mesh(cyl(0.3, 0.3, 0.005, 14), new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.35, depthWrite: false }));
+  return { g, body, head, armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1), shadow };
+}
+function buildKitchen(k) {
+  for (const b of BINS) {
+    const g = new THREE.Group(); g.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
+    g.add(at(mk(box(b.w, b.h, b.d), '#a8733f', 0.025), 0, b.h / 2, 0));
+    g.add(at(mk(box(b.w - 0.08, 0.02, b.d - 0.08), '#5e3d22', 0), 0, b.h + 0.005, 0));
+    for (let i = 0; i < 3; i++) g.add(at(ingredientMesh(b.kind, 0.8), (i - 1) * 0.08, b.h, (i % 2 - 0.5) * 0.15));
+    k.add(g);
+  }
+  const ov = new THREE.Group(); ov.position.set(OVEN.x + OVEN.w / 2, 0, OVEN.z + OVEN.d / 2);
+  ov.add(at(mk(box(OVEN.w, OVEN.h, OVEN.d), '#3b3f46', 0.025), 0, OVEN.h / 2, 0));
+  const glow = new THREE.Mesh(box(OVEN.w - 0.1, 0.02, OVEN.d - 0.1), new THREE.MeshToonMaterial({ color: '#5a2a1a', gradientMap: TOON_RAMP, emissive: new THREE.Color('#000000') }));
+  ov.add(at(glow, 0, OVEN.h + 0.01, 0));
+  for (let i = 0; i < 4; i++) ov.add(at(mk(box(OVEN.w - 0.08, 0.02, 0.02), '#9aa1ab', 0), 0, OVEN.h + 0.03, -0.24 + i * 0.16));
+  ov.add(at(mk(box(0.04, 0.4, 0.5), '#9aa1ab', 0.01), -OVEN.w / 2 - 0.02, 0.5, 0));
+  ov.add(at(mk(cyl(0.08, 0.08, 1.0, 10), '#5b5f66', 0.02), 0.15, OVEN.h + 0.6, 0.2));
+  k.add(ov); k.userData.ovenGlow = glow;
+  const ct = new THREE.Group(); ct.position.set(COUNTER.x + COUNTER.w / 2, 0, COUNTER.z + COUNTER.d / 2);
+  ct.add(at(mk(box(COUNTER.w - 0.06, COUNTER.h - 0.06, COUNTER.d - 0.06), '#b07a45', 0.025), 0, (COUNTER.h - 0.06) / 2, 0));
+  ct.add(at(mk(box(COUNTER.w, 0.06, COUNTER.d), '#cfd8e0', 0.02), 0, COUNTER.h - 0.03, 0));
+  k.add(ct);
+  const rk = new THREE.Group(); rk.position.set(RACK.x + RACK.w / 2, 0, RACK.z + RACK.d / 2);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rk.add(at(mk(box(0.04, RACK.h, 0.04), '#7f8892', 0.012), x * (RACK.w / 2 - 0.03), RACK.h / 2, z * (RACK.d / 2 - 0.03)));
+  for (const y of [0.1, 0.58, 1.06, 1.52]) rk.add(at(mk(box(RACK.w, 0.03, RACK.d), '#9aa3ad', 0.012), 0, y, 0));
+  k.add(rk);
+  const tr = new THREE.Group(); tr.position.set(TRASH.x + TRASH.w / 2, 0, TRASH.z + TRASH.d / 2);
+  tr.add(at(mk(cyl(0.22, 0.19, TRASH.h, 14), '#56684f', 0.02), 0, TRASH.h / 2, 0));
+  tr.add(at(mk(cyl(0.24, 0.24, 0.05, 14), '#3f4d3c', 0.015), 0, TRASH.h, 0));
+  k.add(tr);
+}
+
+// =================================================================================
+// State
+// =================================================================================
+let scene, state;
+function clearWorld() {
+  if (!world) return;
+  scene3.remove(world.root);
+  world = null;
+}
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  clearWorld();
+  state = {
+    t: 0, count: tune.countdown, gained: '', reason: '', stars: 0,
+    truck: { x: center(0), y: 0, z: 0, vx: 0, vz: 0, vy: 0, th: Math.atan(slope(0)), steer: 0, oil: 0, spin: 0, b: 0, vb: 0, braking: false, flash: 0, resetCd: 0, airborne: false, sq: 0 },
+    obs: [], cars: [], ramps: [], fx: [],
+    cook: { x: 0, y: 0, z: 1.0, vx: 0, vy: 0, vz: 0, fx: 0, fz: -1, stumble: 0, sq: 0, walk: 0 },
+    held: null, items: [], splats: [], oven: { pizza: null, done: false, burnt: false }, rack: [null, null, null, null, null, null],
+    orders: [], nextId: 1, popups: [], banner: null, hint: '',
+    meter: 0, gx: 0, gz: 0, shake: 0, wob: 0, wobT: 0, pFloorY: FLOOR_Y, pVertV: 0,
+    stats: { crashes: 0, potholes: 0, jumps: 0, made: 0, wasted: 0, spills: 0, top: 0 },
+    camPos: null,
+  };
+  generate();
+  buildWorld();
+}
+function generate() {
+  const L = tune.routeLength;
+  for (let i = 0; i < tune.ramps; i++) state.ramps.push({ s: L * (0.68 + i * 0.1) + rng() * 40 });
+  let s = 70;
+  while (s < L - 60) {
+    const p = s / L, r = rng(), lane = Math.floor(rng() * 3) - 1;
+    if (!state.ramps.some(q => s > q.s - 50 && s < q.s + RAMP_L + 50)) {
+      if (p > 0.3 && r < 0.12) state.obs.push({ type: 'bump', s });
+      else if (p > 0.4 && r < 0.22) state.obs.push({ type: 'oil', s, off: lane * LANE, rot: rng() * 3 });
+      else if (r < 0.45) state.obs.push({ type: 'pothole', s, off: lane * LANE + (rng() - 0.5) * 1.6, rot: rng() * 3 });
+      else if (r < 0.64) for (let k = 0; k < 3; k++) state.obs.push({ type: 'cone', s: s + k * 3, off: lane * LANE + (k - 1) * 1.0, kx: 0, ky: 0, kz: 0, kvx: 0, kvy: 0, kvz: 0, spin: 0 });
+      else {
+        const kind = p > 0.45 && rng() < 0.25 ? 'tractor' : rng() < 0.35 ? 'van' : 'sedan';
+        const base = kind === 'tractor' ? 7 : lerp(tune.carSpeedMin, tune.carSpeedMax, rng());
+        state.cars.push({ kind, s, lane, off: lane * LANE, speed: base, base, cd: 0, active: false, col: ['#3f7fd6', '#e8b62b', '#7a5acd', '#2fa37a', '#e46aa0'][Math.floor(rng() * 5)] });
+      }
+    }
+    s += lerp(tune.gapStart, tune.gapEnd, p) * (0.7 + 0.6 * rng());
+  }
+  const n = tune.orders, pick = [];
+  for (let i = 0; i < n; i++) pick.push(i < 4 ? i : Math.floor(rng() * 4));
+  for (let i = pick.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pick[i], pick[j]] = [pick[j], pick[i]]; }
+  state.orders = pick.map(i => ({ r: RECIPES[i], status: 'todo' }));
+}
+function buildWorld() {
+  const root = new THREE.Group(), L = tune.routeLength, half = tune.roadHalf, sh = tune.shoulder;
+  const s0 = -80, s1 = L + 300;
+  root.add(ribbon(s0, s1, 3, -half - sh, half + sh, 0.005, '#c9b184'));
+  root.add(ribbon(s0, s1, 3, -half, half, 0.01, '#55575e'));
+  root.add(ribbon(s0, s1, 3, -half + 0.15, -half + 0.35, 0.015, '#f7f1e2'));
+  root.add(ribbon(s0, s1, 3, half - 0.35, half - 0.15, 0.015, '#f7f1e2'));
+  root.add(dashes(s0, s1, -LANE / 2, 4, 5, 0.1, '#f7f1e2'));
+  root.add(dashes(s0, s1, LANE / 2, 4, 5, 0.1, '#f7f1e2'));
+  for (const sx of [-1, 1]) {
+    root.add(wallRibbon(s0, s1, 3, sx * (half + sh), 0.45, 0.85, '#b7bec6'));
+    root.add(wallRibbon(s0, s1, 3, sx * (half + sh + 0.02), 0.0, 0.45, '#6f6a62'));
+  }
+  // start and finish
+  const startLine = ribbon(0, 2, 1, -half, half, 0.02, '#f7f1e2'); root.add(startLine);
+  for (let i = 0; i < 2; i++) root.add(ribbon(L + i * 1.2, L + i * 1.2 + 0.6, 0.6, -half, half, 0.025, i ? '#1d1218' : '#f7f1e2'));
+  const arch = buildArch(half * 2); arch.position.set(center(L), 0, -L); arch.rotation.y = -Math.atan(slope(L)); root.add(arch);
+  const startArch = buildArch(half * 2); startArch.position.set(center(-6), 0, 6); root.add(startArch); startArch.visible = true;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), toon('#8fb45a')); ground.rotation.x = -Math.PI / 2; root.add(ground);
+  const meshes = [];
+  for (const o of state.obs) {
+    const m = o.type === 'pothole' ? buildPothole() : o.type === 'oil' ? buildOil() : o.type === 'bump' ? buildSpeedBump(half * 2) : buildCone();
+    m.position.set(center(o.s) + (o.type === 'bump' ? 0 : o.off), 0, -o.s); m.rotation.y = -Math.atan(slope(o.s)) + (o.rot || 0) * (o.type === 'pothole' || o.type === 'oil' ? 1 : 0);
+    o.mesh = m; root.add(m);
+  }
+  for (const r of state.ramps) { const m = buildRamp(half * 2); m.position.set(center(r.s), 0, -r.s); m.rotation.y = -Math.atan(slope(r.s)); root.add(m); r.mesh = m; }
+  for (const c of state.cars) { c.mesh = buildCar(c.kind, c.col); root.add(c.mesh); }
+  // decor pool, moved along with the truck
+  const decor = [];
+  for (let j = 0; j < 64; j++) {
+    const slot = { j, tree: buildTree(j), bush: buildBush(), hay: buildHay() };
+    root.add(slot.tree); root.add(slot.bush); root.add(slot.hay); decor.push(slot);
+  }
+  const clouds = []; for (let i = 0; i < 6; i++) { const c = buildCloud(); root.add(c); clouds.push(c); }
+  const truck = buildTruck(); root.add(truck.root);
+  buildKitchen(truck.kitchen);
+  const cook = buildCook(); truck.kitchen.add(cook.g); truck.kitchen.add(cook.shadow);
+  truck.body.add(cookCam); cookCam.position.set(0, 6.6, 4.6); cookCam.rotation.set(-1.0, 0, 0);
+  scene3.add(root);
+  world = { root, truck, cook, ground, decor, clouds, startArch };
+}
+
+// =================================================================================
+// Input per role
+// =================================================================================
+function driverInput() {
+  const d = seats.driver, inp = { steer: 0, thr: 0, brk: 0, reset: false, horn: false };
+  if (d === 'kb') {
+    const solo = seats.cook !== 'kb';
+    const L = down.has('ArrowLeft') || (solo && down.has('KeyA')), R = down.has('ArrowRight') || (solo && down.has('KeyD'));
+    inp.steer = (R ? 1 : 0) - (L ? 1 : 0);
+    inp.thr = down.has('ArrowUp') || (solo && down.has('KeyW')) ? 1 : 0;
+    inp.brk = down.has('ArrowDown') || (solo && down.has('KeyS')) ? 1 : 0;
+    inp.reset = pressed('Backspace') || pressed('ControlRight') || (solo && pressed('KeyR'));
+    inp.horn = pressed('ShiftRight') || pressed('Enter') || (solo && (pressed('KeyH') || pressed('Space')));
+  } else if (d !== null && padAxes[d]) {
+    const a = padAxes[d];
+    inp.steer = clamp(dz(a.ax[0] || 0) + (padDown(d, 15) ? 1 : 0) - (padDown(d, 14) ? 1 : 0), -1, 1);
+    inp.thr = Math.max(a.bv[7] || 0, padDown(d, 0) ? 1 : 0);
+    inp.brk = Math.max(a.bv[6] || 0, padDown(d, 2) ? 1 : 0);
+    inp.reset = padHit(d, 3); inp.horn = padHit(d, 1);
+  }
+  return inp;
+}
+function cookInput() {
+  const d = seats.cook, inp = { mx: 0, mz: 0, act: false, shout: false };
+  if (d === 'kb') {
+    const solo = seats.driver !== 'kb';
+    inp.mx = (down.has('KeyD') || (solo && down.has('ArrowRight')) ? 1 : 0) - (down.has('KeyA') || (solo && down.has('ArrowLeft')) ? 1 : 0);
+    inp.mz = (down.has('KeyS') || (solo && down.has('ArrowDown')) ? 1 : 0) - (down.has('KeyW') || (solo && down.has('ArrowUp')) ? 1 : 0);
+    inp.act = pressed('KeyE') || pressed('Mouse0') || (solo && pressed('Space'));
+    inp.shout = pressed('KeyQ');
+  } else if (d !== null && padAxes[d]) {
+    const a = padAxes[d];
+    inp.mx = clamp(dz(a.ax[0] || 0) + (padDown(d, 15) ? 1 : 0) - (padDown(d, 14) ? 1 : 0), -1, 1);
+    inp.mz = clamp(dz(a.ax[1] || 0) + (padDown(d, 13) ? 1 : 0) - (padDown(d, 12) ? 1 : 0), -1, 1);
+    inp.act = padHit(d, 0); inp.shout = padHit(d, 1) || padHit(d, 2);
+  }
+  const l = Math.hypot(inp.mx, inp.mz); if (l > 1) { inp.mx /= l; inp.mz /= l; }
+  return inp;
+}
+const actKey = () => seats.cook === 'kb' ? 'E' : 'A';
+
+// =================================================================================
+// The truck and the road
+// =================================================================================
+function fwd() { const T = state.truck; return T.vx * Math.sin(T.th) - T.vz * Math.cos(T.th); }
+function lat() { const T = state.truck; return T.vx * Math.cos(T.th) + T.vz * Math.sin(T.th); }
+function setVel(vf, vl) { const T = state.truck, s = Math.sin(T.th), c = Math.cos(T.th); T.vx = vf * s + vl * c; T.vz = -vf * c + vl * s; }
+function kick(v) { const T = state.truck; if (!T.airborne) T.vb += v; state.shake = Math.min(1, state.shake + v * 0.08); }
+function roadFx(text, c = '#ffdd55') { const T = state.truck; state.fx.push({ x: T.x, y: 4, z: T.z - 3, text, c, t: 0 }); }
+function crash(label) { state.stats.crashes++; roadFx(label); sfx.crash(); state.truck.flash = 0.4; events.push({ t: state.t, type: 'crash' }); }
+function driveStep(dt, inp) {
+  const T = state.truck, frozen = state.count > 0;
+  const pvx = T.vx, pvz = T.vz, sNow = -T.z;
+  let vf = fwd(), vl = lat();
+  const off = Math.abs(T.x - center(sNow)) > tune.roadHalf - 0.6;
+  const vmax = off ? tune.offroadMax : tune.maxSpeed;
+  if (!T.airborne && !frozen) {
+    if (inp.thr > 0 && vf < vmax) vf += tune.accel * inp.thr * dt * (1 - 0.7 * (vf / vmax) * (vf / vmax));
+    if (inp.brk > 0) vf -= tune.brake * inp.brk * dt;
+    vf -= tune.coastDrag * dt;
+    if (vf > vmax) vf -= (off ? 12 : 5) * dt;
+    if (vf < 0) vf = 0;
+  }
+  T.braking = inp.brk > 0.1;
+  const target = inp.steer * tune.steerMax / (1 + vf / tune.steerFalloff);
+  T.steer += clamp(target - T.steer, -tune.steerRate * dt, tune.steerRate * dt);
+  T.oil = Math.max(0, T.oil - dt);
+  let yaw = vf * Math.tan(T.steer) / tune.wheelbase;
+  const lim = tune.gripMax / Math.max(vf, 1); yaw = clamp(yaw, -lim, lim);
+  if (T.oil > 0) yaw *= 0.35; if (T.airborne) yaw *= 0.15;
+  T.th += (yaw + T.spin) * dt; T.spin *= Math.exp(-2.5 * dt);
+  const rh = Math.atan(slope(sNow)); T.th = clamp(T.th, rh - 1.2, rh + 1.2);
+  if (!T.airborne) vl *= Math.exp(-(T.oil > 0 ? tune.oilGrip : tune.grip) * dt);
+  setVel(vf, vl);
+  T.x += T.vx * dt; T.z += T.vz * dt;
+  T.flash = Math.max(0, T.flash - dt); T.resetCd = Math.max(0, T.resetCd - dt);
+  state.stats.top = Math.max(state.stats.top, vf);
+  // vertical: ramps, flight, landing; the body rides a spring
+  const s2 = -T.z, ry = roadY(s2), pry = roadY(sNow);
+  if (!T.airborne) {
+    if (pry > 0.5 && ry === 0 && s2 > sNow) { T.airborne = true; T.vy = vf * tune.rampLaunch + vf * RAMP_H / RAMP_L; T.y = pry; state.stats.jumps++; sfx.whoosh(); roadFx('AIRTIME!', '#9be7ff'); events.push({ t: state.t, type: 'jump' }); }
+    else T.y = ry;
+  }
+  if (T.airborne) {
+    T.vy -= 9.8 * dt; T.y += T.vy * dt;
+    if (T.y <= ry) { T.vb += T.vy * 0.2; state.shake = Math.min(1, state.shake + Math.abs(T.vy) * 0.08); T.y = ry; T.vy = 0; T.airborne = false; T.sq = 0.3; sfx.thud(8); }
+  }
+  T.vb += (-tune.suspK * T.b - tune.suspC * T.vb) * dt; T.b += T.vb * dt; T.b = clamp(T.b, -0.35, 0.6);
+  if (inp.reset && T.resetCd <= 0 && !frozen) {
+    T.resetCd = 1.5; T.x = center(-T.z); T.th = Math.atan(slope(-T.z)); setVel(fwd() * 0.3, 0); T.spin = 0; T.airborne = false; T.y = roadY(-T.z); T.vy = 0;
+    roadFx('Back on the road!', '#9be7ff');
+  }
+  roadCollisions(dt, sNow, off);
+  // What the kitchen feels: the truck's change of velocity, in its own frame
+  const s = Math.sin(T.th), c = Math.cos(T.th), dvx = T.vx - pvx, dvz = T.vz - pvz;
+  const dvF = dvx * s - dvz * c, dvR = dvx * c + dvz * s;
+  const floorY = T.y + T.b, vertV = (floorY - state.pFloorY) / dt, dvY = vertV - state.pVertV;
+  state.pFloorY = floorY; state.pVertV = vertV;
+  return { x: -dvR, z: dvF, y: -dvY };
+}
+function roadCollisions(dt, ps, off) {
+  const T = state.truck, vf = fwd(), vn = vf / tune.maxSpeed, s = -T.z, low = T.y + T.b < 0.6;
+  const rel = T.x - center(s), lim = tune.roadHalf + tune.shoulder - TW / 2;
+  if (Math.abs(rel) > lim) {
+    const sg = Math.sign(rel), outV = T.vx * sg;
+    T.x = center(s) + sg * lim;
+    if (outV > 1.5) { crash('Fence!'); T.vx = -sg * outV * 0.4; T.vz *= 0.85; T.th = lerp(T.th, Math.atan(slope(s)), 0.6); kick(1 + outV * 0.3); }
+    else T.vx -= sg * Math.max(0, outV);
+  }
+  if (off && vf > 3 && !T.airborne && rng() < 0.15) kick(tune.rumbleKick * vn);
+  for (const o of state.obs) {
+    if (o.type === 'cone' && (o.kvx || o.kvz || o.ky > 0)) { o.kx += o.kvx * dt; o.kz += o.kvz * dt; o.kvy -= 9.8 * dt; o.ky = Math.max(0, o.ky + o.kvy * dt); if (o.ky === 0) { o.kvx *= Math.exp(-4 * dt); o.kvz *= Math.exp(-4 * dt); } o.spin += 8 * dt * (o.ky > 0 ? 1 : 0.1); }
+    if (o.s < s - 12 || o.s > s + 12 || !low) continue;
+    const ox = center(o.s) + (o.off || 0), dx = T.x - ox, dd = s - o.s;
+    if (o.type === 'pothole') {
+      if (!o.hit && Math.abs(dd) < TL / 2 && Math.abs(dx) < TW / 2 + 0.5) { o.hit = true; const k = tune.potholeKick * (0.3 + 0.7 * vn); kick(k); sfx.thud(k); T.spin += (rng() - 0.5) * 0.4 * vn; state.stats.potholes++; events.push({ t: state.t, type: 'pothole' }); }
+    } else if (o.type === 'bump') {
+      const k = tune.speedBumpKick * Math.pow(vn, 1.5) + 0.3;
+      for (const ax of [2.3, -2.2]) if (ps + ax < o.s && s + ax >= o.s) { kick(k); sfx.thud(k); events.push({ t: state.t, type: 'speedbump' }); }
+    } else if (o.type === 'cone') {
+      if (!o.hit && Math.abs(dd) < TL / 2 + 0.3 && Math.abs(dx) < TW / 2 + 0.3) {
+        o.hit = true; o.kvx = (dx < 0 ? 1 : -1) * (3 + vf * 0.3); o.kvz = -vf * 0.8; o.kvy = 3 + vf * 0.2;
+        setVel(vf * 0.95, lat()); kick(tune.coneKick * (0.4 + vn)); sfx.thud(2); roadFx('Cone!');
+      }
+    } else if (o.type === 'oil') {
+      if (Math.abs(dd) < 2.4 && Math.abs(dx) < 2.6) {
+        if (!o.hit) { o.hit = true; T.spin += (rng() < 0.5 ? -1 : 1) * tune.oilSpin * (0.3 + 0.7 * vn); roadFx('Oil!', '#9be7ff'); }
+        T.oil = 0.7;
+      }
+    }
+  }
+  const p = progress();
+  for (const car of state.cars) {
+    if (!car.active) { if (s > car.s - 160) car.active = true; else continue; }
+    car.s += car.speed * dt; car.cd -= dt;
+    car.speed += (car.base - car.speed) * Math.min(1, dt * 0.8);
+    if (p > 0.45 && car.kind !== 'tractor' && rng() < tune.laneChange * dt) car.lane = clamp(car.lane + (rng() < 0.5 ? -1 : 1), -1, 1);
+    car.off += clamp(car.lane * LANE - car.off, -1.6 * dt, 1.6 * dt);
+    if (!low) continue;
+    const dim = CARDIM[car.kind], cx = center(car.s) + car.off, dx = T.x - cx, dd = s - car.s;
+    const px = (TW + dim.w) / 2 - Math.abs(dx), pdd = (TL + dim.l) / 2 - Math.abs(dd);
+    if (px > 0 && pdd > 0) {
+      let f = fwd(), l = lat();
+      if (pdd < px) {
+        if (dd < 0) {
+          T.z += pdd; const relv = f - car.speed;
+          if (relv > 1.5 && car.cd <= 0) { crash('CRASH!'); car.speed += relv * 0.4; f = Math.max(0, car.speed - 4); kick(1 + relv * 0.15); }
+          else f = Math.min(f, car.speed);
+        } else { T.z -= pdd; car.speed = Math.min(car.speed, f - 1); }
+      } else {
+        T.x += Math.sign(dx) * px;
+        if (car.cd <= 0) crash('Scrape!');
+        l = Math.sign(dx) * 6; car.off -= Math.sign(dx) * 0.4;
+      }
+      setVel(f, l); car.cd = 0.5;
+    }
+  }
+  for (const f of state.fx) f.t += dt;
+  state.fx = state.fx.filter(f => f.t < 1.3);
+}
+
+// =================================================================================
+// The kitchen: everything in it feels the truck's motion
+// =================================================================================
+function inRect(x, z, r, pad = 0) { return x >= r.x - pad && x <= r.x + r.w + pad && z >= r.z - pad && z <= r.z + r.d + pad; }
+function distRect(x, z, r) { return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d)); }
+function groundAt(x, z, yRef) { let g = 0; for (const s of SOLIDS) if (s !== RACK && inRect(x, z, s) && yRef >= s.h - 0.03) g = Math.max(g, s.h); return g; }
+function pushOut(o, r, rad, e = 0.3) {
+  const cx = clamp(o.x, r.x, r.x + r.w), cz = clamp(o.z, r.z, r.z + r.d);
+  const dx = o.x - cx, dz2 = o.z - cz, d = Math.hypot(dx, dz2);
+  if (d >= rad) return;
+  let nx, nz, pen;
+  if (d === 0) {
+    const L = o.x - r.x, R = r.x + r.w - o.x, U = o.z - r.z, D = r.z + r.d - o.z, m = Math.min(L, R, U, D);
+    nx = m === L ? -1 : m === R ? 1 : 0; nz = m === U ? -1 : m === D ? 1 : 0; if (nx && nz) nz = 0; pen = m + rad;
+  } else { nx = dx / d; nz = dz2 / d; pen = rad - d; }
+  o.x += nx * pen; o.z += nz * pen;
+  const vn = o.vx * nx + o.vz * nz;
+  if (vn < 0) { o.vx -= (1 + e) * vn * nx; o.vz -= (1 + e) * vn * nz; }
+}
+function walls(o, rad, e = 0.4) {
+  if (o.x < KIT.x0 + rad) { o.x = KIT.x0 + rad; if (o.vx < 0) o.vx = -o.vx * e; }
+  if (o.x > KIT.x1 - rad) { o.x = KIT.x1 - rad; if (o.vx > 0) o.vx = -o.vx * e; }
+  if (o.z < KIT.z0 + rad) { o.z = KIT.z0 + rad; if (o.vz < 0) o.vz = -o.vz * e; }
+  if (o.z > KIT.z1 - rad) { o.z = KIT.z1 - rad; if (o.vz > 0) o.vz = -o.vz * e; }
+}
+const radius = it => it.kind === 'pizza' ? 0.24 : it.kind === 'box' ? 0.26 : 0.12;
+function attachMesh(it) {
+  if (it.mesh) it.mesh.parent && it.mesh.parent.remove(it.mesh);
+  it.mesh = it.kind === 'pizza' ? pizzaMesh(it) : it.kind === 'box' ? boxMesh() : ingredientMesh(it.kind);
+  world.truck.kitchen.add(it.mesh);
+}
+function dropMesh(it) { if (it.mesh && it.mesh.parent) it.mesh.parent.remove(it.mesh); it.mesh = null; }
+function newItem(kind) { const it = { id: state.nextId++, kind, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, toppings: [], cook: 0, sq: 0, order: null }; attachMesh(it); return it; }
+function popup(x, y, z, text, c = '#fff') { state.popups.push({ x, y, z, text, c, t: 0 }); }
+function splat(it) {
+  const col = it.kind === 'sauce' ? '#c8202b' : it.kind === 'cheese' ? '#f7c948' : it.kind === 'pepperoni' ? '#a11d1d' : it.kind === 'mushroom' ? '#9b6b45' : it.toppings.includes('sauce') ? '#c8202b' : '#e8c48c';
+  const g = new THREE.Group();
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(cyl(1, 1, 0.01, 12), toon(col)); const r = 0.12 + rng() * 0.12; m.scale.set(r, 1, r * (0.6 + rng() * 0.5)); m.position.set((rng() - 0.5) * 0.35, 0.008 + i * 0.002, (rng() - 0.5) * 0.35); g.add(m); }
+  g.position.set(it.x, 0, it.z); world.truck.kitchen.add(g);
+  state.splats.push({ g, t: 0 });
+}
+function ruin(it, why) {
+  state.items = state.items.filter(i => i !== it); dropMesh(it); splat(it);
+  state.stats.wasted++; popup(it.x, 0.6, it.z, why, '#ff6b5b'); sfx.splat(); events.push({ t: state.t, type: 'ruined' });
+}
+function dropHeld(knocked) {
+  const c = state.cook, h = state.held; if (!h) return;
+  state.held = null;
+  h.x = clamp(c.x + c.fx * 0.35, KIT.x0 + 0.15, KIT.x1 - 0.15); h.z = clamp(c.z + c.fz * 0.35, KIT.z0 + 0.15, KIT.z1 - 0.15);
+  h.y = 0.75; h.vy = knocked ? 2.5 : 0.5;
+  h.vx = c.vx + c.fx * (knocked ? 1.5 : 0.4); h.vz = c.vz + c.fz * (knocked ? 1.5 : 0.4);
+  state.items.push(h);
+  if (knocked) { popup(c.x, 1.7, c.z, 'Whoa!', '#ffd34d'); events.push({ t: state.t, type: 'dropped' }); }
+}
+function ejectOven() {
+  const p = state.oven.pizza; state.oven.pizza = null;
+  p.x = OVEN.x - 0.25; p.z = OVEN.z + OVEN.d / 2; p.y = OVEN.h + 0.05; p.vy = 2.5; p.vx = -1.6 + (rng() - 0.5); p.vz = (rng() - 0.5) * 1.5;
+  state.items.push(p); popup(OVEN.x, 1.4, OVEN.z + 0.3, 'It flew off the oven!', '#ff6b5b');
+}
+function spillRack(ax, az) {
+  let i = -1; for (let k = 5; k >= 0; k--) if (state.rack[k]) { i = k; break; }
+  if (i < 0) return;
+  const b = state.rack[i], sl = RACK_SLOTS[i]; state.rack[i] = null;
+  b.x = RACK.x - 0.3; b.y = sl.y + 0.1; b.z = sl.z; b.vx = -1.8 + Math.min(0, ax) * 0.5; b.vy = 1.6; b.vz = az * 0.5 + (rng() - 0.5);
+  state.items.push(b); state.orders[b.order].status = 'spilled'; state.stats.spills++;
+  popup(RACK.x, 1.6, sl.z, 'A box fell out!', '#ff6b5b'); events.push({ t: state.t, type: 'spill' });
+}
+function freeSlot() { return state.rack.findIndex(x => !x); }
+function nearestItem(c) {
+  let best = null, bd = 1e9;
+  for (const it of state.items) { const d = Math.hypot(it.x - c.x, it.z - c.z) - radius(it); if (d < REACH && d < bd) { bd = d; best = it; } }
+  return best;
+}
+function nearestPizzaOnCounter(c) {
+  let best = null, bd = REACH + 0.3;
+  for (const it of state.items) if (it.kind === 'pizza' && inRect(it.x, it.z, COUNTER) && it.y >= COUNTER.h - 0.05) { const d = Math.hypot(it.x - c.x, it.z - c.z); if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+function placeOnCounter(it) {
+  const c = state.cook, r = radius(it);
+  it.x = clamp(c.x, COUNTER.x + r + 0.04, COUNTER.x + COUNTER.w - r - 0.04); it.z = clamp(c.z, COUNTER.z + r + 0.04, COUNTER.z + COUNTER.d - r - 0.04);
+  it.y = COUNTER.h; it.vx = it.vy = it.vz = 0; state.items.push(it); state.held = null; sfx.place();
+}
+function boxIt() {
+  const p = state.held, S = state;
+  if (p.cook < tune.ovenTime) { popup(RACK.x, 1.7, RACK.z, 'Raw! Bake it first', '#ff6b5b'); sfx.bad(); return; }
+  if (p.cook >= tune.burnTime) { popup(RACK.x, 1.7, RACK.z, 'Burnt! Throw it away', '#ff6b5b'); sfx.bad(); return; }
+  const set = p.toppings.slice().sort().join();
+  const oi = S.orders.findIndex(o => o.status === 'todo' && o.r.tops.slice().sort().join() === set);
+  if (oi < 0) { popup(RACK.x, 1.7, RACK.z, 'Nobody ordered that!', '#ff6b5b'); sfx.bad(); return; }
+  const slot = freeSlot();
+  dropMesh(p); S.held = null;
+  const b = newItem('box'); b.order = oi; b.toppings = p.toppings.slice(); S.rack[slot] = b;
+  S.orders[oi].status = 'boxed'; S.stats.made++;
+  popup(RACK.x, 1.7, RACK.z, `${S.orders[oi].r.name} boxed!`, '#7dff8a'); sfx.boxed(); events.push({ t: S.t, type: 'boxed' });
+}
+function plan() { // what the act button does right now
+  const c = state.cook, h = state.held, near = r => distRect(c.x, c.z, r) < REACH;
+  if (!h) {
+    if (state.oven.pizza && near(OVEN)) return { label: 'Take pizza off the oven', act: () => { state.held = state.oven.pizza; state.oven.pizza = null; sfx.pick(); } };
+    const it = nearestItem(c);
+    if (it) return { label: 'Pick up ' + NAMES[it.kind], act: () => { state.items = state.items.filter(i => i !== it); state.held = it; sfx.pick(); } };
+    for (const b of BINS) if (near(b)) return { label: 'Take ' + NAMES[b.kind], act: () => { state.held = newItem(b.kind); sfx.pick(); } };
+    return null;
+  }
+  if (near(TRASH)) return { label: 'Throw away', act: () => { if (h.kind === 'box') state.orders[h.order].status = 'todo'; dropMesh(h); state.held = null; sfx.place(); if (h.kind === 'pizza') state.stats.wasted++; } };
+  if (h.kind === 'box') {
+    if (near(RACK) && freeSlot() >= 0) return { label: 'Put back in the rack', act: () => { state.rack[freeSlot()] = h; state.orders[h.order].status = 'boxed'; state.held = null; sfx.boxed(); } };
+    return { label: 'Drop the box', act: () => dropHeld(false) };
+  }
+  if (h.kind === 'pizza') {
+    if (near(OVEN)) return state.oven.pizza ? { label: 'Oven is busy' } : { label: 'Bake it', act: () => { state.oven.pizza = h; state.held = null; state.oven.done = h.cook >= tune.ovenTime; state.oven.burnt = h.cook >= tune.burnTime; sfx.place(); } };
+    if (near(RACK)) return { label: 'Box it', act: boxIt };
+    if (near(COUNTER)) return { label: 'Put on counter', act: () => placeOnCounter(h) };
+    return { label: 'Carry it to the counter' };
+  }
+  if (h.kind === 'dough') {
+    if (near(COUNTER)) return { label: 'Roll out the dough', act: () => { dropMesh(h); state.held = null; placeOnCounter(newItem('pizza')); } };
+  } else {
+    const p = nearestPizzaOnCounter(c);
+    if (p) {
+      if (p.toppings.includes(h.kind)) return { label: 'Already has ' + NAMES[h.kind] };
+      if (p.cook > 0.3) return { label: 'Too late, it is baked' };
+      return { label: 'Add ' + NAMES[h.kind], act: () => {
+        dropMesh(h); state.held = null;
+        if (p.y > COUNTER.h + 0.03 || Math.hypot(p.vx, p.vz) > tune.missSpeed) {
+          popup(p.x, 1.2, p.z, 'Missed! It was sliding', '#ff6b5b'); sfx.bad(); h.x = p.x - 0.3; h.z = p.z; splat(h); events.push({ t: state.t, type: 'missed-topping' });
+        } else { p.toppings.push(h.kind); attachMesh(p); sfx.top(); }
+      } };
+    }
+    if (BINS.some(b => b.kind === h.kind && near(b))) return { label: 'Put it back', act: () => { dropMesh(h); state.held = null; sfx.place(); } };
+  }
+  return { label: 'Drop ' + NAMES[h.kind], act: () => { dropHeld(false); sfx.place(); } };
+}
+function kitchenStep(dt, kd, inp) {
+  const S = state, g = tune.gravity, k = tune.inertia;
+  const ax = kd.x * k, az = kd.z * k, ay = kd.y * k;
+  const aH = Math.hypot(ax, az) / dt;
+  S.meter += (aH - S.meter) * Math.min(1, dt * 8);
+  S.gx += (ax / dt - S.gx) * Math.min(1, dt * 8); S.gz += (az / dt - S.gz) * Math.min(1, dt * 8);
+  S.shake = Math.max(0, S.shake - dt * 2.5) + Math.min(0.4, aH / 400) + Math.min(0.5, Math.abs(ay) * 0.05);
+  if (aH > tune.rackSpill || ay < -tune.rackSpillUp) spillRack(ax, az);
+  if (S.oven.pizza && (aH > tune.ovenEject || ay < -tune.rackSpillUp * 1.2)) ejectOven();
+  for (const it of S.items.slice()) {
+    const py = it.y, gr = groundAt(it.x, it.z, py + 0.02), grounded = py <= gr + 0.01;
+    const sp = Math.hypot(it.vx, it.vz), onCounter = gr > 0;
+    if (!grounded || sp > 0.03 || aH > (onCounter ? tune.counterGrip : tune.floorGrip)) { it.vx += ax; it.vz += az; }
+    it.vy += ay - g * dt;
+    it.x += it.vx * dt; it.z += it.vz * dt; it.y += it.vy * dt;
+    const r = radius(it);
+    walls(it, r);
+    for (const s of SOLIDS) if (s.h > it.y + 0.05) pushOut(it, s, r * (s === COUNTER ? 0.5 : 1));
+    const gr2 = groundAt(it.x, it.z, py + 0.02);
+    if (it.y <= gr2) {
+      const v = -it.vy; it.y = gr2;
+      if (v > 0.9) { it.vy = v * tune.bounce; it.sq = Math.min(0.5, v * 0.08); it.vx += (rng() - 0.5) * v * 0.25; it.vz += (rng() - 0.5) * v * 0.25; }
+      else it.vy = 0;
+      if (it.kind === 'pizza' && gr2 === 0) { ruin(it, 'Pizza on the floor!'); continue; }
+      if (it.vy === 0) { const dec = (gr2 > 0 ? tune.counterSlide : tune.floorSlide) * dt, s2 = Math.hypot(it.vx, it.vz); if (s2 <= dec) { it.vx = 0; it.vz = 0; } else { it.vx -= it.vx / s2 * dec; it.vz -= it.vz / s2 * dec; } }
+    }
+    it.sq *= Math.exp(-8 * dt);
+  }
+  // the cook
+  const c = S.cook;
+  if (aH > tune.stumbleJolt && c.stumble <= 0) { c.stumble = 0.6; popup(c.x, 1.8, c.z, 'Whoa-oa!', '#ffd34d'); if (aH > tune.dropJolt) dropHeld(true); }
+  if (ay < -tune.dropBump && S.held) dropHeld(true);
+  c.stumble = Math.max(0, c.stumble - dt);
+  const grounded = c.y <= 0.001, control = grounded && c.stumble <= 0 && S.count <= 0;
+  if (!control) { c.vx += ax; c.vz += az; } else if (aH > tune.cookGrip) { c.vx += ax * 0.5; c.vz += az * 0.5; }
+  c.vy += ay - g * dt;
+  if (control) {
+    const tx = inp.mx * tune.walkSpeed, tz = inp.mz * tune.walkSpeed, a = tune.walkAccel * dt;
+    const ddx = tx - c.vx, ddz = tz - c.vz, dl = Math.hypot(ddx, ddz);
+    if (dl <= a) { c.vx = tx; c.vz = tz; } else { c.vx += ddx / dl * a; c.vz += ddz / dl * a; }
+    if (inp.mx || inp.mz) { const l = Math.hypot(inp.mx, inp.mz); c.fx = inp.mx / l; c.fz = inp.mz / l; }
+  } else if (grounded) { const s2 = Math.hypot(c.vx, c.vz), dec = 6 * dt; if (s2 <= dec) { c.vx = 0; c.vz = 0; } else { c.vx -= c.vx / s2 * dec; c.vz -= c.vz / s2 * dec; } }
+  c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt;
+  walls(c, 0.26, 0.2); for (const s of SOLIDS) pushOut(c, s, 0.26, 0.2);
+  if (c.y <= 0) { const v = -c.vy; c.y = 0; if (v > 1.2) { c.vy = v * 0.35; c.sq = Math.min(0.4, v * 0.07); } else c.vy = 0; }
+  c.sq *= Math.exp(-8 * dt); c.walk += Math.hypot(c.vx, c.vz) * dt * 6;
+  // the oven
+  const o = S.oven;
+  if (o.pizza) {
+    o.pizza.cook += dt;
+    if (!o.done && o.pizza.cook >= tune.ovenTime) { o.done = true; sfx.ding(); popup(OVEN.x + 0.3, 1.5, OVEN.z + 0.3, 'Ready!', '#7dff8a'); }
+    if (!o.burnt && o.pizza.cook >= tune.burnTime) { o.burnt = true; sfx.bad(); popup(OVEN.x + 0.3, 1.5, OVEN.z + 0.3, 'Burning!', '#ff6b5b'); }
+  }
+  for (const it of S.items) if (it.kind === 'pizza' && it.mesh && it.mesh.userData.stage !== pizzaStage(it)) attachMesh(it);
+  if (o.pizza && o.pizza.mesh.userData.stage !== pizzaStage(o.pizza)) attachMesh(o.pizza);
+  const pl = plan(); S.hint = pl ? pl.label : '';
+  if (inp.act && pl && pl.act && control) pl.act();
+  for (const p of S.popups) p.t += dt; S.popups = S.popups.filter(p => p.t < 1.4);
+  for (const s of S.splats) { s.t += dt; const k2 = clamp(1 - (s.t - 5) / 2, 0, 1); s.g.scale.setScalar(k2); if (s.t > 7) s.g.parent && s.g.parent.remove(s.g); }
+  S.splats = S.splats.filter(s => s.t <= 7);
+}
+function finish(kind) {
+  const S = state; S.reason = kind;
+  const boxed = S.orders.filter(o => o.status === 'boxed').length, n = S.orders.length;
+  if (kind === 'late') S.gained = 'Too late! The customers gave up';
+  else if (boxed < n) S.gained = `Arrived with only ${boxed} of ${n} pizzas boxed`;
+  else S.gained = 'Every pizza delivered!';
+  const win = kind === 'finish' && boxed === n;
+  const left = tune.deadline - S.t;
+  S.stars = win ? 1 + (left >= 30 ? 1 : 0) + (S.stats.wasted <= 1 ? 1 : 0) : 0;
+  scene = win ? 'results' : 'over';
+  events.push({ t: S.t, type: 'end', kind, win });
+}
+
+// =================================================================================
+// Placing the models each frame
+// =================================================================================
+const V = new THREE.Vector3();
+function syncWorld() {
+  const S = state, T = S.truck, tr = world.truck;
+  tr.root.position.set(T.x, T.y, T.z); tr.root.rotation.y = -T.th;
+  const vf = fwd(), ac = clamp(S.gz * 0.004, -0.06, 0.06), rl = clamp(-S.gx * 0.004, -0.08, 0.08);
+  tr.body.position.y = T.b; tr.body.rotation.set(ac, 0, rl);
+  T.sq *= 0.9; tr.body.scale.set(1 + T.sq * 0.3, 1 - T.sq * 0.4, 1);
+  for (let i = 0; i < 4; i++) { const w = tr.wheels[i]; w.rotation.x = -T.roll; if (i < 2) w.rotation.y = -T.steer; }
+  tr.shadow.position.set(0, -T.y + 0.02, 0);
+  for (const o of S.obs) {
+    o.mesh.visible = o.s > -T.z - 60 && o.s < -T.z + 340;
+    if (o.type === 'cone' && o.hit) { o.mesh.position.set(center(o.s) + o.off + o.kx, o.ky, -o.s + o.kz); o.mesh.rotation.set(o.spin, 0, o.spin * 0.7); }
+  }
+  for (const c of S.cars) {
+    c.mesh.visible = c.s > -T.z - 60 && c.s < -T.z + 340;
+    if (c.mesh.visible) { c.mesh.position.set(center(c.s) + c.off, 0, -c.s); c.mesh.rotation.y = -Math.atan(slope(c.s)) - clamp((c.lane * LANE - c.off) * 0.08, -0.15, 0.15); }
+  }
+  for (const r of S.ramps) r.mesh.visible = r.s > -T.z - 60 && r.s < -T.z + 360;
+  const sT = -T.z, base = Math.floor((sT - 40) / 9);
+  for (const d of world.decor) {
+    const n = base + (((d.j - base) % 64) + 64) % 64, s = n * 9, hv = hash(n * 7 + 3), side = hash(n * 13) < 0.5 ? -1 : 1;
+    const kind = hv < 0.35 ? 'tree' : hv < 0.6 ? 'bush' : hv < 0.7 ? 'hay' : 'none';
+    const dist = tune.roadHalf + tune.shoulder + 3 + hash(n * 5) * 16, x = center(s) + side * dist;
+    for (const k of ['tree', 'bush', 'hay']) { d[k].visible = k === kind; if (k === kind) { d[k].position.set(x, 0, -s); d[k].rotation.y = hv * 20; d[k].scale.setScalar(0.8 + hash(n) * 0.5); } }
+  }
+  world.clouds.forEach((c, i) => c.position.set(T.x + (i - 2.5) * 70 + Math.sin(i * 3) * 30, 45 + (i % 3) * 8, T.z - 260 + (i % 2) * 60));
+  world.ground.position.set(T.x, 0, T.z);
+  // kitchen
+  const c = S.cook, ck = world.cook;
+  ck.g.position.set(c.x, c.y, c.z); ck.g.rotation.y = Math.atan2(-c.fx, -c.fz) + (c.stumble > 0 ? Math.sin(c.stumble * 30) * 0.5 : 0);
+  ck.g.scale.set(1 + c.sq * 0.5, 1 - c.sq, 1 + c.sq * 0.5);
+  const sw = Math.sin(c.walk) * Math.min(1, Math.hypot(c.vx, c.vz) / 1.5);
+  ck.legL.rotation.x = sw * 0.7; ck.legR.rotation.x = -sw * 0.7;
+  const hold = S.held ? -1.25 : 0;
+  ck.armL.rotation.x = hold || -sw * 0.8; ck.armR.rotation.x = hold || sw * 0.8;
+  ck.armL.rotation.z = c.stumble > 0 ? -1.2 : 0; ck.armR.rotation.z = c.stumble > 0 ? 1.2 : 0;
+  ck.body.position.y = Math.abs(sw) * 0.04; ck.head.rotation.z = Math.sin(S.t * 3) * 0.05;
+  ck.shadow.position.set(c.x, 0.005, c.z);
+  for (const it of S.items) if (it.mesh) { it.mesh.position.set(it.x, it.y, it.z); it.mesh.scale.set(1 + it.sq * 0.5, 1 - it.sq, 1 + it.sq * 0.5); }
+  if (S.held && S.held.mesh) { S.held.mesh.position.set(c.x + c.fx * 0.38, c.y + 0.42, c.z + c.fz * 0.38); S.held.mesh.scale.setScalar(1); }
+  if (S.oven.pizza) { S.oven.pizza.mesh.position.set(OVEN.x + OVEN.w / 2, OVEN.h + 0.04, OVEN.z + OVEN.d / 2); S.oven.pizza.mesh.scale.setScalar(1); }
+  S.rack.forEach((b, i) => { if (b) { b.mesh.position.set(RACK_SLOTS[i].x, RACK_SLOTS[i].y + 0.02, RACK_SLOTS[i].z); b.mesh.scale.setScalar(1); } });
+  const glow = world.truck.kitchen.userData.ovenGlow;
+  glow.material.emissive.set(S.oven.pizza ? (S.oven.burnt ? '#401000' : '#ff6a1a') : '#000000');
+  // the cameras: chase behind the truck, the cook's fixed to the box, a 12 fps film wobble
+  S.wobT += STEP; if (S.wobT > 1 / 12) { S.wobT = 0; S.wob = (vr() - 0.5) * 0.006; }
+  const sh = S.shake * 0.06;
+  const back = 11, up = 4.4, fx = Math.sin(T.th), fz = -Math.cos(T.th);
+  if (!S.camPos) S.camPos = new THREE.Vector3(T.x - fx * 12, T.y * 0.6 + 5.8, T.z - fz * 12);
+  driverCam.position.copy(S.camPos).add(V.set((vr() - 0.5) * sh, (vr() - 0.5) * sh, 0));
+  driverCam.lookAt(T.x + fx * 16, T.y + 1.0, T.z + fz * 16);
+  driverCam.rotation.z += S.wob;
+  driverCam.fov = 60 + clamp(vf / tune.maxSpeed, 0, 1.2) * 12; driverCam.updateProjectionMatrix();
+  cookCam.position.set((vr() - 0.5) * sh * 0.5, 6.6 + (vr() - 0.5) * sh * 0.5, 4.6); cookCam.rotation.set(-1.0, 0, S.wob);
+}
+
+function followCam(dt) { // the chase camera eases toward its spot on the step, so it never lags when frames are rare
+  const S = state, T = S.truck, fx = Math.sin(T.th), fz = -Math.cos(T.th);
+  T.roll = (T.roll || 0) + fwd() * dt / 0.5;
+  const want = V.set(T.x - fx * 12, T.y * 0.6 + 5.8, T.z - fz * 12);
+  if (!S.camPos) S.camPos = want.clone(); else S.camPos.lerp(want, 1 - Math.exp(-7 * dt));
+}
+
+// =================================================================================
+// HUD and the film look (2D overlay)
+// =================================================================================
+function drawIcon(kind, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (kind === 'dough') { circle(0, 2, 12, '#d9b27c'); circle(0, 0, 12, '#f3dcb0'); circle(-4, -4, 4, '#fff3dc'); }
+  else if (kind === 'sauce') { circle(0, 0, 12, '#8a8f98'); circle(0, 0, 9, '#c8202b'); circle(-3, -3, 3, '#f05a4f'); }
+  else if (kind === 'cheese') { ctx.fillStyle = '#f7c948'; ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(12, 8); ctx.lineTo(8, -10); ctx.closePath(); ctx.fill(); circle(2, 2, 2.4, '#e0a922'); circle(6, -3, 1.7, '#e0a922'); }
+  else if (kind === 'pepperoni') { for (const [px, py] of [[-5, 3], [5, 4], [0, -5]]) { circle(px, py, 7, '#9e1b1b'); circle(px, py, 5.5, '#c9362e'); } }
+  else if (kind === 'mushroom') { ctx.fillStyle = '#efe3cf'; ctx.fillRect(-3, 0, 6, 9); ctx.fillStyle = '#9b6b45'; ctx.beginPath(); ctx.arc(0, 1, 10, Math.PI, 0); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function project(x, y, z, obj, cam, x0) {
+  V.set(x, y, z); obj.localToWorld(V); V.project(cam);
+  return { x: x0 + (V.x + 1) / 2 * (W / 2), y: (1 - V.y) / 2 * H, ok: V.z < 1 };
+}
+let grain = null;
+function makeGrain() {
+  grain = document.createElement('canvas'); grain.width = grain.height = 160;
+  const g = grain.getContext('2d'), d = g.createImageData(160, 160);
+  for (let i = 0; i < d.data.length; i += 4) { const v = vr() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+}
+function filmLook() {
+  if (!grain) makeGrain();
+  ctx.save(); ctx.globalAlpha = 0.07; ctx.globalCompositeOperation = 'overlay';
+  const ox = -vr() * 160, oy = -vr() * 160;
+  for (let x = ox; x < W; x += 160) for (let y = oy; y < H; y += 160) ctx.drawImage(grain, x, y);
+  ctx.restore();
+  for (const x0 of [0, W / 2]) {
+    const gr = ctx.createRadialGradient(x0 + W / 4, H / 2, H * 0.3, x0 + W / 4, H / 2, H * 0.75);
+    gr.addColorStop(0, 'rgba(40,20,10,0)'); gr.addColorStop(1, 'rgba(40,20,10,0.45)');
+    ctx.fillStyle = gr; ctx.fillRect(x0, 0, W / 2, H);
+  }
+  if (vr() < 0.03) { ctx.fillStyle = 'rgba(30,20,15,0.25)'; ctx.fillRect(vr() * W, 0, 1.5, H); }
+}
+function panel(x, y, w, h, a = 0.82) { rrect(x, y, w, h, 10); ctx.fillStyle = `rgba(29,18,24,${a})`; ctx.fill(); }
+function drawBanner(x, y, col) {
+  const b = state.banner; ctx.globalAlpha = clamp(2 - b.t, 0, 1);
+  ctx.font = `bold 26px ${FONT}`; const w = ctx.measureText(b.text).width + 40;
+  rrect(x - w / 2, y - 26, w, 52, 14); ctx.fillStyle = '#fff3dc'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#1d1218'; ctx.stroke();
+  text(b.text, x, y + 1, 26, col); ctx.globalAlpha = 1;
+}
+function drawOrders(x0, y0, compact) {
+  const S = state, n = S.orders.length, cw = compact ? 44 : 98, gap = compact ? 6 : 6;
+  S.orders.forEach((o, i) => {
+    const x = x0 + i * (cw + gap), y = y0, h = compact ? 44 : 86;
+    rrect(x, y, cw, h, 8); ctx.fillStyle = o.status === 'boxed' ? '#cdeccf' : o.status === 'spilled' ? '#ffd6a8' : '#fff7e8'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#1d1218'; ctx.stroke();
+    if (compact) { drawIcon(o.r.tops.includes('pepperoni') ? 'pepperoni' : o.r.tops.includes('mushroom') ? 'mushroom' : 'cheese', x + cw / 2, y + h / 2, 0.9); }
+    else {
+      text(o.r.name, x + cw / 2, y + 14, 13, '#1d1218');
+      o.r.tops.forEach((t, j) => drawIcon(t, x + cw / 2 + (j - (o.r.tops.length - 1) / 2) * 22, y + 42, 0.75));
+      text(o.status === 'boxed' ? 'BOXED' : o.status === 'spilled' ? 'ON THE FLOOR' : 'to do', x + cw / 2, y + 72, 11, o.status === 'boxed' ? '#1d6b2a' : o.status === 'spilled' ? '#b0430a' : '#7a6a5a');
+    }
+    if (o.status === 'boxed') { ctx.strokeStyle = '#1d6b2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + cw - 24, y + 10); ctx.lineTo(x + cw - 16, y + 18); ctx.lineTo(x + cw - 4, y + 2); ctx.stroke(); }
+  });
+}
+function drawCookHUD() {
+  const S = state, kit = world.truck.kitchen;
+  panel(6, 6, W / 2 - 12, 98);
+  drawOrders(12, 12, false);
+  for (const b of BINS) { const p = project(b.x + b.w / 2, b.h + 0.28, b.z + b.d / 2, kit, cookCam, 0); if (p.ok) text(NAMES[b.kind], p.x, p.y, 13, '#fff3dc', 'center', 'bold', '#1d1218'); }
+  for (const [r, n] of [[OVEN, 'OVEN'], [RACK, 'DELIVERY RACK'], [TRASH, 'TRASH'], [COUNTER, 'COUNTER']]) { const p = project(r.x + r.w / 2, r.h + 0.35, r.z + r.d / 2, kit, cookCam, 0); if (p.ok) text(n, p.x, p.y, 13, '#ffe7a8', 'center', 'bold', '#1d1218'); }
+  if (S.oven.pizza) {
+    const p = project(OVEN.x + OVEN.w / 2, OVEN.h + 0.7, OVEN.z + OVEN.d / 2, kit, cookCam, 0), f = Math.min(1, S.oven.pizza.cook / tune.ovenTime);
+    circle(p.x, p.y + 14, 17, '#1d1218');
+    ctx.strokeStyle = S.oven.burnt ? '#ff3b30' : f >= 1 ? '#7dff8a' : '#ffd34d'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(p.x, p.y + 14, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (S.oven.done ? Math.min(1, (S.oven.pizza.cook - tune.ovenTime) / (tune.burnTime - tune.ovenTime)) : f)); ctx.stroke();
+  }
+  const c = S.cook;
+  if (S.hint && scene === 'play' && S.count <= 0) {
+    const p = project(c.x, 1.95, c.z, kit, cookCam, 0); p.y = Math.max(p.y, 124);
+    ctx.font = `bold 15px ${FONT}`; const w = ctx.measureText(S.hint).width + 46;
+    rrect(p.x - w / 2, p.y - 14, w, 28, 10); ctx.fillStyle = '#fff3dc'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1d1218'; ctx.stroke();
+    circle(p.x - w / 2 + 16, p.y, 10, seats.cook === 'kb' ? '#ffd34d' : '#45b85a'); text(actKey(), p.x - w / 2 + 16, p.y + 1, 13, '#1d1218');
+    text(S.hint, p.x - w / 2 + 32, p.y + 1, 15, '#1d1218', 'left');
+  }
+  for (const pu of S.popups) { const p = project(pu.x, pu.y + pu.t * 0.4, pu.z, kit, cookCam, 0); ctx.globalAlpha = clamp(1.4 - pu.t, 0, 1); text(pu.text, clamp(p.x, 120, W / 2 - 120), p.y, 20, pu.c, 'center', 'bold', '#1d1218'); }
+  ctx.globalAlpha = 1;
+  panel(6, H - 40, 300, 32, 0.7);
+  text(`COOK - ${devName(seats.cook)}`, 18, H - 24, 15, '#fff3dc', 'left');
+  if (S.banner && S.banner.side === 'cook') drawBanner(W / 4, 160, '#c8202b');
+}
+function drawDriverHUD() {
+  const S = state, T = S.truck, x0 = W / 2;
+  panel(x0 + 6, 6, W / 2 - 12, 66);
+  const left = Math.max(0, tune.deadline - S.t), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+  text(`${mm}:${String(ss).padStart(2, '0')}`, x0 + 22, 26, 24, left < 20 ? '#ff6b5b' : '#fff3dc', 'left');
+  text('DEADLINE', x0 + 24, 52, 12, '#c9b8a8', 'left');
+  text(`${Math.round(fwd() * 3.6)}`, x0 + 190, 26, 26, '#fff3dc', 'right'); text('km/h', x0 + 196, 30, 13, '#c9b8a8', 'left');
+  const bx = x0 + 250, bw = W / 2 - 280, p = progress();
+  rrect(bx, 20, bw, 12, 6); ctx.fillStyle = '#4a3f52'; ctx.fill();
+  rrect(bx, 20, Math.max(12, bw * p), 12, 6); ctx.fillStyle = '#ffb347'; ctx.fill();
+  for (const r of S.ramps) { ctx.fillStyle = '#9be7ff'; ctx.fillRect(bx + bw * r.s / tune.routeLength - 1, 16, 3, 20); }
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#1d1218' : '#fff'; ctx.fillRect(bx + bw - 2, 14 + i * 6, 8, 6); }
+  circle(bx + bw * p, 26, 8, '#d2402f'); ctx.lineWidth = 2; ctx.strokeStyle = '#fff3dc'; ctx.stroke();
+  const boxed = S.orders.filter(o => o.status === 'boxed').length;
+  text(`Pizzas boxed ${boxed}/${S.orders.length}`, bx, 54, 14, boxed === S.orders.length ? '#7dff8a' : '#fff3dc', 'left');
+  // kitchen sway: what the cook feels right now
+  const gx = x0 + 70, gy = H - 74, gr = 38, full = tune.counterGrip * 3;
+  panel(x0 + 10, H - 150, 190, 140);
+  text('KITCHEN SWAY', x0 + 105, H - 136, 13, '#fff3dc');
+  circle(gx, gy, gr, '#2e2636'); circle(gx, gy, gr * tune.counterGrip / full, '#3e5a3a');
+  const m = Math.hypot(S.gx, S.gz), kk = Math.min(1, m / full) * gr / Math.max(0.01, m);
+  circle(gx + S.gx * kk, gy + S.gz * kk, 7, m > tune.counterGrip ? '#ff6b5b' : '#ffd34d');
+  const lvl = S.meter < tune.counterGrip ? ['Steady', '#7dff8a'] : S.meter < tune.stumbleJolt ? ['Sliding!', '#ffd34d'] : ['CHAOS!', '#ff6b5b'];
+  text(lvl[0], x0 + 152, H - 88, 17, lvl[1]);
+  text(T.airborne ? 'AIRBORNE' : '', x0 + 152, H - 62, 13, '#9be7ff');
+  panel(W - 306, H - 40, 300, 32, 0.7);
+  text(`DRIVER - ${devName(seats.driver)}`, W - 18, H - 24, 15, '#fff3dc', 'right');
+  for (const f of S.fx) { const p = project(f.x, f.y + f.t * 2, f.z, scene3, driverCam, x0); if (p.ok) { ctx.globalAlpha = clamp(1.3 - f.t, 0, 1); text(f.text, clamp(p.x, x0 + 100, W - 100), p.y, 26, f.c, 'center', 'bold', '#1d1218'); } }
+  ctx.globalAlpha = 1;
+  if (S.banner && S.banner.side === 'driver') drawBanner(x0 + W / 4, 120, '#c8202b');
+  if (S.count <= 0 && fwd() < 1 && S.t < 4) text(seats.driver === 'kb' ? 'Hold UP to drive' : 'Hold RT to drive', x0 + W / 4, H / 2 - 60, 26, '#fff3dc', 'center', 'bold', '#1d1218');
+}
+
+// =================================================================================
+// Rendering
+// =================================================================================
+function renderSplit() {
+  const hw = RW / 2;
+  renderer.setViewport(0, 0, hw, RH); renderer.setScissor(0, 0, hw, RH); renderer.render(scene3, cookCam);
+  renderer.setViewport(hw, 0, RW - hw, RH); renderer.setScissor(hw, 0, RW - hw, RH); renderer.render(scene3, driverCam);
+}
+function renderFull(cam) { renderer.setViewport(0, 0, RW, RH); renderer.setScissor(0, 0, RW, RH); renderer.render(scene3, cam); }
+function drawPlay() {
+  syncWorld(); renderSplit();
+  ctx.clearRect(0, 0, W, H);
+  drawCookHUD(); drawDriverHUD();
+  ctx.fillStyle = '#1d1218'; ctx.fillRect(W / 2 - 3, 0, 6, H);
+  if (state.count > 0) { const n = Math.ceil(state.count); text(String(n), W / 2, H / 2, 120, '#ffb347', 'center', 'bold', '#1d1218'); }
+  else if (state.t < 0.8) text('GO!', W / 2, H / 2, 120, '#7dff8a', 'center', 'bold', '#1d1218');
+  filmLook();
+}
+// ---- Figures: every model side by side, named ----
+let fig = null;
+function buildFigures() {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color('#f2e3bf');
+  sc.add(new THREE.HemisphereLight(0xfff3dc, 0x7d6fa8, 1.1)); const l = new THREE.DirectionalLight(0xfff0d0, 1.5); l.position.set(6, 12, 8); sc.add(l);
+  const items = [];
+  const put = (obj, x, y, z, name, s = 1) => { obj.position.set(x, y, z); obj.scale.setScalar(s); sc.add(obj); items.push({ x, y, z, name }); };
+  const tr = buildTruck(); tr.root.rotation.y = 0.6; put(tr.root, -14, 0, 0, 'Pizza truck');
+  const sed = buildCar('sedan', '#3f7fd6'); sed.rotation.y = 0.6; put(sed, -6.5, 0, 0, 'Sedan');
+  const van = buildCar('van', '#7a5acd'); van.rotation.y = 0.6; put(van, -1, 0, 0, 'Van');
+  const trc = buildCar('tractor', '#2fa37a'); trc.rotation.y = 0.6; put(trc, 4.5, 0, 0, 'Tractor');
+  put(buildCone(), 9, 0, 0, 'Cone', 1.8);
+  put(buildPothole(), 12.5, 0, 0, 'Pothole', 1.5);
+  put(buildOil(), -11, 0, 8, 'Oil slick', 0.9);
+  const sb = buildSpeedBump(4); put(sb, -4.5, 0, 8, 'Speed bump');
+  const rp = buildRamp(4); rp.rotation.y = 0.7; put(rp, 3, 0, 10, 'Ramp', 0.6);
+  const ck = buildCook(); ck.g.rotation.y = 0.4; put(ck.g, 8, 0, 8, 'Cook', 2.2);
+  KINDS.forEach((k, i) => put(ingredientMesh(k), -7 + i * 2.6, 0, 14, NAMES[k], 5));
+  const pz = { id: 3, toppings: ['sauce', 'cheese', 'pepperoni'], cook: 7 };
+  put(pizzaMesh(pz), 7, 0, 14, 'Pizza', 4); put(boxMesh(), 11, 0, 14, 'Pizza box', 4);
+  const cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 300); cam.position.set(0, 26, 34); cam.lookAt(0, 0, 6); cam.layers.enable(1);
+  fig = { sc, cam, items };
+}
+function drawFigures() {
+  if (!fig) buildFigures();
+  renderer.setViewport(0, 0, RW, RH); renderer.setScissor(0, 0, RW, RH); renderer.render(fig.sc, fig.cam);
+  ctx.clearRect(0, 0, W, H);
+  for (const it of fig.items) { V.set(it.x, it.y - 0.6, it.z + 2.6); V.project(fig.cam); text(it.name, (V.x + 1) / 2 * W, (1 - V.y) / 2 * H, 16, '#1d1218', 'center', 'bold', '#fff3dc'); }
+}
+
+// =================================================================================
+// Scenes
+// =================================================================================
+function seatOf(dev) { return seats.driver === dev ? 'driver' : seats.cook === dev ? 'cook' : null; }
+function join(dev) {
+  if (!seats.driver) { seats.driver = dev; sfx.pick(); return true; }
+  if (!seats.cook) { seats.cook = dev; sfx.pick(); return true; }
+  return false;
+}
+function startGame() { reset(); scene = 'play'; events.push({ t: 0, type: 'start', driver: seats.driver, cook: seats.cook }); }
+function drawSeatCard(x, y, role, dev, col) {
+  rrect(x, y, 300, 170, 16); ctx.fillStyle = '#fff3dc'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1d1218'; ctx.stroke();
+  text(role, x + 150, y + 28, 28, col, 'center', 'bold');
+  if (dev === null) { text('Press Enter / A to join', x + 150, y + 100, 18, '#7a6a5a', 'center', 'normal'); return; }
+  if (dev === 'kb') { // a drawn keyboard
+    rrect(x + 90, y + 66, 120, 52, 8); ctx.fillStyle = '#3a2f42'; ctx.fill();
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++) { ctx.fillStyle = '#e8dcc8'; ctx.fillRect(x + 97 + k * 14, y + 72 + r * 14, 10, 10); }
+  } else { // a drawn gamepad
+    ctx.fillStyle = '#3a2f42'; ctx.beginPath(); ctx.ellipse(x + 125, y + 95, 32, 24, 0, 0, Math.PI * 2); ctx.ellipse(x + 175, y + 95, 32, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(x + 125, y + 72, 50, 40);
+    circle(x + 113, y + 92, 8, '#e8dcc8'); for (const [dx, dy, c] of [[0, -8, '#e8b62b'], [8, 0, '#d2402f'], [0, 8, '#45b85a'], [-8, 0, '#3f7fd6']]) circle(x + 187 + dx, y + 92 + dy, 4, c);
+  }
+  text(devName(dev), x + 150, y + 142, 18, '#1d1218');
+}
+const scenes = {
+  figures: { update() {}, draw() { drawFigures(); } },
+  title: {
+    update() {
+      if (pressed('Enter') || pressed('Space')) { if (!join('kb') && seats.driver && seats.cook && pressed('Enter')) startGame(); }
+      for (const i of Object.keys(padNow).map(Number)) {
+        if (padHit(i, 0)) { if (!seatOf(i) && !join(i) && seats.driver !== null && seats.cook !== null) startGame(); else if (seatOf(i) && seats.driver !== null && seats.cook !== null) startGame(); }
+        if (padHit(i, 9) && seats.driver !== null && seats.cook !== null) startGame();
+        if (padHit(i, 1) && seatOf(i)) { seats[seatOf(i)] = null; sfx.place(); }
+        if (padHit(i, 3)) { [seats.driver, seats.cook] = [seats.cook, seats.driver]; sfx.place(); }
+      }
+      if (pressed('Tab')) { [seats.driver, seats.cook] = [seats.cook, seats.driver]; sfx.place(); }
+      if (pressed('Backspace') || pressed('Escape')) { if (seats.cook === 'kb') seats.cook = null; else if (seats.driver === 'kb') seats.driver = null; }
+      state.t += STEP;
+    },
+    draw() {
+      const T = state.truck, a = state.t * 0.25;
+      syncWorld();
+      showCam.position.set(T.x + Math.sin(a) * 14, 5.5, T.z + Math.cos(a) * 14); showCam.lookAt(T.x, 1.5, T.z);
+      renderFull(showCam);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(29,18,24,0.35)'; ctx.fillRect(0, 0, W, H);
+      text('PIZZA RUSH', W / 2, 92, 96, '#ffb347', 'center', 'bold', '#1d1218');
+      text('one drives  -  one cooks  -  the road decides', W / 2, 160, 24, '#fff3dc', 'center', 'bold', '#1d1218');
+      drawSeatCard(W / 2 - 330, 210, 'DRIVER', seats.driver, '#d2402f');
+      drawSeatCard(W / 2 + 30, 210, 'COOK', seats.cook, '#2a6f8a');
+      CONTROLS.forEach((c, i) => text(c, W / 2, 432 + i * 30, 17, '#fff3dc', 'center', 'bold', '#1d1218'));
+      text(`Box all ${tune.orders} pizzas in the delivery rack before the truck reaches the finish, within the deadline.`, W / 2, 540, 18, '#ffe7a8', 'center', 'bold', '#1d1218');
+      text('Tab / Y swaps seats  -  Backspace / B leaves', W / 2, 572, 16, '#e8dcc8', 'center', 'normal', '#1d1218');
+      const ready = seats.driver !== null && seats.cook !== null;
+      text(ready ? 'Both seats filled: Enter / Start to drive!' : 'Waiting for players...', W / 2, H - 70, 30, ready ? '#7dff8a' : '#fff3dc', 'center', 'bold', '#1d1218');
+      text('Online play needs a server: this build is two players on one screen.', W / 2, H - 30, 14, '#e8dcc8', 'center', 'normal', '#1d1218');
+      filmLook();
+    },
+  },
+  play: {
+    update(dt) {
+      const S = state;
+      const pauseHit = pressed('KeyP') || pressed('Escape') || Object.keys(padNow).some(i => padHit(Number(i), 9));
+      if (pauseHit && S.count <= 0) { scene = 'pause'; return; }
+      if (S.count > 0) { const before = Math.ceil(S.count); S.count -= dt; if (Math.ceil(S.count) !== before) sfx.count(S.count <= 0); }
+      else S.t += dt;
+      const di = driverInput(), ci = cookInput();
+      const kd = driveStep(dt, di);
+      kitchenStep(dt, kd, ci);
+      if (S.banner) { S.banner.t += dt; if (S.banner.t > 2) S.banner = null; }
+      if (ci.shout && S.count <= 0) { S.banner = { text: 'COOK: EASY ON THE ROAD!', side: 'driver', t: 0 }; sfx.shout(); events.push({ t: S.t, type: 'shout' }); }
+      if (di.horn && S.count <= 0) { S.banner = { text: 'DRIVER: HOLD ON!', side: 'cook', t: 0 }; sfx.horn(); events.push({ t: S.t, type: 'horn' }); }
+      engineSound(fwd(), true);
+      followCam(dt);
+      if (-S.truck.z >= tune.routeLength) finish('finish');
+      else if (S.t >= tune.deadline) finish('late');
+    },
+    draw() { drawPlay(); },
+  },
+  pause: {
+    update() { if (pressed('KeyP') || pressed('Escape') || Object.keys(padNow).some(i => padHit(Number(i), 9))) scene = 'play'; engineSound(0, false); },
+    draw() { drawPlay(); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H); text('Paused', W / 2, H / 2, 64, '#fff3dc', 'center', 'bold', '#1d1218'); text('P / Start to carry on', W / 2, H / 2 + 56, 24, '#e8dcc8'); },
+  },
+  over: {
+    update() { engineSound(0, false); if (pressed('KeyR') || pressed('Enter') || Object.keys(padNow).some(i => padHit(Number(i), 0) || padHit(Number(i), 9))) startGame(); if (pressed('Escape')) scene = 'title'; },
+    draw() { drawPlay(); endCard('#ff6b5b', 'R / A to try the route again  -  Esc for seats'); },
+  },
+  results: {
+    update() { engineSound(0, false); if (pressed('KeyR') || pressed('Enter') || Object.keys(padNow).some(i => padHit(Number(i), 0) || padHit(Number(i), 9))) startGame(); if (pressed('Escape')) scene = 'title'; },
+    draw() { drawPlay(); endCard('#ffb347', 'Enter / A to drive it again  -  Esc for seats'); },
+  },
+};
+function endCard(col, again) {
+  const S = state, st = S.stats;
+  ctx.fillStyle = 'rgba(29,18,24,0.6)'; ctx.fillRect(0, 0, W, H);
+  rrect(W / 2 - 360, 110, 720, 470, 22); ctx.fillStyle = '#fff3dc'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#1d1218'; ctx.stroke();
+  text(S.gained, W / 2, 160, 34, col, 'center', 'bold', '#1d1218');
+  for (let i = 0; i < 3; i++) { const x = W / 2 - 80 + i * 80, on = i < S.stars; circle(x, 225, 30, on ? '#e3a64b' : '#d8ccb8'); circle(x, 225, 24, on ? '#d1342a' : '#c4b8a4'); if (on) for (let k = 0; k < 5; k++) circle(x + Math.cos(k * 1.3) * 12, 225 + Math.sin(k * 1.3) * 12, 4, '#f7d56b'); ctx.lineWidth = 4; ctx.strokeStyle = '#1d1218'; ctx.beginPath(); ctx.arc(x, 225, 30, 0, Math.PI * 2); ctx.stroke(); }
+  const boxed = S.orders.filter(o => o.status === 'boxed').length;
+  text('THE COOK', W / 2 - 170, 300, 22, '#2a6f8a'); text('THE DRIVER', W / 2 + 170, 300, 22, '#d2402f');
+  const cl = [`Pizzas boxed: ${boxed} / ${S.orders.length}`, `Pizzas wasted: ${st.wasted}`, `Boxes knocked out: ${st.spills}`];
+  const dl = [`Time: ${Math.floor(S.t)} s of ${tune.deadline}`, `Crashes: ${st.crashes}`, `Potholes hit: ${st.potholes}  -  Jumps: ${st.jumps}`, `Top speed: ${Math.round(st.top * 3.6)} km/h`];
+  cl.forEach((l, i) => text(l, W / 2 - 170, 340 + i * 32, 18, '#1d1218', 'center', 'normal'));
+  dl.forEach((l, i) => text(l, W / 2 + 170, 340 + i * 32, 18, '#1d1218', 'center', 'normal'));
+  text(again, W / 2, 540, 22, '#1d1218');
+}
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  pollPads();
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+scene = params.get('scene') || 'title';
+if (scene === 'play' && (seats.driver === null || seats.cook === null)) { seats.driver = 'kb'; seats.cook = 'kb'; }
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

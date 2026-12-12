@@ -1,0 +1,78 @@
+time	2026-12-12 01:19:06
+keep	lines	0	pinned	0
+briefword	a racing game	shown	evidence/play.png
+briefword	3D	shown	evidence/play.png
+checklist	L1	unlisted	-	Mood: slapstick 1930s cartoon meets a busy cartoon kitchen; bouncy, warm and loud.	
+checklist	L2	unlisted	-	Camera and scale: 3D, side-by-side split screen. Driver: chase camera behind the truck, racing style. Cook: tilted camera into the truck's box with the roof cut away, fixed to the truck, the road swinging past through the open sides and back. *(provisional)*	
+checklist	L3	unlisted	-	Shapes: round, chunky and squashy; rubber-hose cook, fat-wheeled truck, oversized ingredients; hazards blocky and sharp-edged.	
+checklist	L4	unlisted	-	Palette: warm cream and tomato red (truck, kitchen), dusty greens and ochre (countryside), hazard orange and black (threats); shadows cooler, toward blue-violet.	
+checklist	L5	unlisted	-	Rules: 3-band toon shading, thick black ink outlines on every object, flat colour with a few painted details.	
+checklist	L6	unlisted	-	Signature: an old-cartoon film look over both screens (grain, soft vignette, a slight frame wobble), and squash and stretch on everything that lands.	
+checklist	L7	unlisted	-	References: Overcooked (chunky busy-kitchen props, slapstick readability), Cuphead (1930s rubber-hose cartoon, ink lines, film grain): their mood only, never their characters, art or interface. Every figure drawn as a 3D model, no emoji, no plain shapes.	
+checklist	F1	unlisted	-	Two players, split screen, each on a gamepad or the keyboard (and mouse), with a join screen	
+checklist	F2	unlisted	-	3D truck with arcade racing handling: accelerate, brake to turn, slide, reset onto the road	
+checklist	F3	unlisted	-	A kitchen that rides the truck: real inertia from braking, steering, bumps, jumps and crashes on the cook, ingredients and pizzas	
+checklist	F4	unlisted	-	One 3D route of about 3 minutes: potholes, speed bumps, traffic, cones, oil, bends, ramps, a finish line with a deadline	
+checklist	F5	unlisted	-	Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 6 orders across 4 recipes	
+checklist	F6	unlisted	-	Team signals: horn warning for the cook, shout for the driver, an order board both see	
+checklist	F7	unlisted	-	Slapstick feedback: squash and stretch, the cook stumbling, splats, screen shake, sound effects and engine pitch	
+checklist	F8	unlisted	-	End screen with each player's part (pizzas made, crashes avoided) and stars	
+checklist	M1	unlisted	-	Both players join on the title screen by pressing a button on their device and pick Driver or Cook.	
+checklist	M2	unlisted	-	The truck waits at the start line; the order board shows 6 pizzas to bake before the finish.	
+checklist	M3	unlisted	-	The driver accelerates onto a gentle country road; the cook grabs dough, slaps it on the counter, adds sauce and cheese and slides it into the oven.	
+checklist	M4	unlisted	-	Around 20 seconds in, the first pothole bounces the pizza off the counter: the cook yells, the driver laughs, and the road gets worse.	
+checklist	C1	unlisted	-	Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil slicks and tighter bends by the middle; ramps and jumps in the last third.	
+checklist	C2	unlisted	-	Crashes and bumps send things flying, and a pizza on the floor is ruined.	
+checklist	C3	unlisted	-	A finished pizza must reach the delivery rack, which can spill too.	
+checklist	C4	unlisted	-	There is a deadline at the finish, so the driver cannot just crawl.	
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/158.0.0.0
+console	play	2088	[.WebGL-0x2a5c003e7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	9	play
+digits	log	bold 18px "Trebuchet MS", "Segoe UI", sans-serif	tabular	0
+digits	log	bold 24px "Trebuchet MS", "Segoe UI", sans-serif	tabular	0
+digits	log	bold 26px "Trebuchet MS", "Segoe UI", sans-serif	tabular	0
+digits	log	bold 14px "Trebuchet MS", "Segoe UI", sans-serif	tabular	0
+digits	log	bold 120px "Trebuchet MS", "Segoe UI", sans-serif	tabular	0
+measure	step-time	play	0.023	9.200	838
+lane	play	stop	14.0	558
+console	play	0	[.WebGL-0x2a5c003e7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x2a5c003e7600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	canvas	41,20,81,33	19.5	17.12	inside	Funghi
+text	play	canvas	47,79,75,87	15.0	4.89	inside	to do
+text	play	canvas	145,20,185,30	19.5	17.12	inside	Bianca
+text	play	canvas	151,79,179,87	15.0	4.89	inside	to do
+text	play	canvas	249,20,289,33	19.5	17.12	inside	Funghi
+text	play	canvas	255,79,283,87	15.0	4.89	inside	to do
+text	play	canvas	342,20,404,33	19.5	17.12	inside	Pepperoni
+text	play	canvas	359,79,387,87	15.0	4.89	inside	to do
+text	play	canvas	444,20,510,33	19.5	17.12	inside	Margherita
+text	play	canvas	463,79,491,87	15.0	4.89	inside	to do
+text	play	canvas	561,20,601,33	19.5	17.12	inside	Funghi
+text	play	canvas	567,79,595,87	15.0	4.89	inside	to do
+text	play	canvas	209,138,247,151	19.5	16.64	inside	Dough
+text	play	canvas	206,178,242,188	19.5	16.59	inside	Sauce
+text	play	canvas	198,223,242,233	19.5	16.59	inside	Cheese
+text	play	canvas	184,271,246,284	19.5	16.72	inside	Pepperoni
+text	play	canvas	176,325,244,335	19.5	16.59	inside	Mushrooms
+text	play	canvas	391,116,424,126	19.5	14.97	inside	OVEN
+text	play	canvas	402,369,496,379	19.5	14.97	inside	DELIVERY RACK
+text	play	canvas	172,509,213,519	19.5	14.97	inside	TRASH
+text	play	canvas	386,240,444,250	19.5	14.97	inside	COUNTER
+text	play	canvas	281,70,289,80	19.5	12.74	inside	E
+text	play	canvas	300,69,400,83	21.0	16.59	inside	Pick up Dough
+text	play	canvas	18,689,139,703	21.0	16.65	inside	COOK - Keyboard
+text	play	canvas	663,16,712,33	33.0	16.65	inside	3:09
+text	play	canvas	664,46,719,55	16.5	9.50	inside	DEADLINE
+text	play	canvas	815,14,830,33	36.0	16.65	inside	0
+text	play	canvas	836,24,867,34	19.5	9.50	inside	km/h
+text	play	canvas	890,47,1001,58	19.5	16.65	inside	Pizzas boxed 0/6
+text	play	canvas	701,578,790,588	19.5	16.65	inside	KITCHEN SWAY
+text	play	canvas	765,624,820,640	22.5	14.41	inside	Steady
+text	play	canvas	1131,689,1262,703	21.0	16.65	inside	DRIVER - Keyboard
+screen	play	drawn
+shot	play	prototypes/pizza-rush-2/evidence/play.png
+responds	changed	222
+overlap	play	to do	Pick up Dough

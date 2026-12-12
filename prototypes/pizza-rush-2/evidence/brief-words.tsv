@@ -1,0 +1,10 @@
+a racing game	the driver half is a 3D chase camera behind the truck with speed, deadline, a route bar and a finish line	evidence/play.png
+3D	three.js world: road, truck, traffic, hazards and kitchen are 3D models with toon shading	evidence/play.png
+split screen	cook view on the left, driver view on the right, one renderer with two viewports	evidence/play.png
+two controller	Gamepad API: each pad joins a seat with A; keyboard can take one or both seats	index.html driverInput/cookInput
+keyboard/mouse	keyboard drives or cooks; a mouse click is the cook's act button	index.html cookInput
+online	miss: needs a server; built instead two players on one screen (said on the title screen)	-
+slapstick chaos	items bounce and scatter, the cook stumbles and drops things, boxes fall out of the rack, squash and stretch	evidence/play.png
+cartoon	3-band toon shading with black ink outlines, rubber-hose cook with pie eyes and white gloves	evidence/figures.png
+overcooked	busy chunky kitchen props, labels over stations, order tickets: mood only	evidence/play.png
+cuphead	1930s rubber-hose cook, ink outlines, film grain, vignette and frame wobble: mood only	evidence/figures.png

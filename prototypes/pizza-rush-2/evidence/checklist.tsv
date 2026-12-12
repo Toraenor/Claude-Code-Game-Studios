@@ -1,0 +1,23 @@
+L1	pass	evidence/play2.png	warm cream kitchen, cartoon cook, busy labelled stations
+L2	pass	evidence/play2.png	side-by-side split; chase camera behind the truck; tilted cutaway camera into the box
+L3	pass	evidence/figures.png	rubber-hose cook with gloves, fat wheels, oversized ingredients, blocky hazards
+L4	pass	evidence/play2.png	cream and tomato red truck and kitchen, green and ochre countryside, orange and black hazards (figures.png); violet hemisphere shadow light at index.html:507
+L5	pass	evidence/figures.png	3-band toon ramp and inverted-hull ink outlines on models
+L6	pass	evidence/play2.png	grain, vignette and 12 fps wobble in filmLook (index.html:1065); squash on landings at index.html:923
+L7	pass	evidence/play2.png	mood only; no names, characters or UI from either game
+F1	not_assessed	index.html:610	split screen and the join screen work on the keyboard (play2.png); gamepads are read through the Gamepad API but no pad was connected in the check
+F2	pass	index.html:657	throttle, brake, speed-dependent steer lock, grip-limited yaw and slide, reset onto the road
+F3	pass	index.html:902	truck velocity change applied to items and cook in the truck frame, vertical jolts bounce items, stumble and drops
+F4	pass	index.html:541	3200 m route with potholes, bumps, cars, cones, oil, ramps (blue marks on the route bar in play2.png), finish arch and deadline
+F5	pass	evidence/play2.png	five bins, counter, oven, trash, delivery rack; 6 orders from 4 recipes on the board
+F6	pass	evidence/play2.png	order board on the cook side, boxed count on the driver side; horn and shout banners at index.html:1276
+F7	not_assessed	index.html:923	squash, stumble, splats, shake and engine pitch are in the code; sound was not heard and no shot caught a bounce
+F8	pass	index.html:1298	end card splits THE COOK and THE DRIVER stats, with up to 3 stars
+M1	pass	index.html:1232	join with Enter or A, Tab or Y swaps seats
+M2	pass	evidence/play2.png	truck at the start; board shows 6 orders
+M3	not_assessed	index.html:864	the cooking chain is built; the check's keys never finished a pizza
+M4	not_assessed	index.html:707	first hazards start 70 m in; whether a pothole throws the pizza off is feel, for the players to see
+C1	pass	index.html:541	hazard mix ramps with progress; bumps from 30 percent, oil from 40 percent, ramps in the last third, bends grow
+C2	pass	index.html:902	a pizza touching the floor is ruined; crashes knock items and the cook
+C3	pass	index.html:827	jolts knock boxes out of the rack and the order goes back to on the floor
+C4	pass	index.html:1281	the deadline ends the run as a loss

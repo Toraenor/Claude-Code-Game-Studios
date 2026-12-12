@@ -1,0 +1,139 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-12 01:19:06"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "Mood: slapstick 1930s cartoon meets a busy cartoon kitchen; bouncy, warm and loud."
+  - id: L2
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "Camera and scale: 3D, side-by-side split screen. Driver: chase camera behind the truck, racing style. Cook: tilted camera into the truck's box with the roof cut away, fixed to the truck, the road swinging past through the open sides and back. *(provisional)*"
+  - id: L3
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Shapes: round, chunky and squashy; rubber-hose cook, fat-wheeled truck, oversized ingredients; hazards blocky and sharp-edged."
+  - id: L4
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "Palette: warm cream and tomato red (truck, kitchen), dusty greens and ochre (countryside), hazard orange and black (threats); shadows cooler, toward blue-violet."
+  - id: L5
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Rules: 3-band toon shading, thick black ink outlines on every object, flat colour with a few painted details."
+  - id: L6
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "Signature: an old-cartoon film look over both screens (grain, soft vignette, a slight frame wobble), and squash and stretch on everything that lands."
+  - id: L7
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "References: Overcooked (chunky busy-kitchen props, slapstick readability), Cuphead (1930s rubber-hose cartoon, ink lines, film grain): their mood only, never their characters, art or interface. Every figure drawn as a 3D model, no emoji, no plain shapes."
+  - id: F1
+    result: not_run
+    mark: not assessed
+    why: "split screen and the join screen work on the keyboard (play2.png); gamepads are read through the Gamepad API but no pad was connected in the check"
+    evidence: "index.html:610"
+    item: "Two players, split screen, each on a gamepad or the keyboard (and mouse), with a join screen"
+  - id: F2
+    result: pass
+    evidence: "index.html:657"
+    item: "3D truck with arcade racing handling: accelerate, brake to turn, slide, reset onto the road"
+  - id: F3
+    result: pass
+    evidence: "index.html:902"
+    item: "A kitchen that rides the truck: real inertia from braking, steering, bumps, jumps and crashes on the cook, ingredients and pizzas"
+  - id: F4
+    result: pass
+    evidence: "index.html:541"
+    item: "One 3D route of about 3 minutes: potholes, speed bumps, traffic, cones, oil, bends, ramps, a finish line with a deadline"
+  - id: F5
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 6 orders across 4 recipes"
+  - id: F6
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "Team signals: horn warning for the cook, shout for the driver, an order board both see"
+  - id: F7
+    result: not_run
+    mark: not assessed
+    why: "squash, stumble, splats, shake and engine pitch are in the code; sound was not heard and no shot caught a bounce"
+    evidence: "index.html:923"
+    item: "Slapstick feedback: squash and stretch, the cook stumbling, splats, screen shake, sound effects and engine pitch"
+  - id: F8
+    result: pass
+    evidence: "index.html:1298"
+    item: "End screen with each player's part (pizzas made, crashes avoided) and stars"
+  - id: M1
+    result: pass
+    evidence: "index.html:1232"
+    item: "Both players join on the title screen by pressing a button on their device and pick Driver or Cook."
+  - id: M2
+    result: pass
+    evidence: "evidence/play2.png"
+    item: "The truck waits at the start line; the order board shows 6 pizzas to bake before the finish."
+  - id: M3
+    result: not_run
+    mark: not assessed
+    why: "the cooking chain is built; the check's keys never finished a pizza"
+    evidence: "index.html:864"
+    item: "The driver accelerates onto a gentle country road; the cook grabs dough, slaps it on the counter, adds sauce and cheese and slides it into the oven."
+  - id: M4
+    result: not_run
+    mark: not assessed
+    why: "first hazards start 70 m in; whether a pothole throws the pizza off is feel, for the players to see"
+    evidence: "index.html:707"
+    item: "Around 20 seconds in, the first pothole bounces the pizza off the counter: the cook yells, the driver laughs, and the road gets worse."
+  - id: C1
+    result: pass
+    evidence: "index.html:541"
+    item: "Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil slicks and tighter bends by the middle; ramps and jumps in the last third."
+  - id: C2
+    result: pass
+    evidence: "index.html:902"
+    item: "Crashes and bumps send things flying, and a pizza on the floor is ruined."
+  - id: C3
+    result: pass
+    evidence: "index.html:827"
+    item: "A finished pizza must reach the delivery rack, which can spill too."
+  - id: C4
+    result: pass
+    evidence: "index.html:1281"
+    item: "There is a deadline at the finish, so the driver cannot just crawl."
+measures:
+  - id: step-time
+    value: 9.200
+    unit: ms
+    by: browser
+    detail: "mean 0.023 ms, slowest 9.200 ms, 838 steps"
