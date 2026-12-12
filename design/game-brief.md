@@ -56,7 +56,7 @@ Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil sl
 - [x] 3D truck with arcade racing handling: accelerate, brake to turn, slide, reset onto the road
 - [ ] A kitchen that rides the truck: real inertia from braking, steering, bumps, jumps and crashes on the cook, ingredients and pizzas
 - [x] One 3D route of about 3 minutes: potholes, speed bumps, traffic, cones, oil, bends, ramps, a finish line with a deadline
-- [ ] Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 6 orders across 4 recipes
+- [x] Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 6 orders across 4 recipes
 - [x] Team signals: horn warning for the cook, shout for the driver, an order board both see
 - [ ] Slapstick feedback: squash and stretch, the cook stumbling, splats, screen shake, sound effects and engine pitch
 - [x] End screen with each player's part (pizzas made, crashes avoided) and stars

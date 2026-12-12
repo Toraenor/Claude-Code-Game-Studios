@@ -18,6 +18,6 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 |---|-------|------|--------|-----|
 | 001 | Truck driving handling | Logic | Complete | N/A (minimal) |
 | 002 | The route and its obstacles | Integration | Complete | N/A (minimal) |
-| 003 | Cooking in the truck kitchen | Logic | Ready | N/A (minimal) |
+| 003 | Cooking in the truck kitchen | Logic | Complete | N/A (minimal) |
 | 004 | Two players, split screen | Integration | Ready | N/A (minimal) |
 | 005 | The kitchen rides the truck + win/lose | Integration | Ready | N/A (minimal) |

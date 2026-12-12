@@ -1,12 +1,12 @@
 # Story 003: Cooking in the truck kitchen
 
 > **Epic**: Pizza Rush 3D
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -58,15 +58,19 @@
 
 ## Files
 
-- PizzaCoop/Assets/Scripts/Kitchen/CookController.cs
-- PizzaCoop/Assets/Scripts/Kitchen/KitchenStation.cs (Bin, Counter, Oven, Trash, Rack)
-- PizzaCoop/Assets/Scripts/Kitchen/PizzaItem.cs
 - PizzaCoop/Assets/Scripts/Kitchen/Orders.cs (recipes, order list, matching)
-- PizzaCoop/Assets/Scripts/Kitchen/KitchenTuning.cs (ScriptableObject) + PizzaCoop/Assets/Data/KitchenTuning.asset
+- PizzaCoop/Assets/Scripts/Kitchen/PizzaItem.cs (KitchenItem, OvenSlot)
+- PizzaCoop/Assets/Scripts/Kitchen/KitchenTuning.cs + PizzaCoop/Assets/Data/KitchenTuning.asset
+- PizzaCoop/Assets/Scripts/Kitchen/Kitchen.cs (kitchen state, act-button plan, item visuals)
+- PizzaCoop/Assets/Scripts/Kitchen/KitchenStation.cs (Bin, Counter, Oven, Trash, Rack)
+- PizzaCoop/Assets/Scripts/Kitchen/CookController.cs
 - PizzaCoop/Assets/Scripts/UI/OrderBoard.cs
-- PizzaCoop/Assets/Tests/EditMode/OrdersTests.cs (optional: tests waived at qa.level minimal)
-
----
+- PizzaCoop/Assets/Scripts/UI/CookPrompt.cs
+- PizzaCoop/Assets/Scripts/ScreenshotOnArg.cs (modified: --scene without --screenshot)
+- PizzaCoop/Assets/Input/PizzaRushControls.inputactions (modified: Cook map, Move and Act)
+- PizzaCoop/Assets/Editor/KitchenSceneBuilder.cs
+- PizzaCoop/Assets/Prefabs/Kitchen.prefab, Cook.prefab, KitchenIngredient.prefab, KitchenPizza.prefab, KitchenBox.prefab, KitchenTestTruck.prefab, OrderBoard.prefab, CookPrompt.prefab (generated)
+- PizzaCoop/Assets/Scenes/KitchenTest.unity (generated) + PizzaCoop/ProjectSettings/EditorBuildSettings.asset (modified)
 
 ## QA Test Cases
 
@@ -87,3 +91,21 @@
 
 - Depends on: None (a stationary truck body is enough)
 - Unlocks: `production/epics/pizza-rush-3d/story-005-kitchen-rides-truck.md`
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-12
+**Criteria**: 9/9 passing (AC-2, AC-3, AC-4, AC-6 and AC-7 on the person's playtest answer; no retained image of the behaviour)
+**Deviations**: Advisory: per-frame allocations in Kitchen.SyncVisuals and Kitchen.Plan, and per-item colour tinting that skips the SRP Batcher (engine check). Out of scope: ProjectSettings/GraphicsSettings.asset and QualitySettings.asset changed by batchmode Unity runs (to review before commit); generated Assets/Materials/*.mat not in `## Files`. Information: gamepad left stick is bound to both Driver/Steer and Cook/Move, so story 004 needs one device per player.
+**Test Evidence**: waived at qa.level minimal
+**Reviewed by**: self, no independent review
+
+## Calls beyond the design
+- Orders drawn with seed 1, so the board is the same every run (`Assets/Data/KitchenTuning.asset`, orderSeed) · kept 2026-12-12
+- Act is on E, Space and gamepad South (Cook map, `Assets/Input/PizzaRushControls.inputactions`) · kept 2026-12-12
+- The cook can take a box back out of the rack; its order stays boxed while carried (`Kitchen.cs`, Plan) · kept 2026-12-12
+- No dropping things on the floor; a held ingredient can go back into its own bin (`Kitchen.cs`) · kept 2026-12-12
+- Hint prompts ("Carry it to the counter", "Take the dough to the counter", "Put it on a pizza on the counter", "Take it to the rack or the trash") and the "The rack is full" message (`Kitchen.cs`) · kept 2026-12-12
+- Oven bar fills to the bake time, then drains from ready to burnt while its colour goes green, orange, black; burnt is a full black bar (`KitchenStation.cs`, `_warningColor`) · kept 2026-12-12
+- Fixed camera above and behind an open-backed test truck; placeholder models and colours (`KitchenSceneBuilder.cs`) · kept 2026-12-12

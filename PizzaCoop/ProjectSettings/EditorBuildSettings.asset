@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/RouteTest.unity
     guid: f6ca90dd4a11b5545882bb6577a915f5
+  - enabled: 1
+    path: Assets/Scenes/KitchenTest.unity
+    guid: 9759430c8cb760a41a29852a8161bd3b
   m_configObjects: {}

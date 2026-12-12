@@ -3,12 +3,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Run-and-observe capture: Game.exe --scene Shop --screenshot C:/abs/shop.png --after 60
+// Without --screenshot, --scene only opens that scene (Game.exe --scene KitchenTest) and the game keeps running.
 public class ScreenshotOnArg : MonoBehaviour
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
-        if (Arg("--screenshot") == null) return;
+        if (Arg("--screenshot") == null && Arg("--scene") == null) return;
         var go = new GameObject(nameof(ScreenshotOnArg));
         DontDestroyOnLoad(go);
         go.AddComponent<ScreenshotOnArg>();
@@ -26,6 +27,7 @@ public class ScreenshotOnArg : MonoBehaviour
     {
         var scene = Arg("--scene");
         if (!string.IsNullOrEmpty(scene)) yield return SceneManager.LoadSceneAsync(scene);
+        if (Arg("--screenshot") == null) yield break;
         int after = int.TryParse(Arg("--after"), out var n) ? n : 60;
         for (int i = 0; i < after; i++) yield return null;
         yield return new WaitForEndOfFrame();
