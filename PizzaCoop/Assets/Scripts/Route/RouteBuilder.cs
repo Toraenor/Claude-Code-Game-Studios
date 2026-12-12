@@ -107,6 +107,9 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
     /// <summary>Distance of the truck's origin along the route as a share of the whole route, 0..1.</summary>
     public float Progress => Mathf.Clamp01(_truck.Position.z / _tuning.routeLength);
 
+    /// <summary>While true the traffic holds still (the start countdown and the join screen, story 004).</summary>
+    public bool TrafficPaused { get; set; }
+
     /// <summary>Start distances of the ramps in metres, in order.</summary>
     public IReadOnlyList<float> RampStarts => _rampStarts;
 
@@ -419,7 +422,7 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
             }
 
             TrafficCar car = spawn.Live;
-            car.Simulate(dt, Progress);
+            car.Simulate(TrafficPaused ? 0f : dt, Progress);
             if (car.S < TruckS - t.behindDistance)
             {
                 Release(spawn.Prefab, car);

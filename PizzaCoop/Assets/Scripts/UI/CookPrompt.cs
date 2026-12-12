@@ -111,7 +111,8 @@ public class CookPrompt : MonoBehaviour
     // Centres the label just above a world point
     private void Place(Label label, Vector3 world)
     {
-        Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(label.panel, world, _camera);
+        // Panel coordinates are for the whole screen; the root may be confined to one half of it
+        Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(label.panel, world, _camera) - label.parent.worldBound.position;
         label.style.left = p.x;
         label.style.top = p.y;
     }

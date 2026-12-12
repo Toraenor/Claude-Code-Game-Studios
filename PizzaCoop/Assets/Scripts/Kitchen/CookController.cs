@@ -26,6 +26,8 @@ public class CookController : MonoBehaviour
     public Vector2 Facing { get; private set; } = Vector2.up;
     /// <summary>What the act button does right now, or null.</summary>
     public KitchenAction? Current { get; private set; }
+    /// <summary>While true the cook ignores walk and act input (the start countdown, story 004).</summary>
+    public bool ControlLocked { get; set; }
 
     private void Awake()
     {
@@ -57,7 +59,7 @@ public class CookController : MonoBehaviour
         KitchenTuning tuning = _kitchen.Tuning;
         float dt = Time.deltaTime;
 
-        Vector2 input = Vector2.ClampMagnitude(_moveAction.action.ReadValue<Vector2>(), 1f);
+        Vector2 input = ControlLocked ? Vector2.zero : Vector2.ClampMagnitude(_moveAction.action.ReadValue<Vector2>(), 1f);
         _velocity = Vector2.MoveTowards(_velocity, input * tuning.walkSpeed, tuning.walkAccel * dt);
         Vector2 position = _kitchen.PushOut(Position + _velocity * dt, tuning.cookRadius);
         transform.localPosition = new Vector3(position.x, 0f, position.y);
@@ -68,7 +70,7 @@ public class CookController : MonoBehaviour
         }
 
         Current = _kitchen.Plan(position);
-        if (_actAction.action.WasPressedThisFrame() && Current?.Run != null)
+        if (!ControlLocked && _actAction.action.WasPressedThisFrame() && Current?.Run != null)
         {
             Current.Value.Run();
             Current = _kitchen.Plan(position);

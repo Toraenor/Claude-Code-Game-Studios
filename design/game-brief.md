@@ -52,7 +52,7 @@ Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil sl
 - Lose: reach the finish with orders missing, or the deadline runs out first. Stars for time left and pizzas not wasted.
 
 ## Features
-- [ ] Two players, split screen, each on a gamepad or the keyboard (and mouse), with a join screen
+- [x] Two players, split screen, each on a gamepad or the keyboard (and mouse), with a join screen
 - [x] 3D truck with arcade racing handling: accelerate, brake to turn, slide, reset onto the road
 - [ ] A kitchen that rides the truck: real inertia from braking, steering, bumps, jumps and crashes on the cook, ingredients and pizzas
 - [x] One 3D route of about 3 minutes: potholes, speed bumps, traffic, cones, oil, bends, ramps, a finish line with a deadline
