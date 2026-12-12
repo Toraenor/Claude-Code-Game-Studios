@@ -1,0 +1,23 @@
+# Epic: Pizza Rush 3D
+
+**Goal**: One player races a pizza truck down a 3D road full of hazards while the other cooks in the back, and every pothole, swerve and slammed brake sends dough, toppings and the cook flying. (Brief pitch)
+**Source**: `design/game-brief.md` (workflow: minimal — no GDDs, no ADRs)
+**Engine**: Unity 6000.7.0f1 · code root `PizzaCoop/Assets`
+**Reference build**: `prototypes/pizza-rush-2/` (browser one-shot: how it plays, and its tuning values in `config.js`)
+
+## Scope (first slice)
+
+The two core loops and their link, per the brief's Build order step 1: driving with
+obstacles, cooking in the truck, the kitchen physically riding the truck, two players
+on one screen, and the win/lose at the finish. Feature 7 (Slapstick feedback) is left
+for a later slice; features 6 and 8 are marked built in the prototype.
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Truck driving handling | Logic | Complete | N/A (minimal) |
+| 002 | The route and its obstacles | Integration | Ready | N/A (minimal) |
+| 003 | Cooking in the truck kitchen | Logic | Ready | N/A (minimal) |
+| 004 | Two players, split screen | Integration | Ready | N/A (minimal) |
+| 005 | The kitchen rides the truck + win/lose | Integration | Ready | N/A (minimal) |

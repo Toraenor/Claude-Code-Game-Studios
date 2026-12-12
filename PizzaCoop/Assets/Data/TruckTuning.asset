@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60329e2bbb5f27c45b20b4fcd423812d, type: 3}
+  m_Name: TruckTuning
+  m_EditorClassIdentifier: Assembly-CSharp::TruckTuning
+  maxSpeed: 26
+  accel: 8
+  brake: 16
+  coastDrag: 0.8
+  offroadMax: 11
+  overSpeedDragRoad: 5
+  overSpeedDragOffroad: 12
+  steerMax: 0.5
+  steerFalloff: 9
+  steerRate: 1.8
+  wheelbase: 3.6
+  gripMax: 13
+  grip: 6
+  headingClamp: 1.2
+  asphaltEdgeMargin: 0.6
+  resetCooldown: 1.5
+  resetSpeedFactor: 0.3
+  cameraBack: 12
+  cameraUp: 5.8
+  cameraSmoothing: 7
+  cameraFovBase: 60
+  cameraFovSpeedGain: 12
+  cameraLookAhead: 16
+  cameraLookHeight: 1

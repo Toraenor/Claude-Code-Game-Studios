@@ -1,0 +1,7 @@
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/TruckController.cs 099f7998b97af65509d347065df794815d3496d0
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/TruckTuning.cs bde9b9b743a58d7d1e1fdfaa9d45c21251559ca9
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/IRoadSurface.cs 2225107df63c53de3a57201163002f3594d9091e
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/StraightRoadSurface.cs 5023b5dceaca7496b6a3024af58b6dfc1ddbddf6
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/ChaseCamera.cs 81503fc258b4d0785e403a628a5ae2805963340e
+Reviewed-Content-Hash: PizzaCoop/Assets/Editor/DrivingTestSceneBuilder.cs 75505ca2cbd73f3676122cbe072a78a8113415bd
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/ScreenshotOnArg.cs f3d702777a7551ffce008c59573a99417993d4a1
