@@ -13,6 +13,8 @@ public class TruckTuning : ScriptableObject
     public float maxSpeed = 26f;
     [Tooltip("Throttle acceleration at low speed (m/s^2); fades near top speed.")]
     public float accel = 8f;
+    [Tooltip("How much acceleration fades near top speed: accel x (1 - fade x (speed/top)^2). 0 = no fade.")]
+    public float throttleFade = 0.7f;
     [Tooltip("Brake deceleration at full input (m/s^2).")]
     public float brake = 16f;
     [Tooltip("Deceleration when no input is given (m/s^2).")]
@@ -48,6 +50,32 @@ public class TruckTuning : ScriptableObject
     [Tooltip("Fraction of forward speed kept by a reset.")]
     public float resetSpeedFactor = 0.3f;
 
+    [Header("Suspension, jumps and oil (story 002)")]
+    [Tooltip("Body spring stiffness (1/s^2).")]
+    public float suspensionK = 140f;
+    [Tooltip("Body spring damping (1/s).")]
+    public float suspensionC = 9f;
+    [Tooltip("Lowest the body can sink on its springs (m, negative).")]
+    public float bodyMin = -0.35f;
+    [Tooltip("Highest the body can rise on its springs (m).")]
+    public float bodyMax = 0.6f;
+    [Tooltip("Gravity while airborne (m/s^2).")]
+    public float gravity = 9.8f;
+    [Tooltip("Launch speed up off a ramp lip = forward speed x this, plus the ramp's own climb rate.")]
+    public float rampLaunch = 0.3f;
+    [Tooltip("The truck leaves the ground when the surface drops by more than this in one step (m).")]
+    public float launchMinDrop = 0.5f;
+    [Tooltip("Share of the landing speed that kicks the body spring.")]
+    public float landingKick = 0.2f;
+    [Tooltip("Sideways slide dies away at this rate on oil (1/s), instead of Grip.")]
+    public float oilGrip = 0.6f;
+    [Tooltip("Steering is scaled by this on oil.")]
+    public float oilSteerFactor = 0.35f;
+    [Tooltip("Steering is scaled by this while airborne.")]
+    public float airSteerFactor = 0.15f;
+    [Tooltip("An oil spin fades at this rate (1/s).")]
+    public float spinDecay = 2.5f;
+
     [Header("Chase camera")]
     [Tooltip("Metres behind the truck.")]
     public float cameraBack = 12f;
@@ -59,6 +87,8 @@ public class TruckTuning : ScriptableObject
     public float cameraFovBase = 60f;
     [Tooltip("Extra degrees of field of view at top speed.")]
     public float cameraFovSpeedGain = 12f;
+    [Tooltip("Speed fraction (speed / top speed) above which the field of view stops widening.")]
+    public float cameraFovSpeedCap = 1.2f;
     [Tooltip("The camera looks at the point this many metres ahead of the truck.")]
     public float cameraLookAhead = 16f;
     [Tooltip("Height of the look-at point above the truck (m).")]

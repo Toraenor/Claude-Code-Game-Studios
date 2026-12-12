@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecb8d207551e1804a903b7b600b264b3, type: 3}
+  m_Name: RouteTuning
+  m_EditorClassIdentifier: Assembly-CSharp::RouteTuning
+  seed: 1
+  routeLength: 3200
+  deadline: 200
+  laneWidth: 3.6
+  shoulder: 3.5
+  fenceHeight: 0.85
+  roadBehindStart: 80
+  roadBeyondFinish: 300
+  meshStep: 3
+  curveStart: 3
+  curveEnd: 26
+  curveLongScale: 150
+  curveLongPhase: 1
+  curveLongWeight: 0.6
+  curveShortScale: 45
+  curveShortWeight: 0.4
+  firstHazardS: 70
+  endClearance: 60
+  gapStart: 55
+  gapEnd: 26
+  gapJitter: 0.3
+  speedBumpFrom: 0.3
+  oilFrom: 0.4
+  speedBumpRoll: 0.12
+  oilRoll: 0.22
+  potholeRoll: 0.45
+  coneRoll: 0.64
+  potholeScatter: 1.6
+  hazardYawRange: 3
+  coneCount: 3
+  coneSpacing: 3
+  coneStagger: 1
+  rampCount: 3
+  rampFirstAt: 0.68
+  rampSpacing: 0.1
+  rampJitter: 40
+  rampLength: 7
+  rampHeight: 1.1
+  rampClearance: 50
+  tractorFrom: 0.45
+  tractorChance: 0.25
+  vanChance: 0.35
+  carSpeedMin: 11
+  carSpeedMax: 17
+  tractorSpeed: 7
+  sedanSize: {x: 1.9, y: 4.2}
+  vanSize: {x: 2.1, y: 5.2}
+  tractorSize: {x: 2.3, y: 3.9}
+  carColors:
+  - {r: 0.247, g: 0.498, b: 0.839, a: 1}
+  - {r: 0.91, g: 0.714, b: 0.169, a: 1}
+  - {r: 0.478, g: 0.353, b: 0.804, a: 1}
+  - {r: 0.184, g: 0.639, b: 0.478, a: 1}
+  - {r: 0.894, g: 0.416, b: 0.627, a: 1}
+  carActivateDistance: 160
+  laneChangeFrom: 0.45
+  laneChangeRate: 0.2
+  laneChangeSpeed: 1.6
+  carSpeedRecovery: 0.8
+  aheadDistance: 220
+  behindDistance: 40
+  hazardReach: 12
+  truckWidth: 2.6
+  truckLength: 6.4
+  truckBodyCenterZ: -0.55
+  hazardMaxHeight: 0.6
+  potholeKick: 4.5
+  potholeKickBase: 0.3
+  potholeMargin: 0.5
+  potholeSpin: 0.4
+  speedBumpKick: 5.5
+  speedBumpKickPower: 1.5
+  speedBumpKickBase: 0.3
+  frontAxle: 2.3
+  rearAxle: -2.2
+  speedBumpLength: 0.9
+  rumbleKick: 1
+  rumbleRate: 9
+  rumbleMinSpeed: 3
+  coneKick: 1.2
+  coneKickBase: 0.4
+  coneSpeedKept: 0.95
+  coneMargin: 0.3
+  coneKnockSide: 3
+  coneKnockSideFactor: 0.3
+  coneKnockForwardFactor: 0.8
+  coneKnockUp: 3
+  coneKnockUpFactor: 0.2
+  coneGravity: 9.8
+  coneGroundFriction: 4
+  coneSpin: 8
+  coneGroundSpinFactor: 0.1
+  oilSpin: 1.2
+  oilSpinBase: 0.3
+  oilSeconds: 0.7
+  oilHalfLength: 2.4
+  oilHalfWidth: 2.6
+  fenceCrashSpeed: 1.5
+  fenceBounce: 0.4
+  fenceForwardKept: 0.85
+  fenceHeadingBlend: 0.6
+  fenceKickBase: 1
+  fenceKickFactor: 0.3
+  carCrashSpeed: 1.5
+  carCrashCooldown: 0.5
+  carPush: 0.4
+  carRearBounce: 4
+  carKickBase: 1
+  carKickFactor: 0.15
+  scrapeShove: 6
+  scrapeCarShift: 0.4
+  carBumpedSlower: 1
+  dashPeriod: 9
+  dashLength: 4
+  dashWidth: 0.1
+  edgeLineWidth: 0.2
+  edgeLineInset: 0.15
+  layerHeight: 0.03
+  lineDepth: 0.6
+  startLineDepth: 2
+  finishStripeStep: 1.2
+  decorSpacing: 12
+  decorOffsetMin: 3
+  decorOffsetMax: 16

@@ -13,4 +13,7 @@ public class StraightRoadSurface : MonoBehaviour, IRoadSurface
 
     /// <inheritdoc/>
     public float HalfWidth => _halfWidth;
+
+    /// <inheritdoc/>
+    public float HeightAt(float z) => 0f;
 }
