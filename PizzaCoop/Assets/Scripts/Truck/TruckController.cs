@@ -121,6 +121,9 @@ public class TruckController : MonoBehaviour
     /// <summary>Top speed on asphalt in m/s (from the tuning).</summary>
     public float TopSpeed => _tuning.maxSpeed;
 
+    /// <summary>Current steering (front wheel) angle in radians; positive turns right. The wheel animation (story 010) shows it.</summary>
+    public float SteerAngle => _steer;
+
     /// <summary>Sideways speed to the right of the heading in m/s.</summary>
     public float LateralSpeed => _lateral;
 

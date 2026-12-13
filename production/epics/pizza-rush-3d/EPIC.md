@@ -25,4 +25,4 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 007 | The city and free driving | Integration + Visual/Feel | Complete | N/A (minimal) |
 | 008 | The destination marker, deliveries and the timer | Integration + UI + Visual/Feel | Ready | N/A (minimal) |
 | 009 | Nervous handling | Logic + Visual/Feel | Complete | N/A (minimal) |
-| 010 | Real models for the truck and the street lamp | Visual/Feel | Ready | N/A (minimal) |
+| 010 | Real models for the truck and the street lamp | Visual/Feel | Complete | N/A (minimal) |

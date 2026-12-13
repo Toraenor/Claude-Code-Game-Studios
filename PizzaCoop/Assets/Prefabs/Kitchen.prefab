@@ -566,7 +566,7 @@ Transform:
   m_GameObject: {fileID: 1211638080716546132}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.9, y: 0, z: -0.01999998}
+  m_LocalPosition: {x: -0.9, y: 0, z: -0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -776,7 +776,7 @@ Transform:
   m_GameObject: {fileID: 1595381287041911617}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.9, y: 0, z: -1.14}
+  m_LocalPosition: {x: -0.9, y: 0, z: -1.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -955,7 +955,7 @@ Transform:
   m_GameObject: {fileID: 1898592283185288125}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.9, y: 0, z: 0.54}
+  m_LocalPosition: {x: -0.9, y: 0, z: 0.06}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1225,7 +1225,7 @@ Transform:
   m_GameObject: {fileID: 2690170970680631786}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.83500004, y: 0, z: -2.1}
+  m_LocalPosition: {x: 0.83500004, y: 0, z: -1.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1512,7 +1512,7 @@ Transform:
   m_GameObject: {fileID: 3706603141655863304}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.81, y: 0, z: -0.375}
+  m_LocalPosition: {x: 0.81, y: 0, z: -0.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1534,7 +1534,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KitchenStation
   _kind: 1
   _ingredient: 0
-  _size: {x: 0.62, y: 0.85, z: 1.95}
+  _size: {x: 0.62, y: 0.85, z: 1.32}
   _slots: []
   _progressPivot: {fileID: 0}
   _progressFill: {fileID: 0}
@@ -1932,7 +1932,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.82000005, z: 0}
-  m_LocalScale: {x: 0.62, y: 0.06, z: 1.95}
+  m_LocalScale: {x: 0.62, y: 0.06, z: 1.32}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5008924126041291429}
@@ -2020,7 +2020,7 @@ Transform:
   m_GameObject: {fileID: 4564518949113003416}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.9, y: 0, z: 1.1}
+  m_LocalPosition: {x: -0.9, y: 0, z: 0.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2078,7 +2078,7 @@ Transform:
   m_GameObject: {fileID: 5546650227622532742}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.83500004, y: 0, z: 1.09}
+  m_LocalPosition: {x: 0.83500004, y: 0, z: 0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2139,7 +2139,7 @@ Transform:
   m_GameObject: {fileID: 5804846804670423028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.9, y: 0, z: -0.58}
+  m_LocalPosition: {x: -0.9, y: 0, z: -1.06}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2469,7 +2469,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.395, z: 0}
-  m_LocalScale: {x: 0.56, y: 0.79, z: 1.8900001}
+  m_LocalScale: {x: 0.56, y: 0.79, z: 1.2793847}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5008924126041291429}
@@ -3007,7 +3007,7 @@ Transform:
   m_GameObject: {fileID: 8618449367515409028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.89, y: 0, z: -2.7250001}
+  m_LocalPosition: {x: -0.89, y: 0, z: -2.15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -3250,9 +3250,9 @@ MonoBehaviour:
   _floor:
     serializedVersion: 2
     x: -1.12
-    y: -3.05
+    y: -2.45
     width: 2.24
-    height: 4.5
+    height: 3.35
   _ingredientPrefab: {fileID: 3401091172646118449, guid: 4fd3066b9bda4d64c83f921e515519c9, type: 3}
   _pizzaPrefab: {fileID: 8453634620786294558, guid: 07d94f6e63cac494780067f09e21e0b1, type: 3}
   _boxPrefab: {fileID: 2752634634807351610, guid: 7a7286c1cdf71db47b1eba9003d43e75, type: 3}

@@ -1,0 +1,12 @@
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/WheelAnimator.cs 5964f136e012dd8d0d92c975a2d41ffc18c18591
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/WheelTuning.cs 8ab0c1bfde323861f2b9b89bd6981ef9bab7291b
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/TruckController.cs 8db84831f81cb746cfa9b9ddc5f58c5152bc8173
+Reviewed-Content-Hash: PizzaCoop/Assets/Editor/RealModelsBuilder.cs b152876cbe4de6fd57801ba9b43757abba7e6d90
+Reviewed-Content-Hash: PizzaCoop/Assets/Data/WheelTuning.asset 2284ce78ad3c1bc45f93ec220f95e986151901ba
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/Truck.prefab 7273f8aeaa120c23a9a9ff2c28aaa9afc95801b7
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/GameTruck.prefab ff26de5c4612adeb6c3a605706c0143103022bb7
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/Kitchen.prefab 18d2c0148a799ff104d8174167ed2d19b02c63a6
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/KitchenShell.prefab f4df99902a77cbf951a49aeeb244a23e7bd99c4f
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/StreetLamp.prefab 0d749073a893db3981e0411e69460ecefe09603d
+Reviewed-Content-Hash: PizzaCoop/Assets/Models/pizza_truck.fbx.meta c5cbb1bcd0c2abdd759ca4c6723d9a43c2448b74
+Reviewed-Content-Hash: PizzaCoop/Assets/Models/street_lamp.fbx.meta 9fd87279c694a67344953b4a13c29991aec70a82
