@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// A full-width ramp. It only has to look like one: the truck follows the surface height the route
-/// reports (<see cref="RouteBuilder.HeightAt"/>) and launches off the lip. Story-002.
+/// A full-width ramp. It only has to look like one: the truck follows the surface height the world
+/// reports (<see cref="IRoadSurface.HeightAt"/>) and launches off the lip. Story-002.
 /// </summary>
 [RequireComponent(typeof(MeshFilter))]
 public class Ramp : Hazard
@@ -10,12 +10,12 @@ public class Ramp : Hazard
     private Mesh _mesh;
 
     /// <inheritdoc/>
-    protected override void OnPlaced(RouteBuilder route)
+    protected override void OnPlaced(IDriveWorld world)
     {
         // The wedge only depends on the tuning, so it is built once per instance
         if (_mesh != null) return;
-        RouteTuning t = route.Tuning;
-        float w = route.HalfWidth, l = t.rampLength, h = t.rampHeight;
+        RouteTuning t = world.Tuning;
+        float w = HalfWidth, l = t.rampLength, h = t.rampHeight;
         _mesh = new Mesh { name = "RampWedge" };
         _mesh.vertices = new[]
         {
@@ -37,7 +37,7 @@ public class Ramp : Hazard
     }
 
     /// <inheritdoc/>
-    public override void Interact(RouteBuilder route, TruckController truck, float dt) { }
+    public override void Interact(IDriveWorld world, TruckController truck, float dt) { }
 
     private void OnDestroy()
     {

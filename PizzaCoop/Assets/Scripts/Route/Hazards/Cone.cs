@@ -25,7 +25,7 @@ public class Cone : Hazard
     }
 
     /// <inheritdoc/>
-    protected override void OnPlaced(RouteBuilder route)
+    protected override void OnPlaced(IDriveWorld world)
     {
         _hit = false;
         _basePosition = transform.position;
@@ -36,10 +36,10 @@ public class Cone : Hazard
     }
 
     /// <inheritdoc/>
-    public override void Tick(RouteBuilder route, float dt)
+    public override void Tick(IDriveWorld world, float dt)
     {
         if (!_hit || _visual == null) return;
-        RouteTuning t = route.Tuning;
+        RouteTuning t = world.Tuning;
         bool inAir = _offset.y > 0f || _velocity.y > 0f;
         _velocity.y -= t.coneGravity * dt;
         _offset += _velocity * dt;
@@ -57,20 +57,22 @@ public class Cone : Hazard
     }
 
     /// <inheritdoc/>
-    public override void Interact(RouteBuilder route, TruckController truck, float dt)
+    public override void Interact(IDriveWorld world, TruckController truck, float dt)
     {
-        RouteTuning t = route.Tuning;
+        RouteTuning t = world.Tuning;
         if (_hit) return;
-        float dx = truck.Position.x - _basePosition.x;
-        float dd = route.TruckS - S;
+        float dx = Across(new Vector2(truck.Position.x, truck.Position.z));
+        float dd = Along(world.TruckCenter);
         if (Mathf.Abs(dd) >= t.truckLength / 2f + t.coneMargin || Mathf.Abs(dx) >= t.truckWidth / 2f + t.coneMargin) return;
 
         _hit = true;
-        float speed = truck.ForwardSpeed;
-        _velocity = new Vector3((dx < 0f ? 1f : -1f) * (t.coneKnockSide + speed * t.coneKnockSideFactor),
-                                t.coneKnockUp + speed * t.coneKnockUpFactor,
-                                speed * t.coneKnockForwardFactor);
-        truck.SetLocalVelocity(speed * t.coneSpeedKept, truck.LateralSpeed);
-        truck.Kick(t.coneKick * (t.coneKickBase + route.SpeedFraction));
+        float speed = Mathf.Abs(truck.ForwardSpeed);
+        // Launched sideways and forward in the hazard's frame, turned to the world
+        float side = (dx < 0f ? 1f : -1f) * (t.coneKnockSide + speed * t.coneKnockSideFactor);
+        float forward = speed * t.coneKnockForwardFactor;
+        Vector2 launch = Right * side + Direction * forward;
+        _velocity = new Vector3(launch.x, t.coneKnockUp + speed * t.coneKnockUpFactor, launch.y);
+        truck.SetLocalVelocity(truck.ForwardSpeed * t.coneSpeedKept, truck.LateralSpeed);
+        truck.Kick(t.coneKick * (t.coneKickBase + world.SpeedFraction));
     }
 }

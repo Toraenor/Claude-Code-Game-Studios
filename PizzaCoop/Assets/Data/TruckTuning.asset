@@ -16,6 +16,9 @@ MonoBehaviour:
   accel: 10
   brake: 16
   coastDrag: 0.8
+  reverseMaxSpeed: 8
+  reverseAccel: 6
+  reverseEngageSpeed: 0.5
   offroadMax: 11
   overSpeedDragRoad: 5
   overSpeedDragOffroad: 12

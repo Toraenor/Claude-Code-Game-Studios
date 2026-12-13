@@ -81,7 +81,7 @@ public class TruckController : MonoBehaviour
     /// </summary>
     public Vector3 VelocityDeltaLocal { get; private set; }
 
-    /// <summary>Speed along the truck's heading in m/s (never negative after a step).</summary>
+    /// <summary>Speed along the truck's heading in m/s: negative while reversing (story 007).</summary>
     public float ForwardSpeed => _forward;
 
     /// <summary>Top speed on asphalt in m/s (from the tuning).</summary>
@@ -112,7 +112,7 @@ public class TruckController : MonoBehaviour
     /// <summary>True while the truck is in the air after a ramp.</summary>
     public bool IsAirborne => _airborne;
 
-    /// <summary>True while the truck is on the gravel.</summary>
+    /// <summary>True while the truck is off the asphalt (gravel, sidewalk or grass).</summary>
     public bool IsOffRoad { get; private set; }
 
     /// <summary>When true the truck ignores the driver: no steering or gas, full brake (the run is over).</summary>
@@ -310,34 +310,44 @@ public class TruckController : MonoBehaviour
     private void Step(float dt, float steerInput, float gas, float brake)
     {
         TruckTuning k = _tuning;
-        IsOffRoad = Mathf.Abs(_position.x - _road.CenterX(_position.z)) > _road.HalfWidth - k.asphaltEdgeMargin;
+        SurfaceKind ground = _road.KindAt(Ground(_position), k.asphaltEdgeMargin);
+        IsOffRoad = ground != SurfaceKind.Asphalt;
         bool off = IsOffRoad;
 
         // A recent crash costs top speed and pulls the steering to one side, fading out
         float penalty = PenaltyLevel;
         _penaltyLeft = Mathf.Max(0f, _penaltyLeft - dt);
-        float vmax = (off ? k.offroadMax : k.maxSpeed) * (1f - _crash.penaltyTopSpeedLoss * penalty);
+        float vmax = (off ? k.offroadMax * _road.OffroadSpeedScale(ground) : k.maxSpeed) * (1f - _crash.penaltyTopSpeedLoss * penalty);
 
         float vf = _forward;
         float vl = _lateral;
 
-        // No throttle, brake or drag in the air
+        // No throttle, brake or drag in the air. The brake slows a rolling truck and reverses a stopped one;
+        // the gas brakes a truck rolling backward first. A locked truck (run over) never reverses.
+        bool canReverse = !ControlLocked;
+        float vmaxReverse = Mathf.Min(k.reverseMaxSpeed, vmax);
         if (!_airborne)
         {
-            if (gas > 0f && vf < vmax)
+            if (gas > 0f && vf < 0f) vf += k.brake * gas * dt;
+            else if (gas > 0f && vf < vmax)
                 vf += k.accel * gas * dt * (1f - k.throttleFade * (vf / vmax) * (vf / vmax));
-            if (brake > 0f) vf -= k.brake * brake * dt;
-            vf -= k.coastDrag * dt;
+            if (brake > 0f)
+            {
+                if (vf > k.reverseEngageSpeed || !canReverse) vf -= k.brake * brake * dt;
+                else if (vf > -vmaxReverse) vf = Mathf.Max(vf - k.reverseAccel * brake * dt, -vmaxReverse);
+            }
+            vf = Mathf.MoveTowards(vf, 0f, k.coastDrag * dt);
             if (vf > vmax) vf -= (off ? k.overSpeedDragOffroad : k.overSpeedDragRoad) * dt;
-            if (vf < 0f) vf = 0f;
+            else if (vf < -vmaxReverse) vf += (off ? k.overSpeedDragOffroad : k.overSpeedDragRoad) * dt;
+            if (!canReverse && vf < 0f) vf = 0f;
         }
 
-        float target = steerInput * k.steerMax / (1f + vf / k.steerFalloff);
+        float target = steerInput * k.steerMax / (1f + Mathf.Abs(vf) / k.steerFalloff);
         _steer += Mathf.Clamp(target - _steer, -k.steerRate * dt, k.steerRate * dt);
 
         _oilLeft = Mathf.Max(0f, _oilLeft - dt);
         float yaw = vf * Mathf.Tan(_steer + _pullSide * penalty * _crash.penaltyPullAngle) / k.wheelbase;
-        float lim = k.gripMax / Mathf.Max(vf, 1f);
+        float lim = k.gripMax / Mathf.Max(Mathf.Abs(vf), 1f);
         yaw = Mathf.Clamp(yaw, -lim, lim);
         if (_oilLeft > 0f) yaw *= k.oilSteerFactor;
         if (_airborne) yaw *= k.airSteerFactor;
@@ -348,33 +358,35 @@ public class TruckController : MonoBehaviour
         float drift = Mathf.Clamp01((vf - k.driftMinSpeed) / Mathf.Max(0.01f, k.maxSpeed - k.driftMinSpeed));
         if (!_airborne) vl -= vf * yaw * dt * k.driftSlip * drift;
 
-        float roadHeading = RoadHeading(_position.z);
-        _heading = Mathf.Clamp(_heading, roadHeading - k.headingClamp, roadHeading + k.headingClamp);
+        // Only a road with a centre line holds the heading; the city does not
+        if (_road.TryGetGuideHeading(Ground(_position), out float roadHeading))
+            _heading = Mathf.Clamp(_heading, roadHeading - k.headingClamp, roadHeading + k.headingClamp);
 
         // The faster it goes the less the tyres bite, so a slide lasts longer at speed
         if (!_airborne) vl *= Mathf.Exp(-(_oilLeft > 0f ? k.oilGrip : Mathf.Lerp(k.grip, k.driftGrip, drift)) * dt);
 
         _forward = vf;
         _lateral = vl;
-        float zBefore = _position.z;
+        Vector2 before = Ground(_position);
         _position += WorldVelocity() * dt;
         _resetCooldownLeft = Mathf.Max(0f, _resetCooldownLeft - dt);
 
-        StepVertical(dt, zBefore, vf);
+        StepVertical(dt, before, vf);
     }
 
     // Ramps, flight, landing; the body rides a spring
-    private void StepVertical(float dt, float zBefore, float vf)
+    private void StepVertical(float dt, Vector2 before, float vf)
     {
         TruckTuning k = _tuning;
-        float zNow = _position.z;
-        float surfaceNow = _road.HeightAt(zNow);
-        float surfaceBefore = _road.HeightAt(zBefore);
+        Vector2 now = Ground(_position);
+        float surfaceNow = _road.HeightAt(now);
+        float surfaceBefore = _road.HeightAt(before);
         if (!_airborne)
         {
-            if (surfaceBefore - surfaceNow > k.launchMinDrop && zNow > zBefore)
+            Vector2 ahead = new Vector2(Mathf.Sin(_heading), Mathf.Cos(_heading));
+            if (surfaceBefore - surfaceNow > k.launchMinDrop && Vector2.Dot(now - before, ahead) > 0f)
             {
-                float climbPerMetre = surfaceBefore - _road.HeightAt(zBefore - 1f);
+                float climbPerMetre = surfaceBefore - _road.HeightAt(before - ahead);
                 _airborne = true;
                 _verticalSpeed = vf * k.rampLaunch + vf * climbPerMetre;
                 _position.y = surfaceBefore;
@@ -400,10 +412,10 @@ public class TruckController : MonoBehaviour
     private void ResetToRoad()
     {
         TruckTuning k = _tuning;
-        _position.x = _road.CenterX(_position.z);
-        _position.y = _road.HeightAt(_position.z);
-        _heading = RoadHeading(_position.z);
-        _forward *= k.resetSpeedFactor;
+        _road.NearestRoad(Ground(_position), out Vector2 point, out float roadHeading);
+        _position = new Vector3(point.x, _road.HeightAt(point), point.y);
+        _heading = roadHeading;
+        _forward = Mathf.Max(0f, _forward) * k.resetSpeedFactor;
         _lateral = 0f;
         _steer = 0f;
         _spin = 0f;
@@ -431,6 +443,5 @@ public class TruckController : MonoBehaviour
 
     private static Vector3 Right(float heading) => new Vector3(Mathf.Cos(heading), 0f, -Mathf.Sin(heading));
 
-    /// <summary>Road heading at z from the centre line (finite difference over 1 m).</summary>
-    private float RoadHeading(float z) => Mathf.Atan(_road.CenterX(z + 1f) - _road.CenterX(z));
+    private static Vector2 Ground(Vector3 position) => new Vector2(position.x, position.z);
 }

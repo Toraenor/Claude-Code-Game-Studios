@@ -117,7 +117,7 @@ public class DriverHud : MonoBehaviour
     private void Update()
     {
         TruckController truck = _run.Route.Truck;
-        int speed = Mathf.RoundToInt(truck.ForwardSpeed * _speedUnitFactor);
+        int speed = Mathf.RoundToInt(Mathf.Abs(truck.ForwardSpeed) * _speedUnitFactor);
         if (speed != _shownSpeed)
         {
             _shownSpeed = speed;

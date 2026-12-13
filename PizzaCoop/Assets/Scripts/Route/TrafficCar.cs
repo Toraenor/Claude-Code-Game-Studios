@@ -4,12 +4,12 @@ using UnityEngine;
 public enum CarKind { Sedan, Van, Tractor }
 
 /// <summary>
-/// A car driving along a lane of the route. Implements story-002 (design/game-brief.md, MVP feature 4),
+/// A car driving along a rail: a lane of the route, or a loop of the city (story 007). Implements story-002 (design/game-brief.md, MVP feature 4),
 /// ported from the car part of roadCollisions() in prototypes/pizza-rush-2/index.html, and the knocked state
 /// of story-006.
-/// The route creates it when the truck gets close, calls <see cref="Simulate"/> every truck fixed step
+/// Its world (the route or the city) creates it, calls <see cref="Simulate"/> every truck fixed step
 /// and handles its collisions. The transform is interpolated between fixed steps.
-/// On its rail it is described by a distance <see cref="S"/> (the world z) and a lane <see cref="Offset"/>.
+/// On its rail it is described by a distance <see cref="S"/> along the rail (on the route, the world z) and a sideways <see cref="Offset"/>.
 /// A hit (<see cref="Knock"/>) frees it: it slides and spins on the ground with its own velocity, then,
 /// once slow enough (or after a time limit), rejoins the nearest lane and drives on. S and Offset stay valid
 /// in both states, so the rest of the route treats it the same.
@@ -22,10 +22,11 @@ public class TrafficCar : MonoBehaviour
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
-    private RouteBuilder _route;
+    private IDriveWorld _world;
+    private ICarRail _rail;
     private Material _paint;
-    private float _prevS;
-    private float _prevOffset;
+    private Vector2 _position;       // world (x, z)
+    private Vector2 _prevPosition;
 
     // Knocked state: world velocity (x, z) and yaw rate; the heading is the rail heading plus _yawOffset
     private bool _knocked;
@@ -41,10 +42,10 @@ public class TrafficCar : MonoBehaviour
     /// <summary>Which model this prefab is.</summary>
     public CarKind Kind => _kind;
 
-    /// <summary>Distance along the route in metres (the world z).</summary>
+    /// <summary>Distance along the rail in metres (on the route, the world z).</summary>
     public float S { get; private set; }
 
-    /// <summary>Sideways offset from the road centre in metres.</summary>
+    /// <summary>Sideways offset from the rail in metres.</summary>
     public float Offset { get; set; }
 
     /// <summary>Lane the car drives in or is moving to: -1, 0 or 1.</summary>
@@ -65,19 +66,20 @@ public class TrafficCar : MonoBehaviour
     /// <summary>True while the car is knocked off its rail.</summary>
     public bool Knocked => _knocked;
 
-    /// <summary>World position on the ground plane: x, and z (= <see cref="S"/>).</summary>
-    public Vector2 WorldPosition => new Vector2(_route.CenterX(S) + Offset, S);
+    /// <summary>World position on the ground plane (x, z).</summary>
+    public Vector2 WorldPosition => _position;
 
     /// <summary>World velocity on the ground plane (x, z) in m/s.</summary>
-    public Vector2 WorldVelocity => _knocked ? _velocity : new Vector2(Speed * _route.Slope(S), Speed);
+    public Vector2 WorldVelocity => _knocked ? _velocity : Speed * _rail.Direction(S);
 
-    /// <summary>Hit box (width, length) in metres, turned by how far the car is yawed away from the road.</summary>
+    /// <summary>Hit box (width, length) in metres turned to the world axes: by the rail's direction and by how far the car is yawed away from it.</summary>
     public Vector2 HitBox
     {
         get
         {
-            Vector2 size = _route.Tuning.CarSize(_kind);
-            float cos = Mathf.Abs(Mathf.Cos(_yawOffset)), sin = Mathf.Abs(Mathf.Sin(_yawOffset));
+            Vector2 size = _world.Tuning.CarSize(_kind);
+            float yaw = _rail.HitBoxYaw(S) + _yawOffset;
+            float cos = Mathf.Abs(Mathf.Cos(yaw)), sin = Mathf.Abs(Mathf.Sin(yaw));
             return new Vector2(size.x * cos + size.y * sin, size.x * sin + size.y * cos);
         }
     }
@@ -103,12 +105,13 @@ public class TrafficCar : MonoBehaviour
     }
 
     /// <summary>Starts the car driving on the route. Cars are pooled, so this also clears everything a crash left.</summary>
-    public void Launch(RouteBuilder route, float s, int lane, float baseSpeed, Color color)
+    public void Launch(IDriveWorld world, ICarRail rail, float s, int lane, float baseSpeed, Color color)
     {
-        _route = route;
+        _world = world;
+        _rail = rail;
         S = s;
         Lane = lane;
-        Offset = lane * route.Tuning.laneWidth;
+        Offset = rail.LaneOffset(lane);
         BaseSpeed = baseSpeed;
         Speed = baseSpeed;
         CooldownLeft = 0f;
@@ -122,8 +125,8 @@ public class TrafficCar : MonoBehaviour
         _hop = 0f;
         _hopSpeed = 0f;
         _prevHop = 0f;
-        _prevS = S;
-        _prevOffset = Offset;
+        _position = rail.ToWorld(S, Offset);
+        _prevPosition = _position;
         _paint.SetColor(BaseColorId, color);
         Pose(0f);
     }
@@ -134,7 +137,7 @@ public class TrafficCar : MonoBehaviour
     /// </summary>
     public void Knock(Vector2 deltaVelocity, float deltaYawRate)
     {
-        CrashTuning c = _route.Crash;
+        CrashTuning c = _world.Crash;
         if (!_knocked)
         {
             _velocity = WorldVelocity;
@@ -150,18 +153,18 @@ public class TrafficCar : MonoBehaviour
     /// <summary>Moves the car by this many metres (world x, z) without changing its speed.</summary>
     public void Nudge(Vector2 delta)
     {
-        float x = _route.CenterX(S) + Offset;
-        S += delta.y;
-        Offset = x + delta.x - _route.CenterX(S);
+        _position += delta;
+        _rail.ToRail(_position, out float s, out float offset);
+        S = s;
+        Offset = offset;
     }
 
-    /// <summary>Moves the car one fixed step: free while knocked, otherwise eases to its speed and may change lane (once the truck is far enough along).</summary>
-    public void Simulate(float dt, float truckProgress)
+    /// <summary>Moves the car one fixed step: free while knocked, otherwise eases to its speed and may change lane (when <paramref name="mayChangeLane"/>).</summary>
+    public void Simulate(float dt, bool mayChangeLane)
     {
-        RouteTuning t = _route.Tuning;
-        CrashTuning c = _route.Crash;
-        _prevS = S;
-        _prevOffset = Offset;
+        RouteTuning t = _world.Tuning;
+        CrashTuning c = _world.Crash;
+        _prevPosition = _position;
         _prevYawOffset = _yawOffset;
         _prevHop = _hop;
         CooldownLeft -= dt;
@@ -172,10 +175,11 @@ public class TrafficCar : MonoBehaviour
         {
             S += Speed * dt;
             Speed += (BaseSpeed - Speed) * Mathf.Min(1f, dt * t.carSpeedRecovery);
-            if (truckProgress > t.laneChangeFrom && _kind != CarKind.Tractor && _route.Roll() < t.laneChangeRate * dt)
-                Lane = Mathf.Clamp(Lane + (_route.Roll() < 0.5f ? -1 : 1), -1, 1);
-            Offset += Mathf.Clamp(Lane * t.laneWidth - Offset, -t.laneChangeSpeed * dt, t.laneChangeSpeed * dt);
+            if (mayChangeLane && _kind != CarKind.Tractor && _world.Roll() < t.laneChangeRate * dt)
+                Lane = Mathf.Clamp(Lane + (_world.Roll() < 0.5f ? -1 : 1), -1, 1);
+            Offset += Mathf.Clamp(_rail.LaneOffset(Lane) - Offset, -t.laneChangeSpeed * dt, t.laneChangeSpeed * dt);
             _yawOffset *= Mathf.Exp(-c.knockStraighten * dt);
+            _position = _rail.ToWorld(S, Offset);
         }
 
         if (_hop > 0f || _hopSpeed > 0f)
@@ -190,36 +194,31 @@ public class TrafficCar : MonoBehaviour
         }
     }
 
-    // Slides and spins on the ground, bounces off the fence, and rejoins the road when it has slowed down
+    // Slides and spins on the ground, bounces off the fence or walls, and rejoins the road when it has slowed down
     private void StepKnocked(float dt)
     {
-        RouteTuning t = _route.Tuning;
-        CrashTuning c = _route.Crash;
+        CrashTuning c = _world.Crash;
         _knockTime += dt;
 
-        float x = _route.CenterX(S) + Offset + _velocity.x * dt;
-        S += _velocity.y * dt;
+        Vector2 position = _position + _velocity * dt;
         _velocity *= Mathf.Exp(-c.knockFriction * dt);
         _yawRate *= Mathf.Exp(-c.knockSpinDecay * dt);
         _yawOffset += _yawRate * dt;
 
-        float limit = t.RoadHalf + t.shoulder - HitBox.x / 2f;
-        float rel = x - _route.CenterX(S);
-        if (Mathf.Abs(rel) > limit)
-        {
-            float side = Mathf.Sign(rel);
-            rel = side * limit;
-            if (_velocity.x * side > 0f) _velocity.x = -_velocity.x * c.knockFenceBounce;
-        }
-        Offset = rel;
+        _world.ConfineCar(ref position, ref _velocity, HitBox, c.knockFenceBounce);
+        _position = position;
+        _rail.ToRail(_position, out float s, out float offset);
+        S = s;
+        Offset = offset;
 
         bool slow = _velocity.magnitude <= c.knockRecoverSpeed && _knockTime >= c.knockMinSeconds;
         if (slow || _knockTime >= c.knockMaxSeconds)
         {
             // Back on the rails: drive on in the nearest lane, straightening up on the way
             _knocked = false;
-            Speed = Mathf.Max(0f, _velocity.y);
-            Lane = Mathf.Clamp(Mathf.RoundToInt(Offset / t.laneWidth), -1, 1);
+            Vector2 direction = _rail.Direction(S);
+            Speed = Mathf.Max(0f, Vector2.Dot(_velocity, direction) / direction.sqrMagnitude);
+            Lane = _rail.NearestLane(Offset);
             _yawOffset = Mathf.Atan2(Mathf.Sin(_yawOffset), Mathf.Cos(_yawOffset));
             _yawRate = 0f;
         }
@@ -227,19 +226,19 @@ public class TrafficCar : MonoBehaviour
 
     private void Update()
     {
-        if (_route == null) return;
+        if (_rail == null) return;
         Pose(Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime));
     }
 
     private void Pose(float t)
     {
-        CrashTuning c = _route.Crash;
-        float s = Mathf.Lerp(_prevS, S, t);
-        float offset = Mathf.Lerp(_prevOffset, Offset, t);
-        float yaw = Mathf.Atan(_route.Slope(s)) + Mathf.Lerp(_prevYawOffset, _yawOffset, t);
+        CrashTuning c = _world.Crash;
+        Vector2 position = Vector2.Lerp(_prevPosition, _position, t);
+        Vector2 direction = _rail.Direction(S);
+        float yaw = Mathf.Atan2(direction.x, direction.y) + Mathf.Lerp(_prevYawOffset, _yawOffset, t);
         float lean = Mathf.Clamp(_yawRate * c.carTiltPerSpin, -c.carTiltMax, c.carTiltMax);
         transform.SetPositionAndRotation(
-            new Vector3(_route.CenterX(s) + offset, Mathf.Lerp(_prevHop, _hop, t), s),
+            new Vector3(position.x, Mathf.Lerp(_prevHop, _hop, t), position.y),
             Quaternion.Euler(0f, yaw * Mathf.Rad2Deg, 0f) * Quaternion.Euler(0f, 0f, lean));
     }
 }

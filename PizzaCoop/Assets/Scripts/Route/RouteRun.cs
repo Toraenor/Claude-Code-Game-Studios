@@ -17,7 +17,7 @@ public enum RunState
 /// (all orders boxed) belongs to story 005, which listens to <see cref="OnRunEnded"/>.
 /// When the run ends the truck is locked: it brakes to a stop and ignores the driver.
 /// </summary>
-public class RouteRun : MonoBehaviour
+public class RouteRun : DriveRun
 {
     [SerializeField] private RouteBuilder _route;
 
@@ -33,8 +33,8 @@ public class RouteRun : MonoBehaviour
     /// <summary>Seconds left until the deadline (never below 0).</summary>
     public float TimeLeft => Mathf.Max(0f, _route.Tuning.deadline - Elapsed);
 
-    /// <summary>Raised once when the run ends, with how it ended (never Running).</summary>
-    public event System.Action<RunState> OnRunEnded;
+    /// <inheritdoc/>
+    public override bool TrafficPaused { get => _route.TrafficPaused; set => _route.TrafficPaused = value; }
 
     private void Awake()
     {
@@ -58,6 +58,6 @@ public class RouteRun : MonoBehaviour
     {
         State = result;
         _route.Truck.ControlLocked = true;
-        OnRunEnded?.Invoke(result);
+        RaiseEnded(result);
     }
 }

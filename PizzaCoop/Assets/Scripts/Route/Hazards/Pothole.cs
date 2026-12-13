@@ -9,20 +9,20 @@ public class Pothole : Hazard
     private bool _hit;
 
     /// <inheritdoc/>
-    protected override void OnPlaced(RouteBuilder route) => _hit = false;
+    protected override void OnPlaced(IDriveWorld world) => _hit = false;
 
     /// <inheritdoc/>
-    public override void Interact(RouteBuilder route, TruckController truck, float dt)
+    public override void Interact(IDriveWorld world, TruckController truck, float dt)
     {
-        RouteTuning t = route.Tuning;
+        RouteTuning t = world.Tuning;
         if (_hit) return;
-        float dx = truck.Position.x - transform.position.x;
-        float dd = route.TruckS - S;
+        float dx = Across(new Vector2(truck.Position.x, truck.Position.z));
+        float dd = Along(world.TruckCenter);
         if (Mathf.Abs(dd) >= t.truckLength / 2f || Mathf.Abs(dx) >= t.truckWidth / 2f + t.potholeMargin) return;
 
         _hit = true;
-        float speedFraction = route.SpeedFraction;
+        float speedFraction = world.SpeedFraction;
         truck.Kick(t.potholeKick * (t.potholeKickBase + (1f - t.potholeKickBase) * speedFraction));
-        truck.AddSpin((route.Roll() - 0.5f) * t.potholeSpin * speedFraction);
+        truck.AddSpin((world.Roll() - 0.5f) * t.potholeSpin * speedFraction);
     }
 }

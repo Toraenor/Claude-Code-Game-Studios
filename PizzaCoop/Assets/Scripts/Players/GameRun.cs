@@ -27,8 +27,8 @@ public class GameRun : MonoBehaviour
     [SerializeField] private TruckController _truck;
     [Tooltip("Scene link: the cook inside the kitchen on the truck.")]
     [SerializeField] private CookController _cook;
-    [Tooltip("Scene link: the route's run, held until the countdown ends.")]
-    [SerializeField] private RouteRun _run;
+    [Tooltip("Scene link: the route's or the city's run, held until the countdown ends.")]
+    [SerializeField] private DriveRun _run;
     [Tooltip("Scene link: the kitchen whose rack holds the boxed orders.")]
     [SerializeField] private Kitchen _kitchen;
     [Tooltip("Scene link: shown when the run ends.")]
@@ -58,7 +58,7 @@ public class GameRun : MonoBehaviour
         _truck.ControlLocked = true;
         _cook.ControlLocked = true;
         _run.enabled = false;
-        _run.Route.TrafficPaused = true;
+        _run.TrafficPaused = true;
     }
 
     private void OnEnable()
@@ -125,7 +125,7 @@ public class GameRun : MonoBehaviour
             _truck.ControlLocked = false;
             _cook.ControlLocked = false;
             _run.enabled = true;
-            _run.Route.TrafficPaused = false;
+            _run.TrafficPaused = false;
             _join.ShowGo();
         }
         else if (_phase == Phase.Running && _left > 0f)

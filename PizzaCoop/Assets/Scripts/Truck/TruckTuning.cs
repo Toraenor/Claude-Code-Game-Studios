@@ -19,6 +19,12 @@ public class TruckTuning : ScriptableObject
     public float brake = 16f;
     [Tooltip("Deceleration when no input is given (m/s^2).")]
     public float coastDrag = 0.8f;
+    [Tooltip("Top speed in reverse (m/s): clearly slower than forward.")]
+    public float reverseMaxSpeed = 8f;
+    [Tooltip("Reverse acceleration at full brake input (m/s^2).")]
+    public float reverseAccel = 6f;
+    [Tooltip("The brake reverses the truck once its forward speed is at or below this (m/s); above it the brake slows it.")]
+    public float reverseEngageSpeed = 0.5f;
     [Tooltip("Top speed on the gravel shoulder (m/s).")]
     public float offroadMax = 11f;
     [Tooltip("Deceleration while above the current top speed, on asphalt (m/s^2).")]

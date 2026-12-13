@@ -9,12 +9,13 @@ public enum CrashKind { Fence, CarRear, CarSide }
 /// Builds and runs the route: a seeded, curved road with shoulders, fences, hazards, traffic and decor.
 /// Implements story-002 (design/game-brief.md, MVP feature 4), ported from generate(), buildWorld()
 /// and roadCollisions() in prototypes/pizza-rush-2/index.html.
-/// It is the truck's <see cref="IRoadSurface"/> (curved centre line, ramp heights). The layout is
+/// It is the truck's <see cref="IRoadSurface"/> (curved centre line, ramp heights: the adapter of the old one-dimensional road
+/// to the free-space surface) and the <see cref="IDriveWorld"/> and <see cref="ICarRail"/> of its hazards and cars. The layout is
 /// generated once from <see cref="RouteTuning.seed"/>; only the hazards, cars and decor near the
 /// truck exist as objects, taken from pools. Hazard and crash effects are applied inside the truck's
 /// fixed step (<see cref="TruckController.OnStepped"/>), so they appear in its velocity change.
 /// </summary>
-public class RouteBuilder : MonoBehaviour, IRoadSurface
+public class RouteBuilder : MonoBehaviour, IRoadSurface, IDriveWorld, ICarRail
 {
     [SerializeField] private RouteTuning _tuning;
     [Tooltip("Crash tuning: masses and impulse model (Assets/Data/CrashTuning.asset).")]
@@ -143,8 +144,79 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
         return 0f;
     }
 
-    /// <summary>Next gameplay random value in [0, 1); seeded, so a run is repeatable.</summary>
+    /// <inheritdoc/>
     public float Roll() => _random.Next();
+
+    /// <inheritdoc/>
+    public Vector2 TruckCenter => new Vector2(_truck.Position.x, TruckS);
+
+    /// <inheritdoc/>
+    public Vector2 PreviousTruckCenter => new Vector2(_truck.PreviousPosition.x, PreviousTruckS);
+
+    // ---- IRoadSurface: the centre line and the ramps, seen from any point ----
+
+    /// <inheritdoc/>
+    public SurfaceKind KindAt(Vector2 position, float edgeMargin) =>
+        Mathf.Abs(position.x - CenterX(position.y)) > HalfWidth - edgeMargin ? SurfaceKind.Sidewalk : SurfaceKind.Asphalt;
+
+    /// <inheritdoc/>
+    public float HeightAt(Vector2 position) => HeightAt(position.y);
+
+    /// <inheritdoc/>
+    public float OffroadSpeedScale(SurfaceKind kind) => 1f;
+
+    /// <inheritdoc/>
+    public bool TryGetGuideHeading(Vector2 position, out float heading)
+    {
+        heading = RoadHeading(position.y);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public void NearestRoad(Vector2 position, out Vector2 point, out float heading)
+    {
+        point = new Vector2(CenterX(position.y), position.y);
+        heading = RoadHeading(position.y);
+    }
+
+    // Road heading at z from the centre line (finite difference over 1 m)
+    private float RoadHeading(float z) => Mathf.Atan(CenterX(z + 1f) - CenterX(z));
+
+    // ---- ICarRail: the centre line, three lanes ----
+
+    /// <inheritdoc/>
+    public Vector2 ToWorld(float s, float offset) => new Vector2(CenterX(s) + offset, s);
+
+    /// <inheritdoc/>
+    public void ToRail(Vector2 world, out float s, out float offset)
+    {
+        s = world.y;
+        offset = world.x - CenterX(world.y);
+    }
+
+    /// <inheritdoc/>
+    public Vector2 Direction(float s) => new Vector2(Slope(s), 1f);
+
+    /// <inheritdoc/>
+    public float HitBoxYaw(float s) => 0f;
+
+    /// <inheritdoc/>
+    public float LaneOffset(int lane) => lane * _tuning.laneWidth;
+
+    /// <inheritdoc/>
+    public int NearestLane(float offset) => Mathf.Clamp(Mathf.RoundToInt(offset / _tuning.laneWidth), -1, 1);
+
+    /// <inheritdoc/>
+    public void ConfineCar(ref Vector2 position, ref Vector2 velocity, Vector2 hitBox, float bounce)
+    {
+        // The fence: the car's side may not pass it
+        float limit = _tuning.RoadHalf + _tuning.shoulder - hitBox.x / 2f;
+        float rel = position.x - CenterX(position.y);
+        if (Mathf.Abs(rel) <= limit) return;
+        float side = Mathf.Sign(rel);
+        position.x = CenterX(position.y) + side * limit;
+        if (velocity.x * side > 0f) velocity.x = -velocity.x * bounce;
+    }
 
     /// <summary>The road centre line: bends grow from curveStart to curveEnd along the route.</summary>
     public static float CenterXAt(RouteTuning t, float z)
@@ -360,7 +432,7 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
         float centre = _tuning.truckBodyCenterZ;
         TruckS = _truck.Position.z + centre;
         PreviousTruckS = _truck.PreviousPosition.z + centre;
-        _speedFraction = _truck.ForwardSpeed / _truck.TopSpeed;
+        _speedFraction = Mathf.Abs(_truck.ForwardSpeed) / _truck.TopSpeed;
     }
 
     private void OnTruckStepped(float dt)
@@ -413,27 +485,10 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
         Vector2 forward = new Vector2(Mathf.Sin(_truck.Heading), Mathf.Cos(_truck.Heading));
         Vector2 contact = truckPosition + normal * (t.truckWidth / 2f) + forward * c.fenceContactAhead;
         CrashBody fence = new CrashBody(contact, Vector2.zero, float.PositiveInfinity, float.PositiveInfinity);
-        CrashResult result = CrashImpulse.Resolve(TruckBody(truckPosition, truckVelocity), fence, contact, normal, c.fenceRestitution, c.friction, c.spinScale);
-        HitTruck(result, contact, true, into, c.fenceLaunchMinClosing);
+        CrashResult result = CrashImpulse.Resolve(CrashResolver.TruckBody(c, new Vector2(t.truckWidth, t.truckLength), truckPosition, truckVelocity), fence, contact, normal, c.fenceRestitution, c.friction, c.spinScale);
+        CrashResolver.HitTruck(_truck, c, result, contact, true, into, c.fenceLaunchMinClosing);
         _truck.Heading = Mathf.Lerp(_truck.Heading, Mathf.Atan(Slope(z)), t.fenceHeadingBlend);
         ReportCrash(CrashKind.Fence);
-    }
-
-    private CrashBody TruckBody(Vector2 position, Vector2 velocity) =>
-        new CrashBody(position, velocity, _crash.truckMass, _crash.Inertia(_crash.truckMass, new Vector2(_tuning.truckWidth, _tuning.truckLength)));
-
-    // Gives the truck what the impulse did to it; a crash gets its severity and may launch it
-    private void HitTruck(CrashResult result, Vector2 contact, bool crash, float closing, float launchMinClosing)
-    {
-        _truck.ApplyImpulse(new TruckHit
-        {
-            DeltaVelocity = new Vector3(result.DeltaVelocityA.x, 0f, result.DeltaVelocityA.y),
-            Spin = result.SpinA,
-            IsCrash = crash,
-            Severity = crash ? _crash.Severity(result.DeltaVelocityA.magnitude) : 0f,
-            Point = new Vector3(contact.x, _truck.Position.y, contact.y),
-            LaunchSpeed = crash ? _crash.LaunchSpeed(closing, launchMinClosing) : 0f,
-        });
     }
 
     private void DriveCars(float dt, bool low)
@@ -447,11 +502,11 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
             {
                 if (TruckS <= spawn.S - t.carActivateDistance) continue;
                 spawn.Live = Take(spawn.Prefab);
-                spawn.Live.Launch(this, spawn.S, spawn.Lane, spawn.BaseSpeed, spawn.Color);
+                spawn.Live.Launch(this, this, spawn.S, spawn.Lane, spawn.BaseSpeed, spawn.Color);
             }
 
             TrafficCar car = spawn.Live;
-            car.Simulate(TrafficPaused ? 0f : dt, Progress);
+            car.Simulate(TrafficPaused ? 0f : dt, Progress > t.laneChangeFrom);
             if (car.S < TruckS - t.behindDistance)
             {
                 Release(spawn.Prefab, car);
@@ -465,7 +520,7 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
 
         for (int i = 0; i < _liveCars.Count; i++)
             for (int j = i + 1; j < _liveCars.Count; j++)
-                CollideCars(_liveCars[i], _liveCars[j]);
+                CrashResolver.CollideCars(_crash, _liveCars[i], _liveCars[j]);
     }
 
     private void CollideWithCar(TrafficCar car)
@@ -506,48 +561,13 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
             // Hard hits bounce and count as a crash; below the crash speed the contact is soft: the speeds just even out
             bool crash = closing > t.carCrashSpeed && car.CooldownLeft <= 0f;
             CrashBody other = new CrashBody(carPosition, carVelocity, carMass, c.Inertia(carMass, car.HitBox));
-            CrashResult result = CrashImpulse.Resolve(TruckBody(truckPosition, truckVelocity), other, contact, normal, crash ? c.restitution : 0f, c.friction, c.spinScale);
-            HitTruck(result, contact, crash, closing, _crash.launchMinClosing);
+            CrashResult result = CrashImpulse.Resolve(CrashResolver.TruckBody(c, new Vector2(t.truckWidth, t.truckLength), truckPosition, truckVelocity), other, contact, normal, crash ? c.restitution : 0f, c.friction, c.spinScale);
+            CrashResolver.HitTruck(_truck, c, result, contact, crash, closing, c.launchMinClosing);
             if (crash || car.Knocked) car.Knock(result.DeltaVelocityB, result.SpinB);
             else car.Speed = Mathf.Max(0f, car.Speed + result.DeltaVelocityB.y);
             if (crash) ReportCrash(alongRoad ? CrashKind.CarRear : CrashKind.CarSide);
         }
         car.CooldownLeft = t.carCrashCooldown;
-    }
-
-    // A knocked car that runs into another car bumps it: both get an impulse and the other may be knocked in turn.
-    // Each bump loses energy (restitution below 1), has a cooldown and speeds are capped, so a chain dies out.
-    private void CollideCars(TrafficCar a, TrafficCar b)
-    {
-        if (!a.Knocked && !b.Knocked) return;
-        CrashTuning c = _crash;
-        Vector2 positionA = a.WorldPosition, positionB = b.WorldPosition;
-        Vector2 halfA = a.HitBox / 2f, halfB = b.HitBox / 2f;
-        Vector2 gap = halfA + halfB - new Vector2(Mathf.Abs(positionA.x - positionB.x), Mathf.Abs(positionA.y - positionB.y));
-        if (gap.x <= 0f || gap.y <= 0f) return;
-
-        bool alongRoad = gap.y < gap.x;
-        Vector2 normal = alongRoad
-            ? new Vector2(0f, positionA.y < positionB.y ? 1f : -1f)
-            : new Vector2(positionA.x < positionB.x ? 1f : -1f, 0f);
-        float overlap = alongRoad ? gap.y : gap.x;
-        float massA = c.Mass(a.Kind), massB = c.Mass(b.Kind);
-        a.Nudge(-normal * overlap * (massB / (massA + massB)));
-        b.Nudge(normal * overlap * (massA / (massA + massB)));
-
-        Vector2 velocityA = a.WorldVelocity, velocityB = b.WorldVelocity;
-        float closing = Vector2.Dot(velocityA - velocityB, normal);
-        if (closing <= c.carBumpMinSpeed || a.BumpCooldownLeft > 0f || b.BumpCooldownLeft > 0f) return;
-
-        Vector2 contact = (Vector2.Max(positionA - halfA, positionB - halfB) + Vector2.Min(positionA + halfA, positionB + halfB)) / 2f;
-        CrashResult result = CrashImpulse.Resolve(
-            new CrashBody(positionA, velocityA, massA, c.Inertia(massA, a.HitBox)),
-            new CrashBody(positionB, velocityB, massB, c.Inertia(massB, b.HitBox)),
-            contact, normal, c.restitution, c.friction, c.spinScale);
-        a.Knock(result.DeltaVelocityA, result.SpinA);
-        b.Knock(result.DeltaVelocityB, result.SpinB);
-        a.BumpCooldownLeft = c.carBumpCooldown;
-        b.BumpCooldownLeft = c.carBumpCooldown;
     }
 
     // ---- Pooling: only what is near the truck exists ----
@@ -568,7 +588,7 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
             else if (spawn.S <= high && spawn.Live == null)
             {
                 spawn.Live = Take(spawn.Prefab);
-                spawn.Live.Place(this, spawn.S, spawn.Lateral, spawn.Yaw);
+                spawn.Live.Place(this, new Vector2(CenterX(spawn.S) + spawn.Lateral, spawn.S), new Vector2(Slope(spawn.S), 1f), spawn.Yaw, HalfWidth);
             }
         }
         RefreshDecor(low, high);

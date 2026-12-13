@@ -9,21 +9,21 @@ public class OilSlick : Hazard
     private bool _hit;
 
     /// <inheritdoc/>
-    protected override void OnPlaced(RouteBuilder route) => _hit = false;
+    protected override void OnPlaced(IDriveWorld world) => _hit = false;
 
     /// <inheritdoc/>
-    public override void Interact(RouteBuilder route, TruckController truck, float dt)
+    public override void Interact(IDriveWorld world, TruckController truck, float dt)
     {
-        RouteTuning t = route.Tuning;
-        float dx = truck.Position.x - transform.position.x;
-        float dd = route.TruckS - S;
+        RouteTuning t = world.Tuning;
+        float dx = Across(new Vector2(truck.Position.x, truck.Position.z));
+        float dd = Along(world.TruckCenter);
         if (Mathf.Abs(dd) >= t.oilHalfLength || Mathf.Abs(dx) >= t.oilHalfWidth) return;
 
         if (!_hit)
         {
             _hit = true;
-            float direction = route.Roll() < 0.5f ? -1f : 1f;
-            truck.AddSpin(direction * t.oilSpin * (t.oilSpinBase + (1f - t.oilSpinBase) * route.SpeedFraction));
+            float direction = world.Roll() < 0.5f ? -1f : 1f;
+            truck.AddSpin(direction * t.oilSpin * (t.oilSpinBase + (1f - t.oilSpinBase) * world.SpeedFraction));
         }
         truck.SetOil(t.oilSeconds);
     }
