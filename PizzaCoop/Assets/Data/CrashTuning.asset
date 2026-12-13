@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c60a672320b69a45a55e8f87a5c622d, type: 3}
+  m_Name: CrashTuning
+  m_EditorClassIdentifier: Assembly-CSharp::CrashTuning
+  sedanMass: 1200
+  truckMass: 2200
+  vanMass: 3000
+  tractorMass: 5500
+  restitution: 0.7
+  fenceRestitution: 0.4
+  friction: 0.3
+  inertiaScale: 0.6
+  spinScale: 1.5
+  fenceContactAhead: 2
+  severityMinDeltaV: 2
+  severityMaxDeltaV: 12
+  bodyKickBase: 1
+  bodyKickPerSpeed: 0.15
+  launchMinClosing: 12
+  launchUpBase: 4
+  launchUpPerSpeed: 0.4
+  launchUpMax: 8
+  launchRollTurns: 1
+  rollSettle: 8
+  rollLift: 1.2
+  penaltyMinSeconds: 2
+  penaltyMaxSeconds: 5
+  penaltyPullAngle: 0.1
+  penaltyTopSpeedLoss: 0.4
+  penaltyWobbleDegrees: 4
+  penaltyWobbleHz: 2.5
+  penaltyPullSpinMin: 0.05
+  squashAmount: 0.22
+  squashStiffness: 500
+  squashDamping: 12
+  feedbackFloor: 0.25
+  shakeOffset: 0.5
+  shakeRoll: 3
+  shakeFrequency: 22
+  shakeDecay: 4
+  hitStopMinSeverity: 0.3
+  hitStopMinSeconds: 0.04
+  hitStopMaxSeconds: 0.14
+  hitStopTimeScale: 0.05
+  debrisMinCount: 8
+  debrisMaxCount: 40
+  debrisMinSpeed: 3
+  debrisMaxSpeed: 9
+  debrisPoolSize: 4
+  knockFriction: 1.2
+  knockSpinDecay: 1.5
+  knockMinSeconds: 0.8
+  knockRecoverSpeed: 2.5
+  knockMaxSeconds: 3
+  knockStraighten: 3
+  maxKnockSpeed: 30
+  knockFenceBounce: 0.5
+  carHopPerSpeed: 0.25
+  carHopMax: 4
+  carGravity: 14
+  carTiltPerSpin: 3
+  carTiltMax: 25
+  carBumpMinSpeed: 2
+  carBumpCooldown: 0.4

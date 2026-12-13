@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60329e2bbb5f27c45b20b4fcd423812d, type: 3}
   m_Name: TruckTuning
   m_EditorClassIdentifier: Assembly-CSharp::TruckTuning
-  maxSpeed: 26
-  accel: 8
+  maxSpeed: 34
+  accel: 10
   brake: 16
   coastDrag: 0.8
   offroadMax: 11
@@ -23,7 +23,7 @@ MonoBehaviour:
   steerFalloff: 9
   steerRate: 1.8
   wheelbase: 3.6
-  gripMax: 13
+  gripMax: 16
   grip: 6
   headingClamp: 1.2
   asphaltEdgeMargin: 0.6

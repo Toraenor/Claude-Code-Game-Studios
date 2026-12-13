@@ -897,6 +897,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RouteBuilder
   _tuning: {fileID: 11400000, guid: 4305e45d6faf38747b235b97ce2d5da5, type: 2}
+  _crash: {fileID: 11400000, guid: 2be0c7a704f567d4ab2ad0fe55d76099, type: 2}
   _truck: {fileID: 0}
   _potholePrefab: {fileID: 4812681792189749745, guid: 61f7875e6af2017449b6d90bfc8d212e, type: 3}
   _speedBumpPrefab: {fileID: 228112984709005035, guid: 62a2f8891ad883442a9d75a2b4a09acd, type: 3}

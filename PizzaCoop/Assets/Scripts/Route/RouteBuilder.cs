@@ -17,6 +17,8 @@ public enum CrashKind { Fence, CarRear, CarSide }
 public class RouteBuilder : MonoBehaviour, IRoadSurface
 {
     [SerializeField] private RouteTuning _tuning;
+    [Tooltip("Crash tuning: masses and impulse model (Assets/Data/CrashTuning.asset).")]
+    [SerializeField] private CrashTuning _crash;
     [Tooltip("Scene link: the truck that drives this route.")]
     [SerializeField] private TruckController _truck;
 
@@ -78,6 +80,7 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
 
     private readonly List<HazardSpawn> _hazards = new List<HazardSpawn>();
     private readonly List<CarSpawn> _cars = new List<CarSpawn>();
+    private readonly List<TrafficCar> _liveCars = new List<TrafficCar>();
     private readonly Dictionary<Component, Stack<Component>> _pool = new Dictionary<Component, Stack<Component>>();
     private readonly Dictionary<int, DecorSlot> _decor = new Dictionary<int, DecorSlot>();
     private readonly List<int> _decorExpired = new List<int>();
@@ -91,6 +94,9 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
 
     /// <summary>The tuning this route is built from.</summary>
     public RouteTuning Tuning => _tuning;
+
+    /// <summary>The crash tuning (masses, impulse model, car tumbling).</summary>
+    public CrashTuning Crash => _crash;
 
     /// <summary>The truck on this route.</summary>
     public TruckController Truck => _truck;
@@ -157,14 +163,14 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
 
     private void Awake()
     {
-        bool missing = _tuning == null || _truck == null || _potholePrefab == null || _speedBumpPrefab == null
+        bool missing = _tuning == null || _crash == null || _truck == null || _potholePrefab == null || _speedBumpPrefab == null
             || _conePrefab == null || _oilPrefab == null || _rampPrefab == null || _sedanPrefab == null
             || _vanPrefab == null || _tractorPrefab == null || _decorPrefabs == null || _decorPrefabs.Length == 0
             || _gravel == null || _asphalt == null || _markings == null || _finishDark == null || _fence == null
             || _finishArch == null || _ground == null;
         if (missing)
         {
-            Debug.LogError("RouteBuilder: a reference is not assigned (tuning, truck, a hazard, car or decor prefab, or a road part). Use the Route prefab (Assets/Prefabs/Route.prefab) and link the truck in the scene.", this);
+            Debug.LogError("RouteBuilder: a reference is not assigned (tuning, crash tuning, truck, a hazard, car or decor prefab, or a road part). Use the Route prefab (Assets/Prefabs/Route.prefab) and link the truck in the scene.", this);
             enabled = false;
             return;
         }
@@ -379,9 +385,11 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
         DriveCars(dt, low);
     }
 
+    // The fence is an immovable body: the truck bounces off it with the same impulse model as in a car crash
     private void CollideWithFence()
     {
         RouteTuning t = _tuning;
+        CrashTuning c = _crash;
         float z = _truck.Position.z;
         float centre = CenterX(z);
         float rel = _truck.Position.x - centre;
@@ -389,28 +397,49 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
         if (Mathf.Abs(rel) <= limit) return;
 
         float side = Mathf.Sign(rel);
+        Vector2 normal = new Vector2(1f, -Slope(z)).normalized * side;   // across the road, towards the fence
         Vector3 velocity = _truck.Velocity;
-        float into = velocity.x * side;
+        Vector2 truckVelocity = new Vector2(velocity.x, velocity.z);
+        float into = Vector2.Dot(truckVelocity, normal);
+        Vector2 truckPosition = new Vector2(_truck.Position.x, TruckS);
         _truck.Shift(new Vector3(centre + side * limit - _truck.Position.x, 0f, 0f));
-        if (into > t.fenceCrashSpeed)
+        if (into <= t.fenceCrashSpeed)
         {
-            velocity.x = -side * into * t.fenceBounce;
-            velocity.z *= t.fenceForwardKept;
-            _truck.Velocity = velocity;
-            _truck.Heading = Mathf.Lerp(_truck.Heading, Mathf.Atan(Slope(z)), t.fenceHeadingBlend);
-            _truck.Kick(t.fenceKickBase + into * t.fenceKickFactor);
-            ReportCrash(CrashKind.Fence);
+            _truck.Velocity = velocity - new Vector3(normal.x, 0f, normal.y) * Mathf.Max(0f, into);
+            return;
         }
-        else
+
+        // The fence meets the truck at its front corner on that side, so the hit also turns it
+        Vector2 forward = new Vector2(Mathf.Sin(_truck.Heading), Mathf.Cos(_truck.Heading));
+        Vector2 contact = truckPosition + normal * (t.truckWidth / 2f) + forward * c.fenceContactAhead;
+        CrashBody fence = new CrashBody(contact, Vector2.zero, float.PositiveInfinity, float.PositiveInfinity);
+        CrashResult result = CrashImpulse.Resolve(TruckBody(truckPosition, truckVelocity), fence, contact, normal, c.fenceRestitution, c.friction, c.spinScale);
+        HitTruck(result, contact, true, into, c.fenceLaunchMinClosing);
+        _truck.Heading = Mathf.Lerp(_truck.Heading, Mathf.Atan(Slope(z)), t.fenceHeadingBlend);
+        ReportCrash(CrashKind.Fence);
+    }
+
+    private CrashBody TruckBody(Vector2 position, Vector2 velocity) =>
+        new CrashBody(position, velocity, _crash.truckMass, _crash.Inertia(_crash.truckMass, new Vector2(_tuning.truckWidth, _tuning.truckLength)));
+
+    // Gives the truck what the impulse did to it; a crash gets its severity and may launch it
+    private void HitTruck(CrashResult result, Vector2 contact, bool crash, float closing, float launchMinClosing)
+    {
+        _truck.ApplyImpulse(new TruckHit
         {
-            velocity.x -= side * Mathf.Max(0f, into);
-            _truck.Velocity = velocity;
-        }
+            DeltaVelocity = new Vector3(result.DeltaVelocityA.x, 0f, result.DeltaVelocityA.y),
+            Spin = result.SpinA,
+            IsCrash = crash,
+            Severity = crash ? _crash.Severity(result.DeltaVelocityA.magnitude) : 0f,
+            Point = new Vector3(contact.x, _truck.Position.y, contact.y),
+            LaunchSpeed = crash ? _crash.LaunchSpeed(closing, launchMinClosing) : 0f,
+        });
     }
 
     private void DriveCars(float dt, bool low)
     {
         RouteTuning t = _tuning;
+        _liveCars.Clear();
         foreach (CarSpawn spawn in _cars)
         {
             if (spawn.Retired) continue;
@@ -430,54 +459,95 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface
                 spawn.Retired = true;
                 continue;
             }
+            _liveCars.Add(car);
             if (low) CollideWithCar(car);
         }
+
+        for (int i = 0; i < _liveCars.Count; i++)
+            for (int j = i + 1; j < _liveCars.Count; j++)
+                CollideCars(_liveCars[i], _liveCars[j]);
     }
 
     private void CollideWithCar(TrafficCar car)
     {
         RouteTuning t = _tuning;
-        Vector2 size = t.CarSize(car.Kind);
-        float dx = _truck.Position.x - (CenterX(car.S) + car.Offset);
-        float dd = TruckS - car.S;
-        float overlapX = (t.truckWidth + size.x) / 2f - Mathf.Abs(dx);
-        float overlapS = (t.truckLength + size.y) / 2f - Mathf.Abs(dd);
-        if (overlapX <= 0f || overlapS <= 0f) return;
+        CrashTuning c = _crash;
+        Vector2 carPosition = car.WorldPosition;
+        Vector2 truckPosition = new Vector2(_truck.Position.x, TruckS);
+        Vector2 truckHalf = new Vector2(t.truckWidth, t.truckLength) / 2f;
+        Vector2 carHalf = car.HitBox / 2f;
+        Vector2 gap = truckHalf + carHalf - new Vector2(Mathf.Abs(truckPosition.x - carPosition.x), Mathf.Abs(truckPosition.y - carPosition.y));
+        if (gap.x <= 0f || gap.y <= 0f) return;
 
-        float forward = _truck.ForwardSpeed, lateral = _truck.LateralSpeed;
-        if (overlapS < overlapX)
+        // Push apart along the axis of least overlap; the normal points from the truck to the car
+        bool alongRoad = gap.y < gap.x;
+        Vector2 normal = alongRoad
+            ? new Vector2(0f, truckPosition.y < carPosition.y ? 1f : -1f)
+            : new Vector2(truckPosition.x < carPosition.x ? 1f : -1f, 0f);
+        float overlap = alongRoad ? gap.y : gap.x;
+        Vector2 contact = (Vector2.Max(truckPosition - truckHalf, carPosition - carHalf) + Vector2.Min(truckPosition + truckHalf, carPosition + carHalf)) / 2f;
+
+        // The lighter vehicle moves more. The fence stops the truck, and the car takes up what the truck cannot move,
+        // so the truck is never pinned between a car and the fence.
+        float carMass = c.Mass(car.Kind);
+        Vector2 truckMove = -normal * overlap * (carMass / (carMass + c.truckMass));
+        float limit = t.RoadHalf + t.shoulder - t.truckWidth / 2f;
+        float rel = truckPosition.x + truckMove.x - CenterX(_truck.Position.z);
+        if (Mathf.Abs(rel) > limit) truckMove.x -= rel - Mathf.Sign(rel) * limit;
+        _truck.Shift(new Vector3(truckMove.x, 0f, truckMove.y));
+        car.Nudge(truckMove + normal * overlap);
+
+        Vector3 velocity = _truck.Velocity;
+        Vector2 truckVelocity = new Vector2(velocity.x, velocity.z);
+        Vector2 carVelocity = car.WorldVelocity;
+        float closing = Vector2.Dot(truckVelocity - carVelocity, normal);
+        if (closing > 0f)
         {
-            if (dd < 0f)
-            {
-                // The truck ran into the back of the car
-                _truck.Shift(new Vector3(0f, 0f, -overlapS));
-                float relative = forward - car.Speed;
-                if (relative > t.carCrashSpeed && car.CooldownLeft <= 0f)
-                {
-                    ReportCrash(CrashKind.CarRear);
-                    car.Speed += relative * t.carPush;
-                    forward = Mathf.Max(0f, car.Speed - t.carRearBounce);
-                    _truck.Kick(t.carKickBase + relative * t.carKickFactor);
-                }
-                else forward = Mathf.Min(forward, car.Speed);
-            }
-            else
-            {
-                // The car ran into the back of the truck
-                _truck.Shift(new Vector3(0f, 0f, overlapS));
-                car.Speed = Mathf.Max(0f, Mathf.Min(car.Speed, forward - t.carBumpedSlower));
-            }
+            // Hard hits bounce and count as a crash; below the crash speed the contact is soft: the speeds just even out
+            bool crash = closing > t.carCrashSpeed && car.CooldownLeft <= 0f;
+            CrashBody other = new CrashBody(carPosition, carVelocity, carMass, c.Inertia(carMass, car.HitBox));
+            CrashResult result = CrashImpulse.Resolve(TruckBody(truckPosition, truckVelocity), other, contact, normal, crash ? c.restitution : 0f, c.friction, c.spinScale);
+            HitTruck(result, contact, crash, closing, _crash.launchMinClosing);
+            if (crash || car.Knocked) car.Knock(result.DeltaVelocityB, result.SpinB);
+            else car.Speed = Mathf.Max(0f, car.Speed + result.DeltaVelocityB.y);
+            if (crash) ReportCrash(alongRoad ? CrashKind.CarRear : CrashKind.CarSide);
         }
-        else
-        {
-            // Side on
-            _truck.Shift(new Vector3(Mathf.Sign(dx) * overlapX, 0f, 0f));
-            if (car.CooldownLeft <= 0f) ReportCrash(CrashKind.CarSide);
-            lateral = Mathf.Sign(dx) * t.scrapeShove;
-            car.Offset -= Mathf.Sign(dx) * t.scrapeCarShift;
-        }
-        _truck.SetLocalVelocity(forward, lateral);
         car.CooldownLeft = t.carCrashCooldown;
+    }
+
+    // A knocked car that runs into another car bumps it: both get an impulse and the other may be knocked in turn.
+    // Each bump loses energy (restitution below 1), has a cooldown and speeds are capped, so a chain dies out.
+    private void CollideCars(TrafficCar a, TrafficCar b)
+    {
+        if (!a.Knocked && !b.Knocked) return;
+        CrashTuning c = _crash;
+        Vector2 positionA = a.WorldPosition, positionB = b.WorldPosition;
+        Vector2 halfA = a.HitBox / 2f, halfB = b.HitBox / 2f;
+        Vector2 gap = halfA + halfB - new Vector2(Mathf.Abs(positionA.x - positionB.x), Mathf.Abs(positionA.y - positionB.y));
+        if (gap.x <= 0f || gap.y <= 0f) return;
+
+        bool alongRoad = gap.y < gap.x;
+        Vector2 normal = alongRoad
+            ? new Vector2(0f, positionA.y < positionB.y ? 1f : -1f)
+            : new Vector2(positionA.x < positionB.x ? 1f : -1f, 0f);
+        float overlap = alongRoad ? gap.y : gap.x;
+        float massA = c.Mass(a.Kind), massB = c.Mass(b.Kind);
+        a.Nudge(-normal * overlap * (massB / (massA + massB)));
+        b.Nudge(normal * overlap * (massA / (massA + massB)));
+
+        Vector2 velocityA = a.WorldVelocity, velocityB = b.WorldVelocity;
+        float closing = Vector2.Dot(velocityA - velocityB, normal);
+        if (closing <= c.carBumpMinSpeed || a.BumpCooldownLeft > 0f || b.BumpCooldownLeft > 0f) return;
+
+        Vector2 contact = (Vector2.Max(positionA - halfA, positionB - halfB) + Vector2.Min(positionA + halfA, positionB + halfB)) / 2f;
+        CrashResult result = CrashImpulse.Resolve(
+            new CrashBody(positionA, velocityA, massA, c.Inertia(massA, a.HitBox)),
+            new CrashBody(positionB, velocityB, massB, c.Inertia(massB, b.HitBox)),
+            contact, normal, c.restitution, c.friction, c.spinScale);
+        a.Knock(result.DeltaVelocityA, result.SpinA);
+        b.Knock(result.DeltaVelocityB, result.SpinB);
+        a.BumpCooldownLeft = c.carBumpCooldown;
+        b.BumpCooldownLeft = c.carBumpCooldown;
     }
 
     // ---- Pooling: only what is near the truck exists ----

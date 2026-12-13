@@ -39,6 +39,12 @@ public class TruckTuning : ScriptableObject
     public float gripMax = 13f;
     [Tooltip("Rate at which sideways sliding dies away (1/s).")]
     public float grip = 6f;
+    [Tooltip("Drift starts building above this speed (m/s) and is full at the top speed. Below it the truck grips normally.")]
+    public float driftMinSpeed = 14f;
+    [Tooltip("Share of the truck's momentum left behind as it turns at full drift (0 = none, 1 = glued to its old direction).")]
+    [Range(0f, 1f)] public float driftSlip = 0.8f;
+    [Tooltip("Rate at which sideways sliding dies away at full drift (1/s), instead of Grip: lower slides longer.")]
+    public float driftGrip = 1.8f;
     [Tooltip("Heading may not differ from the road heading by more than this (rad).")]
     public float headingClamp = 1.2f;
     [Tooltip("Metres in from the asphalt edge where the truck counts as off the road.")]

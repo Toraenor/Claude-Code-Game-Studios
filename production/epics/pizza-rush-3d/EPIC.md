@@ -21,3 +21,4 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 003 | Cooking in the truck kitchen | Logic | Complete | N/A (minimal) |
 | 004 | Two players, split screen | Integration | Complete | N/A (minimal) |
 | 005 | The kitchen rides the truck + win/lose | Integration | Complete | N/A (minimal) |
+| 006 | Crash chaos | Logic + Visual/Feel | Complete | N/A (minimal) |

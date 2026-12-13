@@ -209,35 +209,15 @@ public class RouteTuning : ScriptableObject
     [Tooltip("Half width of the slick for hits (m).")]
     public float oilHalfWidth = 2.6f;
 
-    [Header("Crashes")]
-    [Tooltip("Fence: sideways speed into it that counts as a crash (m/s).")]
+    [Header("Crashes (masses, bounce, launch, penalty and feedback are in CrashTuning)")]
+    [Tooltip("Fence: speed into it that counts as a crash (m/s).")]
     public float fenceCrashSpeed = 1.5f;
-    [Tooltip("Share of the sideways speed bounced back.")]
-    public float fenceBounce = 0.4f;
-    [Tooltip("Forward speed kept after a fence crash.")]
-    public float fenceForwardKept = 0.85f;
     [Tooltip("How much the heading turns toward the road after a fence crash (0..1).")]
     public float fenceHeadingBlend = 0.6f;
-    [Tooltip("Fence kick: base + sideways speed x factor.")]
-    public float fenceKickBase = 1f;
-    public float fenceKickFactor = 0.3f;
-    [Tooltip("Hitting a car's back at more than this relative speed is a crash (m/s).")]
+    [Tooltip("Hitting a car at more than this closing speed is a crash (m/s); below it the contact is soft.")]
     public float carCrashSpeed = 1.5f;
     [Tooltip("Seconds before the same car can count another crash.")]
     public float carCrashCooldown = 0.5f;
-    [Tooltip("The car is pushed forward by this share of the relative speed.")]
-    public float carPush = 0.4f;
-    [Tooltip("After a rear crash the truck keeps the car's speed minus this (m/s).")]
-    public float carRearBounce = 4f;
-    [Tooltip("Car kick: base + relative speed x factor.")]
-    public float carKickBase = 1f;
-    public float carKickFactor = 0.15f;
-    [Tooltip("Sideways shove of a scrape (m/s).")]
-    public float scrapeShove = 6f;
-    [Tooltip("How far a scrape pushes the car's own lane offset (m).")]
-    public float scrapeCarShift = 0.4f;
-    [Tooltip("A truck that bumps a car from behind leaves the car this much slower than the truck (m/s).")]
-    public float carBumpedSlower = 1f;
 
     [Header("Look")]
     [Tooltip("Distance between lane dashes, start to start (m).")]

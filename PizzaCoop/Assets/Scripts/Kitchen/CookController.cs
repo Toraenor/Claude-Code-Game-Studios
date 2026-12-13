@@ -91,6 +91,13 @@ public class CookController : MonoBehaviour
 
         _verticalSpeed += push.y - t.gravity * dt;
         _height += _verticalSpeed * dt;
+        // The head meets the ceiling: the cook is sent back down
+        float highest = t.ceilingHeight - t.cookHeight;
+        if (_height > highest)
+        {
+            _height = highest;
+            if (_verticalSpeed > 0f) _verticalSpeed = -_verticalSpeed * t.cookCeilingBounce;
+        }
         if (_height <= 0f)
         {
             float impact = -_verticalSpeed;

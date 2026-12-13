@@ -106,4 +106,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChaseCamera
   _tuning: {fileID: 11400000, guid: c4c9bca0ddfa4ed48a4f2e4fc4bc8623, type: 2}
+  _crash: {fileID: 11400000, guid: 2be0c7a704f567d4ab2ad0fe55d76099, type: 2}
   _truck: {fileID: 0}

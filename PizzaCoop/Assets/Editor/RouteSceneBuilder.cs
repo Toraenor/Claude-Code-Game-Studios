@@ -54,7 +54,7 @@ public static class RouteSceneBuilder
             && CreateCar("Sedan", CarKind.Sedan) && CreateCar("Van", CarKind.Van) && CreateCar("Tractor", CarKind.Tractor)
             && CreateDecor() && CreateRoute() && CreateHud();
         AssetDatabase.SaveAssets();
-        return ok;
+        return ok && CrashChaosBuilder.Apply();
     }
 
     /// <summary>Builds and saves the route test scene from prefab instances.</summary>

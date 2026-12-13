@@ -70,6 +70,12 @@ public class KitchenPhysicsTuning : ScriptableObject
     [Min(0f)] public float dropBump = 5f;
     [Tooltip("Friction (m/s^2) that slows a cook who has lost control.")]
     [Min(0f)] public float cookSlide = 6f;
+    [Tooltip("Height of the kitchen's ceiling above its floor (m). The cook cannot go through it.")]
+    [Min(0.5f)] public float ceilingHeight = 2.2f;
+    [Tooltip("Height of the cook, feet to head (m): the cook's head stops at the ceiling.")]
+    [Min(0.1f)] public float cookHeight = 1f;
+    [Tooltip("Share of its speed the cook keeps when bumped into the ceiling and sent back down.")]
+    [Range(0f, 1f)] public float cookCeilingBounce = 0.5f;
     [Tooltip("Speed kept when a cook who is thrown about hits a wall or a station.")]
     [Range(0f, 1f)] public float cookCollisionBounce = 0.2f;
     [Tooltip("Share of the landing speed the cook rebounds with.")]

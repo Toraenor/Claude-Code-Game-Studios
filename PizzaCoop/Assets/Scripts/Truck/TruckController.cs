@@ -12,6 +12,9 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class TruckController : MonoBehaviour
 {
+    // Longest frame step the visual springs integrate in one go (numerical stability, not a gameplay value)
+    private const float MaxVisualStep = 1f / 30f;
+
     [SerializeField] private TruckTuning _tuning;
     [Tooltip("A component implementing IRoadSurface. Left empty, a straight road is added.")]
     [SerializeField] private MonoBehaviour _roadSource;
@@ -25,6 +28,10 @@ public class TruckController : MonoBehaviour
     [SerializeField] private InputActionReference _brakeAction;
     [Tooltip("Button: put the truck back on the road.")]
     [SerializeField] private InputActionReference _resetAction;
+
+    [Header("Crashes (story 006)")]
+    [Tooltip("Crash tuning: penalty, launch roll, squash. Assets/Data/CrashTuning.asset.")]
+    [SerializeField] private CrashTuning _crash;
 
     private IRoadSurface _road;
 
@@ -52,6 +59,19 @@ public class TruckController : MonoBehaviour
 
     // Latched so a reset tap shorter than one fixed step is not lost
     private bool _resetQueued;
+
+    // Crash state: the driver's penalty (fixed step) and the visual roll, squash and wobble (frame)
+    private float _penaltySeverity;
+    private float _penaltyLeft;
+    private float _penaltyTotal;
+    private float _pullSide = 1f;
+    private float _rollAngle;       // deg
+    private float _rollRate;        // deg/s while a launched truck is in the air
+    private float _squash;          // share of the size, positive = squashed along the hit axis
+    private float _squashSpeed;
+    private bool _squashAlongZ = true;
+    private float _wobbleTime;
+    private Vector3 _baseScale;
 
     /// <summary>
     /// Velocity change of the last fixed step in the truck's own frame
@@ -98,8 +118,17 @@ public class TruckController : MonoBehaviour
     /// <summary>When true the truck ignores the driver: no steering or gas, full brake (the run is over).</summary>
     public bool ControlLocked { get; set; }
 
+    /// <summary>Strength 0..1 of the driver's crash penalty now: the severity of the last hard crash, fading to 0.</summary>
+    public float PenaltyLevel => _penaltyTotal > 0f ? _penaltySeverity * Mathf.Clamp01(_penaltyLeft / _penaltyTotal) : 0f;
+
+    /// <summary>Yaw of the rendered pose in degrees (the heading without roll or pitch), for cameras.</summary>
+    public float RenderYaw { get; private set; }
+
     /// <summary>Raised when a reset is performed.</summary>
     public event System.Action OnReset;
+
+    /// <summary>Raised when a crash hits the truck (not for soft contacts), after the impulse is applied.</summary>
+    public event System.Action<TruckHit> OnHit;
 
     /// <summary>
     /// Raised at the end of every fixed step, after the truck has moved and before the step's velocity
@@ -133,16 +162,57 @@ public class TruckController : MonoBehaviour
     /// <summary>Moves the truck by an offset in metres (pushing it out of something).</summary>
     public void Shift(Vector3 offset) => _position += new Vector3(offset.x, 0f, offset.z);
 
+    /// <summary>
+    /// Applies a collision to the truck through the same state the hazards use (speed, spin, body kick, air),
+    /// so it shows up in <see cref="VelocityDeltaLocal"/> and the kitchen feels it. A crash also starts the
+    /// driver's penalty, may launch the truck with a roll, and raises <see cref="OnHit"/>.
+    /// </summary>
+    public void ApplyImpulse(TruckHit hit)
+    {
+        Velocity += new Vector3(hit.DeltaVelocity.x, 0f, hit.DeltaVelocity.z);
+        AddSpin(hit.Spin);
+        if (!hit.IsCrash) return;
+
+        CrashTuning c = _crash;
+        Kick(c.bodyKickBase + new Vector2(hit.DeltaVelocity.x, hit.DeltaVelocity.z).magnitude * c.bodyKickPerSpeed);
+
+        if (hit.LaunchSpeed > 0f && !_airborne)
+        {
+            _airborne = true;
+            _verticalSpeed = hit.LaunchSpeed;
+            // Roll away from the side that was hit; the total roll lands upright after the flight time
+            float airTime = 2f * hit.LaunchSpeed / _tuning.gravity;
+            Vector3 local = Quaternion.Euler(0f, -_heading * Mathf.Rad2Deg, 0f) * (hit.Point - _position);
+            _rollRate = (local.x >= 0f ? 1f : -1f) * c.launchRollTurns * 360f / airTime;
+        }
+
+        if (hit.Severity >= PenaltyLevel)
+        {
+            _penaltySeverity = hit.Severity;
+            _penaltyTotal = Mathf.Lerp(c.penaltyMinSeconds, c.penaltyMaxSeconds, hit.Severity);
+            _penaltyLeft = _penaltyTotal;
+            _pullSide = Mathf.Abs(hit.Spin) > c.penaltyPullSpinMin ? Mathf.Sign(hit.Spin) : -_pullSide;
+        }
+
+        // Squash along the axis the truck was hit on
+        Vector3 hitLocal = Quaternion.Euler(0f, -_heading * Mathf.Rad2Deg, 0f) * hit.DeltaVelocity;
+        _squashAlongZ = Mathf.Abs(hitLocal.z) >= Mathf.Abs(hitLocal.x);
+        _squashSpeed += c.Strength(hit.Severity) * c.squashAmount * Mathf.Sqrt(c.squashStiffness);
+
+        OnHit?.Invoke(hit);
+    }
+
     private void Awake()
     {
         _road = _roadSource as IRoadSurface;
-        if (_tuning == null || _road == null || _steerAction == null || _gasAction == null || _brakeAction == null || _resetAction == null)
+        if (_tuning == null || _crash == null || _road == null || _steerAction == null || _gasAction == null || _brakeAction == null || _resetAction == null)
         {
-            Debug.LogError("TruckController: TruckTuning, the road (a component implementing IRoadSurface, e.g. the Road or Route prefab) or an input action is not assigned. Use the Truck prefab (Assets/Prefabs/Truck.prefab) and link its road in the scene.", this);
+            Debug.LogError("TruckController: TruckTuning, CrashTuning, the road (a component implementing IRoadSurface, e.g. the Road or Route prefab) or an input action is not assigned. Use the Truck prefab (Assets/Prefabs/Truck.prefab) and link its road in the scene.", this);
             enabled = false;
             return;
         }
 
+        _baseScale = transform.localScale;
         _position = transform.position;
         _heading = transform.eulerAngles.y * Mathf.Deg2Rad;
         _prevPosition = _position;
@@ -208,9 +278,33 @@ public class TruckController : MonoBehaviour
         float t = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
         Vector3 pose = Vector3.Lerp(_prevPosition, _position, t);
         pose.y += _body;
-        transform.position = pose;
         float yawDeg = Mathf.LerpAngle(_prevHeading * Mathf.Rad2Deg, _heading * Mathf.Rad2Deg, t);
-        transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+        RenderYaw = yawDeg;
+
+        // Crash visuals: roll of a launch (a leftover settles after landing), wobble of the penalty, squash and stretch
+        float dt = Mathf.Min(Time.deltaTime, MaxVisualStep);
+        CrashTuning c = _crash;
+        if (_rollRate != 0f)
+        {
+            if (_airborne) _rollAngle += _rollRate * dt;
+            else
+            {
+                _rollRate = 0f;
+                _rollAngle = Mathf.DeltaAngle(0f, _rollAngle);
+            }
+        }
+        else _rollAngle *= Mathf.Exp(-c.rollSettle * dt);
+
+        _wobbleTime += dt;
+        float wobble = PenaltyLevel * c.penaltyWobbleDegrees * Mathf.Sin(_wobbleTime * c.penaltyWobbleHz * 2f * Mathf.PI);
+        _squashSpeed += (-c.squashStiffness * _squash - c.squashDamping * _squashSpeed) * dt;
+        _squash += _squashSpeed * dt;
+
+        float along = 1f - _squash, across = 1f + _squash * 0.5f;
+        transform.localScale = Vector3.Scale(_baseScale, _squashAlongZ ? new Vector3(across, across, along) : new Vector3(along, across, across));
+        pose.y += c.rollLift * Mathf.Abs(Mathf.Sin(_rollAngle * Mathf.Deg2Rad));
+        transform.position = pose;
+        transform.rotation = Quaternion.Euler(0f, yawDeg, 0f) * Quaternion.Euler(0f, 0f, _rollAngle + wobble);
     }
 
     private void Step(float dt, float steerInput, float gas, float brake)
@@ -218,7 +312,11 @@ public class TruckController : MonoBehaviour
         TruckTuning k = _tuning;
         IsOffRoad = Mathf.Abs(_position.x - _road.CenterX(_position.z)) > _road.HalfWidth - k.asphaltEdgeMargin;
         bool off = IsOffRoad;
-        float vmax = off ? k.offroadMax : k.maxSpeed;
+
+        // A recent crash costs top speed and pulls the steering to one side, fading out
+        float penalty = PenaltyLevel;
+        _penaltyLeft = Mathf.Max(0f, _penaltyLeft - dt);
+        float vmax = (off ? k.offroadMax : k.maxSpeed) * (1f - _crash.penaltyTopSpeedLoss * penalty);
 
         float vf = _forward;
         float vl = _lateral;
@@ -238,7 +336,7 @@ public class TruckController : MonoBehaviour
         _steer += Mathf.Clamp(target - _steer, -k.steerRate * dt, k.steerRate * dt);
 
         _oilLeft = Mathf.Max(0f, _oilLeft - dt);
-        float yaw = vf * Mathf.Tan(_steer) / k.wheelbase;
+        float yaw = vf * Mathf.Tan(_steer + _pullSide * penalty * _crash.penaltyPullAngle) / k.wheelbase;
         float lim = k.gripMax / Mathf.Max(vf, 1f);
         yaw = Mathf.Clamp(yaw, -lim, lim);
         if (_oilLeft > 0f) yaw *= k.oilSteerFactor;
@@ -246,10 +344,15 @@ public class TruckController : MonoBehaviour
         _heading += (yaw + _spin) * dt;
         _spin *= Mathf.Exp(-k.spinDecay * dt);
 
+        // Fast and turning: the truck's momentum is left behind as the nose swings round, so it slides sideways
+        float drift = Mathf.Clamp01((vf - k.driftMinSpeed) / Mathf.Max(0.01f, k.maxSpeed - k.driftMinSpeed));
+        if (!_airborne) vl -= vf * yaw * dt * k.driftSlip * drift;
+
         float roadHeading = RoadHeading(_position.z);
         _heading = Mathf.Clamp(_heading, roadHeading - k.headingClamp, roadHeading + k.headingClamp);
 
-        if (!_airborne) vl *= Mathf.Exp(-(_oilLeft > 0f ? k.oilGrip : k.grip) * dt);
+        // The faster it goes the less the tyres bite, so a slide lasts longer at speed
+        if (!_airborne) vl *= Mathf.Exp(-(_oilLeft > 0f ? k.oilGrip : Mathf.Lerp(k.grip, k.driftGrip, drift)) * dt);
 
         _forward = vf;
         _lateral = vl;
@@ -306,6 +409,13 @@ public class TruckController : MonoBehaviour
         _spin = 0f;
         _airborne = false;
         _verticalSpeed = 0f;
+        _penaltySeverity = 0f;
+        _penaltyLeft = 0f;
+        _penaltyTotal = 0f;
+        _rollAngle = 0f;
+        _rollRate = 0f;
+        _squash = 0f;
+        _squashSpeed = 0f;
         _resetCooldownLeft = k.resetCooldown;
         // Teleport: do not interpolate across the jump, and do not count it as a vertical jolt
         _prevPosition = _position;
