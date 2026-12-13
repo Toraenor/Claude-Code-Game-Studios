@@ -18,6 +18,7 @@ public class ChaseCamera : MonoBehaviour
 
     private Camera _camera;
     private Vector3 _followPosition;   // where the camera follows to, without the shake
+    private float _boostFov;           // degrees of boost kick now
     private float _shake;              // 0..1, fades out
 
     private void Awake()
@@ -55,7 +56,8 @@ public class ChaseCamera : MonoBehaviour
         ApplyShake();
 
         float speedFraction = Mathf.Clamp(_truck.ForwardSpeed / _tuning.maxSpeed, 0f, _tuning.cameraFovSpeedCap);
-        _camera.fieldOfView = _tuning.cameraFovBase + speedFraction * _tuning.cameraFovSpeedGain;
+        _boostFov = Mathf.Lerp(_boostFov, _truck.IsBoosting ? _tuning.cameraBoostFovGain : 0f, 1f - Mathf.Exp(-_tuning.cameraBoostFovRate * Time.deltaTime));
+        _camera.fieldOfView = _tuning.cameraFovBase + speedFraction * _tuning.cameraFovSpeedGain + _boostFov;
     }
 
     // A harder crash shakes harder; a shake already running is kept if it is stronger

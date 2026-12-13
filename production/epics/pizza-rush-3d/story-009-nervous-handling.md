@@ -1,7 +1,7 @@
 # Story 009: Nervous handling
 
 > **Epic**: Pizza Rush 3D
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic + Visual/Feel
 > **Estimate**: L
@@ -63,15 +63,13 @@
 
 ## Files
 
-*Planned; replaced with the real list by `/dev-story`.*
-
-- PizzaCoop/Assets/Scripts/Truck/TruckController.cs
-- PizzaCoop/Assets/Scripts/Truck/TruckTuning.cs (or a new Truck/HandlingTuning.cs)
-- PizzaCoop/Assets/Scripts/Truck/RushMeter.cs (new)
-- PizzaCoop/Assets/Scripts/UI/DriverHud.cs
-- the input actions asset
-- PizzaCoop/Assets/Data/HandlingTuning.asset
-- PizzaCoop/Assets/Prefabs/Truck.prefab
+- PizzaCoop/Assets/Scripts/Truck/HandlingTuning.cs (new), RushMeter.cs (new), TruckController.cs
+- PizzaCoop/Assets/Scripts/UI/DriverHud.cs (Rush bar), Players/JoinScreen.cs (hint line)
+- PizzaCoop/Assets/Scripts/Route/TrafficCar.cs, Route/Hazards/Hazard.cs (near-miss registration)
+- PizzaCoop/Assets/Editor/HandlingBuilder.cs (new)
+- PizzaCoop/Assets/Data/HandlingTuning.asset (new)
+- PizzaCoop/Assets/Input/PizzaRushControls.inputactions (Handbrake, Boost)
+- PizzaCoop/Assets/Prefabs/Truck.prefab, JoinScreen.prefab
 
 ## QA Test Cases
 
@@ -96,3 +94,15 @@
 - Depends on: `production/epics/pizza-rush-3d/story-001-truck-driving-handling.md`, `production/epics/pizza-rush-3d/story-005-kitchen-rides-truck.md`, `production/epics/pizza-rush-3d/story-006-crash-chaos.md`
 - Should follow: `production/epics/pizza-rush-3d/story-007-city-free-driving.md` (shared files)
 - Unlocks: none
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with the gaps below accepted by the person)
+**Criteria**: 8 of 8 passing on the person's word (after playtest fixes: boost start level and fill, early prop collisions, softer crashes, Rush bar moved, brake drift, drift exit)
+**Deviations**: Accepted gaps: no retained screenshot of a drift, a boost or the cook stumbling (the four captures show the join screen only and predate the playtest fixes); no Visual/Feel sign-off (`production/qa/evidence/story-009-nervous-handling-evidence.md`); no playtest note. Run result: NOT VERIFIED. Out of scope: playtest fixes also touched files listed by story 007 and others (RushHud, CrashTuning, CityBuilder, CityLayout, CityTuning, RouteBuilder, ChaseCamera, TruckTuning).
+**Test Evidence**: waived at qa.level minimal (images required, missing as above)
+**Reviewed by**: self, no independent review
+
+## Calls beyond the design
+- Keys and boost: handbrake R-Shift / LB, boost R-Ctrl / RB; hold-to-burn, starts at Rush 0.15, drains 0.35/s, accel 32, top speed x1.5, meter starts at 0.5 (`HandlingTuning`, `PizzaRushControls.inputactions`) · kept 2026-12-13
+- Drift and Rush: brake drift enters above 12 m/s steering past 0.6 at 0.35 rad, holds only while braking, grip recovers in about 0.1 s; Rush fills 0.3/s drifting, 0.25 per near miss, 0.4 per clean landing (`HandlingTuning`) · kept 2026-12-13
+- Cook, crashes and UI: cook impulses boost 5 / handbrake entry 2.5 / snap-back 3.0 / slam 4.0 / brake-drift entry 1.5 m/s; crash roll only above 32 m/s, crash spin capped at 1.2 rad/s; vertical Rush bar at the left of the driver's half; Calm profile via `useCalm`; old steering fields in `TruckTuning` unused (`HandlingTuning`, `CrashTuning`, `RushBarView`) · kept 2026-12-13

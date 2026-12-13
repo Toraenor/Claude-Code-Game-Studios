@@ -286,7 +286,7 @@ public class CityLayout
     // Lamps and hydrants along the four sidewalks, clear of alley and path mouths and the canal
     private void AddFurniture(CityBlock block, ref RouteRandom rng, int variants)
     {
-        float inset = _t.furnitureInset, half = _t.furnitureHalfSize, edge = _t.furnitureSpacing / 2f;
+        float inset = _t.furnitureInset, edge = _t.furnitureSpacing / 2f;
         Rect b = block.Bounds;
         for (int side = 0; side < 4; side++)
             for (float t = edge; t <= b.width - edge; t += _t.furnitureSpacing)
@@ -298,6 +298,7 @@ public class CityLayout
                 int variant = rng.Index(variants);
                 if (NearAny(block.Alleys, position, 2f) || NearAny(block.Paths, position, 2f) || NearAny(block.Canals, position, 2f)) continue;
                 block.Furniture.Add(new PropSpec { Position = position, Variant = variant });
+                float half = variant == 0 ? _t.furnitureHalfSize : _t.hydrantHalfSize;   // variant 0 is the lamp, 1 the hydrant
                 block.Solids.Add(new Rect(position.x - half, position.y - half, 2f * half, 2f * half));
             }
     }

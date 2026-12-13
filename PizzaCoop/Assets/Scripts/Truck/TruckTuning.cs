@@ -101,6 +101,10 @@ public class TruckTuning : ScriptableObject
     public float cameraFovSpeedGain = 12f;
     [Tooltip("Speed fraction (speed / top speed) above which the field of view stops widening.")]
     public float cameraFovSpeedCap = 1.2f;
+    [Tooltip("Extra degrees of field of view while the oven turbo burns (story 009).")]
+    public float cameraBoostFovGain = 14f;
+    [Tooltip("How fast the boost field of view eases in and out (1/s).")]
+    public float cameraBoostFovRate = 6f;
     [Tooltip("The camera looks at the point this many metres ahead of the truck.")]
     public float cameraLookAhead = 16f;
     [Tooltip("Height of the look-at point above the truck (m).")]

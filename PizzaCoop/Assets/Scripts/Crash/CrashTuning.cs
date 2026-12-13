@@ -21,13 +21,17 @@ public class CrashTuning : ScriptableObject
     [Tooltip("Same, for the fence.")]
     public float fenceRestitution = 0.4f;
     [Tooltip("Sliding friction at the contact (share of the normal impulse): a scrape drags and turns both vehicles.")]
-    public float friction = 0.3f;
+    public float friction = 0.15f;
     [Tooltip("Share of the rectangle's moment of inertia a vehicle has: lower spins more.")]
-    public float inertiaScale = 0.6f;
+    public float inertiaScale = 1.2f;
     [Tooltip("Multiplies the spin a hit gives. Above 1 it is exaggerated.")]
-    public float spinScale = 1.5f;
+    public float spinScale = 0.6f;
     [Tooltip("How far ahead of the truck's middle it meets the fence (m): off-centre, so a fence hit also turns the truck.")]
-    public float fenceContactAhead = 2f;
+    public float fenceContactAhead = 0.8f;
+    [Tooltip("The most yaw rate a crash adds to the truck (rad/s).")]
+    public float crashSpinMax = 1.2f;
+    [Tooltip("A crash's spin on the truck fades at this rate (1/s); higher is a shorter swing.")]
+    public float crashSpinDecay = 6f;
     [Tooltip("A hit that changes the truck's speed by less than this has severity 0 (m/s).")]
     public float severityMinDeltaV = 2f;
     [Tooltip("A hit that changes the truck's speed by this much has full severity (m/s).")]
@@ -38,9 +42,9 @@ public class CrashTuning : ScriptableObject
     public float bodyKickBase = 1f;
     public float bodyKickPerSpeed = 0.15f;
     [Tooltip("A crash closing faster than this (m/s) can throw the truck into the air.")]
-    public float launchMinClosing = 12f;
+    public float launchMinClosing = 32f;
     [Tooltip("Same, for the fence: higher, so hitting the fence rolls the truck only when it is slammed in almost head-on at speed (m/s).")]
-    public float fenceLaunchMinClosing = 20f;
+    public float fenceLaunchMinClosing = 40f;
     [Tooltip("Upward speed of a launch: base + (closing speed - threshold) x factor, at most the cap (m/s).")]
     public float launchUpBase = 4f;
     public float launchUpPerSpeed = 0.4f;

@@ -10,6 +10,43 @@ public static class CrashResolver
     public static CrashBody TruckBody(CrashTuning crash, Vector2 size, Vector2 position, Vector2 velocity) =>
         new CrashBody(position, velocity, crash.truckMass, crash.Inertia(crash.truckMass, size));
 
+    /// <summary>
+    /// Overlap of the truck's oriented hit box with an axis-aligned rectangle (separating axis test on the four
+    /// box axes). <paramref name="normal"/> points from the truck to the rectangle along the axis of least
+    /// overlap, <paramref name="overlap"/> is how far to push the truck back along it, and <paramref name="reach"/>
+    /// is how far the truck's box extends from its centre along the normal. The box only counts where the truck
+    /// really is, so a truck driving at an angle does not hit things before it touches them.
+    /// </summary>
+    /// <param name="center">Middle of the truck's hit box (x, z).</param>
+    /// <param name="heading">Truck heading in radians, clockwise from +Z.</param>
+    /// <param name="size">Hit box (width, length) in metres.</param>
+    public static bool OverlapTruck(Vector2 center, float heading, Vector2 size, Rect solid, out Vector2 normal, out float overlap, out float reach)
+    {
+        Vector2 forward = new Vector2(Mathf.Sin(heading), Mathf.Cos(heading));
+        Vector2 right = new Vector2(forward.y, -forward.x);
+        Vector2 half = size / 2f, solidHalf = solid.size / 2f;
+        Vector2 delta = solid.center - center;
+        normal = Vector2.zero;
+        overlap = float.MaxValue;
+        reach = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 axis = i == 0 ? Vector2.right : i == 1 ? Vector2.up : i == 2 ? forward : right;
+            float truckRadius = half.x * Mathf.Abs(Vector2.Dot(right, axis)) + half.y * Mathf.Abs(Vector2.Dot(forward, axis));
+            float solidRadius = solidHalf.x * Mathf.Abs(axis.x) + solidHalf.y * Mathf.Abs(axis.y);
+            float distance = Vector2.Dot(delta, axis);
+            float depth = truckRadius + solidRadius - Mathf.Abs(distance);
+            if (depth <= 0f) return false;
+            if (depth < overlap)
+            {
+                overlap = depth;
+                normal = distance >= 0f ? axis : -axis;
+                reach = truckRadius;
+            }
+        }
+        return true;
+    }
+
     /// <summary>Gives the truck what the impulse did to it; a crash gets its severity and may launch it.</summary>
     public static void HitTruck(TruckController truck, CrashTuning crash, CrashResult result, Vector2 contact, bool isCrash, float closing, float launchMinClosing)
     {

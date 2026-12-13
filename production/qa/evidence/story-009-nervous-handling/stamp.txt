@@ -1,0 +1,8 @@
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/HandlingTuning.cs 153789247d34c167185c93107792e36007d9cc0b
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/RushMeter.cs 678dfcba558b925e98059aede3c0c9c79223556e
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Truck/TruckController.cs 9fc42d8ca897ce844492389f6369d3bc0edade6b
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/UI/DriverHud.cs f2bac522ae4ece2fefeb2424b384f70c61630dc7
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Players/JoinScreen.cs 6798ff37c2cb539ee20f62640766e89f49724318
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Route/TrafficCar.cs b9ef97f715d9e3e5acdc2376a90fcb6439fd73e5
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Route/Hazards/Hazard.cs 379db4f01ac3b60496ee7d901598909c6d83aac1
+Reviewed-Content-Hash: PizzaCoop/Assets/Editor/HandlingBuilder.cs 0a5b830fb2ea7a294c813c779b22f779fd2fd6f9

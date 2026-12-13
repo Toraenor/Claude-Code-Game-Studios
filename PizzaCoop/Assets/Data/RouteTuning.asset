@@ -74,7 +74,7 @@ MonoBehaviour:
   aheadDistance: 220
   behindDistance: 40
   hazardReach: 12
-  truckWidth: 2.6
+  truckWidth: 2.4
   truckLength: 6.4
   truckBodyCenterZ: -0.55
   hazardMaxHeight: 0.6

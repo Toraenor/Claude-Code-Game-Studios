@@ -29,7 +29,7 @@ public class JoinScreen : MonoBehaviour
     [SerializeField] private string _gamepadText = "Gamepad";
     [SerializeField] private string[] _controlLines =
     {
-        "Driver: arrows (or left stick + triggers)",
+        "Driver: arrows, R-Shift handbrake, R-Ctrl boost (or left stick + triggers, LB handbrake, RB boost)",
         "Cook: WASD to walk, E / Space / click to act (or left stick + A)",
     };
     [SerializeField] private string _seatHint = "Tab / Y swaps seats  -  Backspace / B leaves";

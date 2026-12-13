@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4586844481540605531}
   - component: {fileID: 535441604420173162}
   - component: {fileID: 2637245761563319035}
+  - component: {fileID: 7373090654634860228}
   m_Layer: 0
   m_Name: Truck
   m_TagString: Untagged
@@ -54,6 +55,10 @@ MonoBehaviour:
   _gasAction: {fileID: 997999212384441220, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
   _brakeAction: {fileID: -4064723786513533172, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
   _resetAction: {fileID: 2843373870365206125, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _handbrakeAction: {fileID: 711451264123104691, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _boostAction: {fileID: 4953240863711433136, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _handling: {fileID: 11400000, guid: 97b37da5679a11a449170464a7c01b9d, type: 2}
+  _rush: {fileID: 7373090654634860228}
   _crash: {fileID: 11400000, guid: 2be0c7a704f567d4ab2ad0fe55d76099, type: 2}
 --- !u!114 &2637245761563319035
 MonoBehaviour:
@@ -69,6 +74,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CrashFeedback
   _crash: {fileID: 11400000, guid: 2be0c7a704f567d4ab2ad0fe55d76099, type: 2}
   _debrisPrefab: {fileID: 4226023409673317150, guid: 99118ec59578969408af6e98ce050158, type: 3}
+--- !u!114 &7373090654634860228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1989684965380014355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7990c8d6026d30140b5a1efdf3a2c78b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RushMeter
+  _handling: {fileID: 11400000, guid: 97b37da5679a11a449170464a7c01b9d, type: 2}
 --- !u!1 &5682116128709123146
 GameObject:
   m_ObjectHideFlags: 0

@@ -529,18 +529,12 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface, IDriveWorld, ICarRail
         CrashTuning c = _crash;
         Vector2 carPosition = car.WorldPosition;
         Vector2 truckPosition = new Vector2(_truck.Position.x, TruckS);
-        Vector2 truckHalf = new Vector2(t.truckWidth, t.truckLength) / 2f;
         Vector2 carHalf = car.HitBox / 2f;
-        Vector2 gap = truckHalf + carHalf - new Vector2(Mathf.Abs(truckPosition.x - carPosition.x), Mathf.Abs(truckPosition.y - carPosition.y));
-        if (gap.x <= 0f || gap.y <= 0f) return;
+        if (!CrashResolver.OverlapTruck(truckPosition, _truck.Heading, new Vector2(t.truckWidth, t.truckLength), new Rect(carPosition - carHalf, car.HitBox), out Vector2 normal, out float overlap, out float reach)) return;
 
         // Push apart along the axis of least overlap; the normal points from the truck to the car
-        bool alongRoad = gap.y < gap.x;
-        Vector2 normal = alongRoad
-            ? new Vector2(0f, truckPosition.y < carPosition.y ? 1f : -1f)
-            : new Vector2(truckPosition.x < carPosition.x ? 1f : -1f, 0f);
-        float overlap = alongRoad ? gap.y : gap.x;
-        Vector2 contact = (Vector2.Max(truckPosition - truckHalf, carPosition - carHalf) + Vector2.Min(truckPosition + truckHalf, carPosition + carHalf)) / 2f;
+        bool alongRoad = Mathf.Abs(normal.y) > Mathf.Abs(normal.x);
+        Vector2 contact = truckPosition + normal * (reach - overlap / 2f);
 
         // The lighter vehicle moves more. The fence stops the truck, and the car takes up what the truck cannot move,
         // so the truck is never pinned between a car and the fence.

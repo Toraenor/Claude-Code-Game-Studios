@@ -19,6 +19,10 @@ public abstract class Hazard : MonoBehaviour
     /// <summary>Half the width of the road the hazard spans, in metres (full-width hazards stretch to it).</summary>
     public float HalfWidth { get; private set; }
 
+    private void OnEnable() => RushMeter.Register(this);
+
+    private void OnDisable() => RushMeter.Unregister(this);
+
     /// <summary>Puts the hazard on the road and resets any state left from an earlier use.</summary>
     /// <param name="world">What it lies in.</param>
     /// <param name="position">World position (x, z) in metres.</param>

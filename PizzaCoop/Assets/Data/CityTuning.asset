@@ -27,9 +27,9 @@ MonoBehaviour:
   boundaryWallHeight: 4
   boundaryWallThickness: 2
   treeSpacing: 15
-  treeTrunkHalfSize: 0.5
+  treeTrunkHalfSize: 0.25
   furnitureSpacing: 26
-  furnitureHalfSize: 0.45
+  furnitureHalfSize: 0.1
   furnitureInset: 0.8
   alleyBlocks: 2
   alleyWidth: 8

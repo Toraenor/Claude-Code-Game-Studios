@@ -18,15 +18,15 @@ MonoBehaviour:
   tractorMass: 5500
   restitution: 0.7
   fenceRestitution: 0.4
-  friction: 0.3
-  inertiaScale: 0.6
-  spinScale: 1.5
-  fenceContactAhead: 2
+  friction: 0.15
+  inertiaScale: 1.2
+  spinScale: 0.6
+  fenceContactAhead: 0.8
   severityMinDeltaV: 2
   severityMaxDeltaV: 12
   bodyKickBase: 1
   bodyKickPerSpeed: 0.15
-  launchMinClosing: 12
+  launchMinClosing: 32
   launchUpBase: 4
   launchUpPerSpeed: 0.4
   launchUpMax: 8

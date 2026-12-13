@@ -34,6 +34,9 @@ public class DriverHud : MonoBehaviour
     [SerializeField] private Color _barFillColor = new Color(0.98f, 0.78f, 0.2f);
     [SerializeField] private Color _rampMarkerColor = new Color(0.4f, 0.85f, 1f);
 
+    [Header("Rush meter (story 009)")]
+    [SerializeField] private RushBarStyle _rushStyle = new RushBarStyle();
+
     [Header("Layout")]
     [SerializeField] private float _margin = 24f;
     [Tooltip("Metres per second to km/h.")]
@@ -46,6 +49,9 @@ public class DriverHud : MonoBehaviour
     private int _shownSeconds = int.MinValue;
     private Label _messageLabel;
     private VisualElement _fill;
+    private RushMeter _rush;
+    private TruckController _truck;
+    private RushBarView _rushView;
 
     private void Awake()
     {
@@ -100,6 +106,10 @@ public class DriverHud : MonoBehaviour
         _fill.style.backgroundColor = _barFillColor;
         bar.Add(_fill);
 
+        _truck = _run.Route.Truck;
+        _rush = _truck.GetComponent<RushMeter>();
+        _rushView = new RushBarView(root, _rushStyle, _rush, _truck);
+
         float length = _run.Route.Tuning.routeLength;
         foreach (float rampStart in _run.Route.RampStarts)
         {
@@ -113,6 +123,8 @@ public class DriverHud : MonoBehaviour
             bar.Add(marker);
         }
     }
+
+    private void OnDestroy() => _rushView?.Dispose();
 
     private void Update()
     {
@@ -134,6 +146,8 @@ public class DriverHud : MonoBehaviour
         _timeLabel.style.color = left <= _warningSeconds ? _warningColor : _textColor;
 
         _fill.style.width = _run.Route.Progress * _barWidth;
+
+        _rushView.Update();
 
         if (_run.State == RunState.Running) _messageLabel.style.display = DisplayStyle.None;
         else

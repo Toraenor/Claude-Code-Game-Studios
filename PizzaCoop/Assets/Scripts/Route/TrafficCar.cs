@@ -99,6 +99,10 @@ public class TrafficCar : MonoBehaviour
         foreach (Renderer r in _tinted) r.sharedMaterial = _paint;
     }
 
+    private void OnEnable() => RushMeter.Register(this);
+
+    private void OnDisable() => RushMeter.Unregister(this);
+
     private void OnDestroy()
     {
         if (_paint != null) Destroy(_paint);

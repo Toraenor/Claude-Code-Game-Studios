@@ -110,6 +110,7 @@ public static class CitySceneBuilder
         truck.transform.SetPositionAndRotation(new Vector3(start.x, 0f, start.y), Quaternion.identity);
         driverCamera.transform.position = truck.transform.position + Vector3.back * truckTuning.cameraBack + Vector3.up * truckTuning.cameraUp;
 
+        if (!HandlingBuilder.AddRushHud(scene)) return;
         if (!Linked(builder, "_truck") || !Linked(controller, "_roadSource") || !Linked(chase, "_truck") || !Linked(chase, "_tuning")
             || !Linked(run, "_city") || kitchen == null || cook == null || cookCamera == null
             || !Linked(orderBoard, "_kitchen") || !Linked(cookPrompt, "_kitchen") || !Linked(cookPrompt, "_camera")

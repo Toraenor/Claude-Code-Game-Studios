@@ -349,18 +349,12 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
         CrashTuning c = _crash;
         Vector2 carPosition = car.WorldPosition;
         Vector2 truckPosition = TruckCenter;
-        Vector2 truckHalf = TruckHalf();
         Vector2 carHalf = car.HitBox / 2f;
-        Vector2 gap = truckHalf + carHalf - new Vector2(Mathf.Abs(truckPosition.x - carPosition.x), Mathf.Abs(truckPosition.y - carPosition.y));
-        if (gap.x <= 0f || gap.y <= 0f) return;
+        Vector2 truckSize = new Vector2(t.truckWidth, t.truckLength);
+        if (!CrashResolver.OverlapTruck(truckPosition, _truck.Heading, truckSize, new Rect(carPosition - carHalf, car.HitBox), out Vector2 normal, out float overlap, out float reach)) return;
 
         // Push apart along the axis of least overlap; the normal points from the truck to the car
-        bool alongZ = gap.y < gap.x;
-        Vector2 normal = alongZ
-            ? new Vector2(0f, truckPosition.y < carPosition.y ? 1f : -1f)
-            : new Vector2(truckPosition.x < carPosition.x ? 1f : -1f, 0f);
-        float overlap = alongZ ? gap.y : gap.x;
-        Vector2 contact = (Vector2.Max(truckPosition - truckHalf, carPosition - carHalf) + Vector2.Min(truckPosition + truckHalf, carPosition + carHalf)) / 2f;
+        Vector2 contact = truckPosition + normal * (reach - overlap / 2f);
 
         // The lighter vehicle moves more; walls stop the truck afterwards in the same step
         float carMass = c.Mass(car.Kind);
@@ -394,11 +388,12 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
         CrashTuning c = _crash;
         Vector2 half = TruckHalf();
         Vector2 center = TruckCenter;
+        Vector2 size = new Vector2(t.truckWidth, t.truckLength);
         _layout.CollectSolids(new Rect(center - half, half * 2f), _solids);
         Vector2 forward = new Vector2(Mathf.Sin(_truck.Heading), Mathf.Cos(_truck.Heading));
         foreach (Rect solid in _solids)
         {
-            if (!Overlap(center, half, solid, out Vector2 normal, out float overlap)) continue;
+            if (!CrashResolver.OverlapTruck(center, _truck.Heading, size, solid, out Vector2 normal, out float overlap, out float reach)) continue;
             _truck.Shift(new Vector3(-normal.x * overlap, 0f, -normal.y * overlap));
             center -= normal * overlap;
 
@@ -413,10 +408,8 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
             }
 
             // The wall meets the truck at its front on that side, so a glancing hit also turns it
-            float reach = Mathf.Abs(normal.x) > 0f ? half.x : half.y;
             Vector2 contact = center + normal * reach + forward * c.fenceContactAhead;
             CrashBody wall = new CrashBody(contact, Vector2.zero, float.PositiveInfinity, float.PositiveInfinity);
-            Vector2 size = new Vector2(t.truckWidth, t.truckLength);
             CrashResult result = CrashImpulse.Resolve(CrashResolver.TruckBody(c, size, center, velocity), wall, contact, normal, c.fenceRestitution, c.friction, c.spinScale);
             CrashResolver.HitTruck(_truck, c, result, contact, true, into, c.fenceLaunchMinClosing);
             ReportCrash();

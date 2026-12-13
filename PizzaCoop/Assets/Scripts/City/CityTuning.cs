@@ -40,12 +40,14 @@ public class CityTuning : ScriptableObject
     public float boundaryWallThickness = 2f;
     [Tooltip("Average distance between trees in a park (m).")]
     public float treeSpacing = 15f;
-    [Tooltip("Half size of a tree's trunk for crashes (m).")]
-    public float treeTrunkHalfSize = 0.5f;
+    [Tooltip("Half size of a tree's trunk for crashes (m); the trunk is 0.5 m across, so 0.25 touches it exactly.")]
+    public float treeTrunkHalfSize = 0.25f;
     [Tooltip("Distance between street lamps and hydrants along a block side (m).")]
     public float furnitureSpacing = 26f;
-    [Tooltip("Half size of a lamp or hydrant for crashes (m).")]
-    public float furnitureHalfSize = 0.45f;
+    [Tooltip("Half size of a street lamp's pole for crashes (m); the pole is 0.2 m across.")]
+    public float furnitureHalfSize = 0.1f;
+    [Tooltip("Half size of a hydrant for crashes (m); it is 0.6 m across.")]
+    public float hydrantHalfSize = 0.3f;
     [Tooltip("Furniture stands this far in from the street edge, on the sidewalk (m).")]
     public float furnitureInset = 0.8f;
 
