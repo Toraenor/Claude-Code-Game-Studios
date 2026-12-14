@@ -29,3 +29,4 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 011 | Blender models and variations for the placeholder props | Visual/Feel | Complete | N/A (minimal) |
 | 012 | A customer waits at each delivery stop | Integration + Visual/Feel | Complete | N/A (minimal) |
 | 013 | The cook gets a funny 3D character of their own | Visual/Feel | Complete | N/A (minimal) |
+| 014 | Audio polish: better files, fewer useless sounds, a proper mix | Visual/Feel | Ready | N/A (minimal) |
