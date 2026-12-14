@@ -30,3 +30,6 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 012 | A customer waits at each delivery stop | Integration + Visual/Feel | Complete | N/A (minimal) |
 | 013 | The cook gets a funny 3D character of their own | Visual/Feel | Complete | N/A (minimal) |
 | 014 | Audio polish: better files, fewer useless sounds, a proper mix | Visual/Feel | Ready | N/A (minimal) |
+| 015 | Online co-op, first slice: host, join by code, one run over Unity Relay | Integration | Ready | N/A (minimal) |
+| 016 | Steam friends on the main menu: invite a friend into your party | Integration + UI | Blocked (needs 015) | N/A (minimal) |
+| 017 | Brainstorm: how the game grows into a complete game | Design | Ready | N/A (minimal) |
