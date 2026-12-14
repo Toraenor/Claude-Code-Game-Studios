@@ -99,8 +99,20 @@ public class CityLayout
     /// <summary>Where the truck starts: in a street's right-hand lane, facing +Z.</summary>
     public Vector2 Start { get; }
 
-    /// <summary>Generates the district. The variant counts are how many building and furniture prefabs there are to choose from.</summary>
-    public CityLayout(CityTuning tuning, RouteTuning route, int buildingVariants, int furnitureVariants)
+    /// <summary>Bushes on the sidewalks by the buildings and along the park edges (decorative: not in any block's solids). Empty unless asked for.</summary>
+    public List<PropSpec> Bushes { get; } = new List<PropSpec>();
+
+    /// <summary>Hay bales lying in the parks (decorative: not in any block's solids). Empty unless asked for.</summary>
+    public List<PropSpec> HayBales { get; } = new List<PropSpec>();
+
+    /// <summary>Storm drains along the street edges (decorative: not in any block's solids).</summary>
+    public List<PropSpec> StormDrains { get; } = new List<PropSpec>();
+
+    /// <summary>
+    /// Generates the district. The variant counts are how many building and furniture prefabs there are to choose from;
+    /// <paramref name="stormDrainVariants"/> is how many storm-drain looks there are (0 = no drains). The drains use their own generator.
+    /// </summary>
+    public CityLayout(CityTuning tuning, RouteTuning route, int buildingVariants, int furnitureVariants, int stormDrainVariants = 0, bool placeDecor = false)
     {
         _t = tuning;
         _route = route;
@@ -141,6 +153,8 @@ public class CityLayout
         foreach (CityBlock block in Blocks) AddFurniture(block, ref rng, furnitureVariants);
         AddStreetHazards(ref rng);
         AddLoops(ref rng);
+        if (stormDrainVariants > 0) AddStormDrains(stormDrainVariants);
+        if (placeDecor) AddDecor();
     }
 
     /// <summary>Centre line coordinate of street number i (along either axis).</summary>
@@ -369,6 +383,110 @@ public class CityLayout
                 Direction = direction,
                 HalfWidth = halfWidth,
             });
+    }
+
+    // ---- Storm drains ----
+
+    // Along each street side, at the kerb between the asphalt and the sidewalk. Own generator (seed + offset), so the layout's stream is untouched.
+    // The drain's +z (the kerb side of the model) faces away from the street, towards the sidewalk. The outer sides of the outermost streets
+    // face the district wall, not a sidewalk, and get none.
+    private void AddStormDrains(int variants)
+    {
+        RouteRandom rng = new RouteRandom(unchecked(_t.seed ^ (_t.stormDrainSeedOffset * 7919)));
+        float edge = _t.streetWidth / 2f - _t.stormDrainEdgeInset;
+        for (int axis = 0; axis < 2; axis++)
+        {
+            int streets = axis == 0 ? _t.blocksX : _t.blocksZ, segments = axis == 0 ? _t.blocksZ : _t.blocksX;
+            for (int street = 0; street <= streets; street++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    bool facesWall = (street == 0 && side < 0) || (street == streets && side > 0);
+                    Vector2 outward = axis == 0 ? new Vector2(side, 0f) : new Vector2(0f, side);
+                    float yaw = Mathf.Atan2(outward.x, outward.y) * Mathf.Rad2Deg;
+                    for (int segment = 0; segment < segments; segment++)
+                    {
+                        float from = segment * _t.Pitch + _t.streetWidth + _t.stormDrainCrossingClear, to = (segment + 1) * _t.Pitch - _t.stormDrainCrossingClear;
+                        float along = from + rng.Range(0f, _t.stormDrainSpacing);
+                        while (along <= to)
+                        {
+                            float across = StreetCenter(street) + side * edge;
+                            Vector2 position = axis == 0 ? new Vector2(across, along) : new Vector2(along, across);
+                            int variant = rng.Index(variants);
+                            if (!facesWall && DrainIsClear(position)) StormDrains.Add(new PropSpec { Position = position, Variant = variant, Yaw = yaw });
+                            along += Mathf.Max(1f, _t.stormDrainSpacing + rng.Range(-_t.stormDrainJitter, _t.stormDrainJitter));
+                        }
+                    }
+                }
+        }
+    }
+
+    private bool DrainIsClear(Vector2 position)
+    {
+        float furniture = _t.stormDrainFurnitureClear * _t.stormDrainFurnitureClear, hazard = _t.stormDrainHazardClear * _t.stormDrainHazardClear;
+        foreach (HazardSpec h in Hazards)
+            if ((h.Position - position).sqrMagnitude < hazard) return false;
+        foreach (CityBlock block in Blocks)
+        {
+            if (Grow(block.Bounds, _t.stormDrainFurnitureClear + 2f).Contains(position) == false) continue;
+            foreach (PropSpec item in block.Furniture)
+                if ((item.Position - position).sqrMagnitude < furniture) return false;
+        }
+        return true;
+    }
+
+    // ---- Bushes and hay bales ----
+
+    // Own generator (seed + offset), after everything else, so the layout's stream and the drains are untouched. Positions only: the look is picked by the builder.
+    private void AddDecor()
+    {
+        RouteRandom rng = new RouteRandom(unchecked(_t.seed ^ (_t.decorSeedOffset * 104729)));
+        foreach (CityBlock block in Blocks)
+        {
+            bool park = block.Kind == BlockKind.Park || block.Kind == BlockKind.ParkPath || block.Kind == BlockKind.Jump;
+            Rect inner = Grow(block.Bounds, -_t.sidewalkWidth);
+            Rect line = park ? Grow(inner, -_t.parkBushInset) : Grow(inner, _t.bushInset);
+            for (int side = 0; side < 4; side++)
+            {
+                float length = side < 2 ? line.height : line.width;
+                for (float t = rng.Range(0f, _t.bushSpacing); t <= length; t += Mathf.Max(1f, _t.bushSpacing * rng.Range(0.7f, 1.3f)))
+                {
+                    Vector2 position = side == 0 ? new Vector2(line.xMin, line.yMin + t) : side == 1 ? new Vector2(line.xMax, line.yMin + t)
+                        : side == 2 ? new Vector2(line.xMin + t, line.yMin) : new Vector2(line.xMin + t, line.yMax);
+                    float roll = rng.Next(), yaw = rng.Range(0f, 360f);
+                    if (roll < _t.bushChance && DecorIsClear(block, position, _t.bushSpacing / 3f))
+                        Bushes.Add(new PropSpec { Position = position, Yaw = yaw });
+                }
+            }
+            if (!park) continue;
+            Rect field = Grow(inner, -3f);
+            for (int n = 0; n < _t.hayBalesPerPark; n++)
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    Vector2 position = new Vector2(rng.Range(field.xMin, field.xMax), rng.Range(field.yMin, field.yMax));
+                    float yaw = rng.Range(0f, 360f);
+                    if (!DecorIsClear(block, position, 6f)) continue;
+                    HayBales.Add(new PropSpec { Position = position, Yaw = yaw });
+                    break;
+                }
+        }
+    }
+
+    // Clear of alleys, paths, canals, trees, lamps and hydrants, storm drains and the bushes and bales already placed
+    private bool DecorIsClear(CityBlock block, Vector2 position, float spacing)
+    {
+        if (NearAny(block.Alleys, position, _t.decorPathClear) || NearAny(block.Paths, position, _t.decorPathClear) || NearAny(block.Canals, position, _t.decorPathClear)) return false;
+        float tree = _t.decorTreeClear * _t.decorTreeClear, near = _t.decorFurnitureClear * _t.decorFurnitureClear, apart = spacing * spacing;
+        foreach (PropSpec p in block.Trees)
+            if ((p.Position - position).sqrMagnitude < tree) return false;
+        foreach (PropSpec p in block.Furniture)
+            if ((p.Position - position).sqrMagnitude < near) return false;
+        foreach (PropSpec p in StormDrains)
+            if ((p.Position - position).sqrMagnitude < near) return false;
+        foreach (PropSpec p in Bushes)
+            if ((p.Position - position).sqrMagnitude < apart) return false;
+        foreach (PropSpec p in HayBales)
+            if ((p.Position - position).sqrMagnitude < apart) return false;
+        return true;
     }
 
     // ---- Traffic ----

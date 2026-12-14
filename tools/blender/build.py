@@ -22,7 +22,7 @@ spec.loader.exec_module(mod)
 
 lib.reset()
 root = mod.build()
-print("EXPORTED", lib.export_fbx(name, root))
+print("EXPORTED", lib.export_fbx(name, root, getattr(mod, "SMOOTH", "EDGE")))
 if "--no-preview" not in args:
     lib.render_previews(name, root)
     print("PREVIEWS", lib.PREVIEW_DIR)

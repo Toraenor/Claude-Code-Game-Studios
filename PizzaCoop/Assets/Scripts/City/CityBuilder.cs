@@ -33,11 +33,37 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
     [SerializeField] private TrafficCar _tractorPrefab;
 
     [Header("Block pieces")]
-    [Tooltip("Building looks; the district wall uses the first.")]
+    [Tooltip("Building looks (Building_A..F: modelled buildings with a BuildingStack, or a plain stretched box).")]
     [SerializeField] private GameObject[] _buildingPrefabs;
+    [Tooltip("A plain box stretched to the district's boundary wall (never a building model).")]
+    [SerializeField] private GameObject _wallPrefab;
     [SerializeField] private GameObject _treePrefab;
-    [Tooltip("Lamps and hydrants.")]
+    [Tooltip("The kinds of street furniture, in the layout's order: lamp, then hydrant. Only the look varies (see the variant lists).")]
     [SerializeField] private GameObject[] _furniturePrefabs;
+
+    [Header("Looks (optional lists: a prop picks one by a hash of its position and the seed, never by the layout's random stream; an empty list uses the single prefab above)")]
+    [SerializeField] private GameObject[] _treeVariants;
+    [SerializeField] private GameObject[] _lampVariants;
+    [SerializeField] private GameObject[] _hydrantVariants;
+    [Tooltip("Decorative storm drains along the street edges; empty = none.")]
+    [SerializeField] private GameObject[] _stormDrainVariants;
+    [SerializeField] private Pothole[] _potholeVariants;
+    [SerializeField] private SpeedBump[] _speedBumpVariants;
+    [SerializeField] private Cone[] _coneVariants;
+    [Tooltip("Modelled ramps (Ramp_A..C); empty = the plain wedge of the Ramp prefab.")]
+    [SerializeField] private Ramp[] _rampVariants;
+    [Tooltip("Decoration: bushes by the buildings and along the park edges, hay bales in the parks (no crash shape); empty = none.")]
+    [SerializeField] private GameObject[] _bushVariants;
+    [SerializeField] private GameObject[] _hayBaleVariants;
+    [SerializeField] private OilSlick[] _oilVariants;
+    [SerializeField] private TrafficCar[] _sedanVariants;
+    [SerializeField] private TrafficCar[] _vanVariants;
+    [SerializeField] private TrafficCar[] _tractorVariants;
+
+    // Salts keeping the variant picks of the kinds of prop apart
+    private const int SaltTree = 1, SaltLamp = 2, SaltHydrant = 3, SaltPothole = 4, SaltBump = 5, SaltCone = 6, SaltOil = 7, SaltSedan = 8, SaltVan = 9, SaltTractor = 10, SaltFacing = 11, SaltRamp = 12, SaltBush = 13, SaltHay = 14, SaltNavy = 15;
+    private const string NavyBuilding = "Building_F";   // the slate warehouse: the one cool block, never two side by side
+    private const float ConeLineCell = 24f;
 
     [Header("Ground parts built from the seed")]
     [SerializeField] private MeshFilter _sidewalk;
@@ -145,8 +171,8 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
     {
         bool missing = _tuning == null || _routeTuning == null || _crash == null || _truck == null || _potholePrefab == null || _speedBumpPrefab == null
             || _conePrefab == null || _oilPrefab == null || _rampPrefab == null || _sedanPrefab == null || _vanPrefab == null || _tractorPrefab == null
-            || _buildingPrefabs == null || _buildingPrefabs.Length == 0 || System.Array.IndexOf(_buildingPrefabs, null) >= 0 || _treePrefab == null
-            || _furniturePrefabs == null || _furniturePrefabs.Length == 0 || System.Array.IndexOf(_furniturePrefabs, null) >= 0
+            || _buildingPrefabs == null || _buildingPrefabs.Length == 0 || HasNull(_buildingPrefabs) || _wallPrefab == null || _treePrefab == null
+            || _furniturePrefabs == null || _furniturePrefabs.Length == 0 || HasNull(_furniturePrefabs)
             || _sidewalk == null || _asphalt == null || _park == null || _path == null || _canal == null || _markings == null;
         if (missing)
         {
@@ -158,11 +184,22 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
         }
 
         _random = new RouteRandom(_tuning.seed);
-        _layout = new CityLayout(_tuning, _routeTuning, _buildingPrefabs.Length, _furniturePrefabs.Length);
+        _layout = new CityLayout(_tuning, _routeTuning, _buildingPrefabs.Length, _furniturePrefabs.Length, _stormDrainVariants != null ? _stormDrainVariants.Length : 0,
+            (_bushVariants != null && _bushVariants.Length > 0) || (_hayBaleVariants != null && _hayBaleVariants.Length > 0));
         BuildGround();
         PlaceBlocks();
+        PlaceStormDrains();
+        PlaceDecor();
         PlaceHazards();
         PlaceCars();
+    }
+
+    // Unity null: a deleted prefab reference is not a C# null, so Array.IndexOf(list, null) would miss it
+    private static bool HasNull(GameObject[] list)
+    {
+        foreach (GameObject item in list)
+            if (item == null) return true;
+        return false;
     }
 
     private void OnEnable()
@@ -253,13 +290,89 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
 
     private void PlaceBlocks()
     {
+        bool[,] navy = new bool[_tuning.blocksX, _tuning.blocksZ];
         foreach (CityBlock block in _layout.Blocks)
         {
-            foreach (BuildingSpec b in block.Buildings) PlaceBox(_buildingPrefabs[b.Variant], b.Footprint, b.Height);
-            foreach (PropSpec tree in block.Trees) Place(_treePrefab, tree);
-            foreach (PropSpec item in block.Furniture) Place(_furniturePrefabs[item.Variant], item);
+            foreach (BuildingSpec b in block.Buildings) PlaceBuilding(PickBuilding(b, block, navy), block, b);
+            foreach (PropSpec tree in block.Trees) Place(CityVariants.Choose(_treeVariants, _treePrefab, _tuning.seed, tree.Position, SaltTree), tree);
+            foreach (PropSpec item in block.Furniture) Place(PickFurniture(item), item);
         }
-        foreach (Rect wall in _layout.Walls) PlaceBox(_buildingPrefabs[0], wall, _tuning.boundaryWallHeight);
+        foreach (Rect wall in _layout.Walls) PlaceBox(_wallPrefab, wall, _tuning.boundaryWallHeight);
+    }
+
+    // The layout's building look, except that the navy warehouse is used at most once per block and never in a block next to one that has it
+    // (a pick by position hash among the other looks; the layout itself is unchanged)
+    private GameObject PickBuilding(BuildingSpec b, CityBlock block, bool[,] navy)
+    {
+        GameObject prefab = _buildingPrefabs[b.Variant];
+        if (prefab.name != NavyBuilding) return prefab;
+        int bx = Mathf.Clamp(Mathf.FloorToInt(block.Bounds.x / _tuning.Pitch), 0, navy.GetLength(0) - 1);
+        int bz = Mathf.Clamp(Mathf.FloorToInt(block.Bounds.y / _tuning.Pitch), 0, navy.GetLength(1) - 1);
+        bool taken = false;
+        for (int x = Mathf.Max(0, bx - 1); x <= Mathf.Min(navy.GetLength(0) - 1, bx + 1); x++)
+            for (int z = Mathf.Max(0, bz - 1); z <= Mathf.Min(navy.GetLength(1) - 1, bz + 1); z++)
+                taken |= navy[x, z];
+        if (!taken)
+        {
+            navy[bx, bz] = true;
+            return prefab;
+        }
+        var others = new List<GameObject>();
+        foreach (GameObject candidate in _buildingPrefabs)
+            if (candidate.name != NavyBuilding) others.Add(candidate);
+        return others.Count == 0 ? prefab : others[CityVariants.Pick(_tuning.seed, b.Footprint.center, SaltNavy, others.Count)];
+    }
+
+    // Variant 0 of the layout's furniture is the lamp, 1 the hydrant (their crash sizes differ); the look is picked by position
+    private GameObject PickFurniture(PropSpec item)
+    {
+        GameObject kind = _furniturePrefabs[item.Variant];
+        return item.Variant == 0 ? CityVariants.Choose(_lampVariants, kind, _tuning.seed, item.Position, SaltLamp)
+            : CityVariants.Choose(_hydrantVariants, kind, _tuning.seed, item.Position, SaltHydrant);
+    }
+
+    // A modelled building is stacked to the footprint and height and turned to face the street; a plain prefab is stretched
+    private void PlaceBuilding(GameObject prefab, CityBlock block, BuildingSpec b)
+    {
+        if (prefab.GetComponent<BuildingStack>() == null)
+        {
+            PlaceBox(prefab, b.Footprint, b.Height);
+            return;
+        }
+        GameObject instance = Instantiate(prefab, transform);
+        instance.GetComponent<BuildingStack>().Build(b.Footprint, b.Height, FacingTurns(block, b.Footprint));
+    }
+
+    // Quarter turns from +z (0), clockwise: the front faces the side of the block the lot lies towards; a lot in a corner picks one of its two streets by position
+    private int FacingTurns(CityBlock block, Rect footprint)
+    {
+        Vector2 d = footprint.center - block.Bounds.center;
+        bool alongX = Mathf.Abs(d.x) > Mathf.Abs(d.y) + 0.5f;
+        bool alongZ = Mathf.Abs(d.y) > Mathf.Abs(d.x) + 0.5f;
+        if (!alongX && !alongZ) alongX = CityVariants.Pick(_tuning.seed, footprint.center, SaltFacing, 2) == 0;
+        if (alongX) return d.x >= 0f ? 1 : 3;
+        return d.y >= 0f ? 0 : 2;
+    }
+
+    // Bushes and hay bales: decoration only
+    private void PlaceDecor()
+    {
+        foreach (PropSpec bush in _layout.Bushes)
+        {
+            GameObject prefab = CityVariants.Choose(_bushVariants, null, _tuning.seed, bush.Position, SaltBush);
+            if (prefab != null) Place(prefab, bush);
+        }
+        foreach (PropSpec bale in _layout.HayBales)
+        {
+            GameObject prefab = CityVariants.Choose(_hayBaleVariants, null, _tuning.seed, bale.Position, SaltHay);
+            if (prefab != null) Place(prefab, bale);
+        }
+    }
+
+    private void PlaceStormDrains()
+    {
+        if (_stormDrainVariants == null || _stormDrainVariants.Length == 0) return;
+        foreach (PropSpec drain in _layout.StormDrains) Place(_stormDrainVariants[drain.Variant % _stormDrainVariants.Length], drain);
     }
 
     private void PlaceBox(GameObject prefab, Rect footprint, float height)
@@ -279,21 +392,39 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
     {
         foreach (HazardSpec spec in _layout.Hazards)
         {
-            Hazard prefab = spec.Kind == HazardKind.Pothole ? _potholePrefab : spec.Kind == HazardKind.SpeedBump ? _speedBumpPrefab
-                : spec.Kind == HazardKind.Cone ? _conePrefab : spec.Kind == HazardKind.Oil ? (Hazard)_oilPrefab : _rampPrefab;
+            int seed = _tuning.seed;
+            Hazard prefab = spec.Kind == HazardKind.Pothole ? CityVariants.Choose(_potholeVariants, _potholePrefab, seed, spec.Position, SaltPothole)
+                : spec.Kind == HazardKind.SpeedBump ? CityVariants.Choose(_speedBumpVariants, _speedBumpPrefab, seed, spec.Position, SaltBump)
+                : spec.Kind == HazardKind.Cone ? PickCone(spec)
+                : spec.Kind == HazardKind.Oil ? (Hazard)CityVariants.Choose(_oilVariants, _oilPrefab, seed, spec.Position, SaltOil)
+                : CityVariants.Choose(_rampVariants, _rampPrefab, seed, spec.Position, SaltRamp);
             Hazard hazard = Instantiate(prefab, transform);
-            hazard.Place(this, spec.Position, spec.Direction, spec.Yaw, spec.HalfWidth);
+            // The layout gives every hazard a random extra turn, a speed bump included; a bump is a full-width strip across the road
+            // (its hit logic uses the road direction only), so it is placed square to the road. The spec itself is unchanged.
+            hazard.Place(this, spec.Position, spec.Direction, spec.Kind == HazardKind.SpeedBump ? 0f : spec.Yaw, spec.HalfWidth);
             _hazards.Add(hazard);
         }
+    }
+
+    // A line of cones is one look: the cones of a line share a cell of the position hash
+    private Cone PickCone(HazardSpec spec)
+    {
+        if (_coneVariants == null || _coneVariants.Length == 0) return _conePrefab;
+        Cone pick = _coneVariants[CityVariants.PickCell(_tuning.seed, spec.Position, ConeLineCell, SaltCone, _coneVariants.Length)];
+        return pick != null ? pick : _conePrefab;
     }
 
     private void PlaceCars()
     {
         foreach (CarSpec spec in _layout.Cars)
         {
-            TrafficCar prefab = spec.Kind == CarKind.Tractor ? _tractorPrefab : spec.Kind == CarKind.Van ? _vanPrefab : _sedanPrefab;
+            Vector2 start = spec.Loop.ToWorld(spec.S, 0f);
+            TrafficCar prefab = spec.Kind == CarKind.Tractor ? CityVariants.Choose(_tractorVariants, _tractorPrefab, _tuning.seed, start, SaltTractor)
+                : spec.Kind == CarKind.Van ? CityVariants.Choose(_vanVariants, _vanPrefab, _tuning.seed, start, SaltVan)
+                : CityVariants.Choose(_sedanVariants, _sedanPrefab, _tuning.seed, start, SaltSedan);
             TrafficCar car = Instantiate(prefab, transform);
-            car.Launch(this, spec.Loop, spec.S, 0, spec.Speed, _routeTuning.carColors[spec.ColorIndex]);
+            Color[] palette = spec.Kind == CarKind.Tractor && _routeTuning.tractorColors != null && _routeTuning.tractorColors.Length > 0 ? _routeTuning.tractorColors : _routeTuning.carColors;
+            car.Launch(this, spec.Loop, spec.S, 0, spec.Speed, palette[spec.ColorIndex % palette.Length]);
             _cars.Add(car);
         }
     }

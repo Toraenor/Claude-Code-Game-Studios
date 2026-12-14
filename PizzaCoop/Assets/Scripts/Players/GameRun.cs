@@ -73,15 +73,18 @@ public class GameRun : MonoBehaviour
         _run.OnRunEnded -= EndRun;
     }
 
-    // Win: across the finish before the deadline with every order boxed in the rack. Anything else loses.
+    // The route: win across the finish before the deadline with every order boxed in the rack, anything else loses.
+    // The delivery run (story 008): its Finished means every delivery was made, so it wins; the timer running out loses.
     private void EndRun(RunState result)
     {
         _phase = Phase.Ended;
         _cook.ControlLocked = true;
         int ordered = _kitchen.Orders.Orders.Count;
+        DeliveryRun delivery = _run as DeliveryRun;
         RunOutcome outcome = result == RunState.TimedOut ? RunOutcome.LostTimeUp
-            : _kitchen.AllBoxedInRack ? RunOutcome.Won : RunOutcome.LostOrdersMissing;
-        _endScreen.Show(outcome, _kitchen.BoxesInRack, ordered);
+            : delivery != null || _kitchen.AllBoxedInRack ? RunOutcome.Won : RunOutcome.LostOrdersMissing;
+        if (delivery != null) _endScreen.Show(outcome, _kitchen.BoxesInRack, ordered, delivery.Delivered, delivery.Total);
+        else _endScreen.Show(outcome, _kitchen.BoxesInRack, ordered);
     }
 
     private void OnDestroy()

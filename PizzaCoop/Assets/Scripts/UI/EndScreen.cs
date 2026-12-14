@@ -36,6 +36,8 @@ public class EndScreen : MonoBehaviour
     [Tooltip("{0} = pizzas boxed in the rack, {1} = pizzas ordered.")]
     [SerializeField] private string _missingLine = "Arrived with only {0} of {1} pizzas boxed";
     [SerializeField] private string _timeUpLine = "Too late! The customers gave up";
+    [Tooltip("Delivery run: {0} = deliveries made, {1} = deliveries in the run.")]
+    [SerializeField] private string _deliveredLine = "Delivered {0} of {1}";
     [SerializeField] private string _restartText = "Press Enter / Start to try again";
     [SerializeField] private int _titleSize = 96;
     [SerializeField] private int _lineSize = 36;
@@ -50,6 +52,7 @@ public class EndScreen : MonoBehaviour
     private VisualElement _panel;
     private Label _title;
     private Label _line;
+    private Label _deliveredLabel;
     private float _delayLeft;
     private bool _shown;
 
@@ -81,11 +84,15 @@ public class EndScreen : MonoBehaviour
         _title = Text(_titleSize, _textColor);
         _line = Text(_lineSize, _textColor);
         _line.style.marginTop = _lineSize;
+        _deliveredLabel = Text(_lineSize, _textColor);
+        _deliveredLabel.style.marginTop = _lineSize / 2f;
+        _deliveredLabel.style.display = DisplayStyle.None;
         Label restart = Text(_restartSize, _textColor);
         restart.text = _restartText;
         restart.style.marginTop = _lineSize * 2f;
         _panel.Add(_title);
         _panel.Add(_line);
+        _panel.Add(_deliveredLabel);
         _panel.Add(restart);
     }
 
@@ -94,9 +101,15 @@ public class EndScreen : MonoBehaviour
         if (_shown) _restartAction.action.Disable();
     }
 
-    /// <summary>Shows the screen for this outcome; <paramref name="boxed"/> of <paramref name="ordered"/> pizzas stood in the rack.</summary>
-    public void Show(RunOutcome outcome, int boxed, int ordered)
+    /// <summary>
+    /// Shows the screen for this outcome; <paramref name="boxed"/> of <paramref name="ordered"/> pizzas stood in the rack.
+    /// A delivery run (story 008) also passes how many of its <paramref name="deliveries"/> were made; the screen then
+    /// adds that count under the main line. Without <paramref name="deliveries"/> that line stays hidden.
+    /// </summary>
+    public void Show(RunOutcome outcome, int boxed, int ordered, int delivered = 0, int deliveries = 0)
     {
+        _deliveredLabel.text = string.Format(_deliveredLine, delivered, deliveries);
+        _deliveredLabel.style.display = deliveries > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         bool won = outcome == RunOutcome.Won;
         _title.text = won ? _winTitle : _loseTitle;
         _title.style.color = won ? _winColor : _loseColor;

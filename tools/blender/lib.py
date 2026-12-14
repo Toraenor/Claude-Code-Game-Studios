@@ -7,6 +7,7 @@ Model nose = Blender +Y.
 import math
 import os
 import bpy
+import bmesh
 from mathutils import Vector
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -49,30 +50,53 @@ def _finish(obj, name, mat, parent):
     return obj
 
 
+def soften(o, width=None, segments=2):
+    """Storybook Cel form language: round the hard edges (one bevel) and smooth-shade by angle.
+    width=0 keeps the edges sharp; width=None picks ~12% of the smallest dimension."""
+    me = o.data
+    if width is None:
+        d = sorted(o.dimensions)
+        width = min(0.09, max(0.012, d[0] * 0.12))
+    if width > 0:
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.6]
+        if edges:
+            bmesh.ops.bevel(bm, geom=edges, offset=width, segments=segments, profile=0.5, affect="EDGES")
+        bm.to_mesh(me)
+        bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    if hasattr(me, "use_auto_smooth"):
+        me.use_auto_smooth = True
+    return o
+
+
 def box(name, size, location, mat=None, parent=None, rotation=(0, 0, 0)):
     """Box of size (x, y, z) metres centred on location."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=location, rotation=rotation)
     o = bpy.context.active_object
     o.scale = size
     bpy.ops.object.transform_apply(scale=True)
+    soften(o)
     return _finish(o, name, mat, parent)
 
 
 def cylinder(name, radius, depth, location, mat=None, parent=None, rotation=(0, 0, 0), verts=16):
     """Cylinder along local Z (rotate to point it elsewhere)."""
     bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, vertices=verts, location=location, rotation=rotation)
-    return _finish(bpy.context.active_object, name, mat, parent)
+    return _finish(soften(bpy.context.active_object), name, mat, parent)
 
 
 def cone(name, r_bottom, r_top, depth, location, mat=None, parent=None, verts=16):
     """Truncated cone along Z."""
     bpy.ops.mesh.primitive_cone_add(radius1=r_bottom, radius2=r_top, depth=depth, vertices=verts, location=location)
-    return _finish(bpy.context.active_object, name, mat, parent)
+    return _finish(soften(bpy.context.active_object, 0), name, mat, parent)
 
 
 def sphere(name, radius, location, mat=None, parent=None):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=16, ring_count=10, location=location)
-    return _finish(bpy.context.active_object, name, mat, parent)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=20, ring_count=12, location=location)
+    return _finish(soften(bpy.context.active_object, 0), name, mat, parent)
 
 
 def empty(name, location=(0, 0, 0)):
@@ -83,7 +107,7 @@ def empty(name, location=(0, 0, 0)):
     return o
 
 
-def export_fbx(name, root):
+def export_fbx(name, root, smooth="EDGE"):
     """Write PizzaCoop/Assets/Models/<name>.fbx with everything under root."""
     os.makedirs(MODELS_DIR, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
@@ -94,7 +118,7 @@ def export_fbx(name, root):
         filepath=path, use_selection=True, global_scale=1.0,
         apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
         axis_forward="-Z", axis_up="Y", bake_space_transform=True,
-        object_types={"MESH", "EMPTY"}, mesh_smooth_type="FACE", add_leaf_bones=False,
+        object_types={"MESH", "EMPTY"}, mesh_smooth_type=smooth, add_leaf_bones=False,
         path_mode="COPY", embed_textures=False)
     return path
 

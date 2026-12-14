@@ -30,6 +30,11 @@ public class ScreenshotOnArg : MonoBehaviour
         if (Arg("--screenshot") == null) yield break;
         int after = int.TryParse(Arg("--after"), out var n) ? n : 60;
         for (int i = 0; i < after; i++) yield return null;
+        if (Arg("--hideui") != null)   // clean look at the world: hide every canvas (join screen, HUD)
+        {
+            foreach (var c in FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) c.enabled = false;
+            foreach (var d in FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) d.rootVisualElement.style.display = UnityEngine.UIElements.DisplayStyle.None;
+        }
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(Arg("--screenshot"));
         for (int i = 0; i < 3; i++) yield return null;   // the file is written after the frame

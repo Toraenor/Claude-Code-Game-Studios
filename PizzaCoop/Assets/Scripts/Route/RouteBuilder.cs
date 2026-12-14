@@ -38,6 +38,16 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface, IDriveWorld, ICarRail
     [Header("Decor prefabs (trees, bushes, hay ...)")]
     [SerializeField] private GameObject[] _decorPrefabs;
 
+    [Header("Looks (optional lists, as in the city: picked by a hash of the seed and the position, never by the route's random stream; empty = the single prefab above)")]
+    [SerializeField] private Pothole[] _potholeVariants;
+    [SerializeField] private SpeedBump[] _speedBumpVariants;
+    [SerializeField] private Cone[] _coneVariants;
+    [SerializeField] private OilSlick[] _oilVariants;
+    [SerializeField] private Ramp[] _rampVariants;
+    [SerializeField] private TrafficCar[] _sedanVariants;
+    [SerializeField] private TrafficCar[] _vanVariants;
+    [SerializeField] private TrafficCar[] _tractorVariants;
+
     [Header("Road parts built from the seed")]
     [SerializeField] private MeshFilter _gravel;
     [SerializeField] private MeshFilter _asphalt;
@@ -284,7 +294,7 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface, IDriveWorld, ICarRail
         for (int i = 0; i < t.rampCount; i++)
         {
             _rampStarts[i] = length * (t.rampFirstAt + i * t.rampSpacing) + rng.Next() * t.rampJitter;
-            _hazards.Add(new HazardSpawn { Prefab = _rampPrefab, S = _rampStarts[i] });
+            _hazards.Add(new HazardSpawn { Prefab = CityVariants.Choose(_rampVariants, _rampPrefab, t.seed, new Vector2(_rampStarts[i], 0f), 31), S = _rampStarts[i] });
         }
 
         float s = t.firstHazardS;
@@ -296,36 +306,42 @@ public class RouteBuilder : MonoBehaviour, IRoadSurface, IDriveWorld, ICarRail
             if (!NearRamp(s))
             {
                 if (progress > t.speedBumpFrom && roll < t.speedBumpRoll)
-                    _hazards.Add(new HazardSpawn { Prefab = _speedBumpPrefab, S = s });
+                    _hazards.Add(new HazardSpawn { Prefab = CityVariants.Choose(_speedBumpVariants, _speedBumpPrefab, t.seed, new Vector2(s, 0f), 32), S = s });
                 else if (progress > t.oilFrom && roll < t.oilRoll)
-                    _hazards.Add(new HazardSpawn { Prefab = _oilPrefab, S = s, Lateral = laneIndex * lane, Yaw = rng.Next() * t.hazardYawRange });
+                    _hazards.Add(new HazardSpawn { Prefab = CityVariants.Choose(_oilVariants, _oilPrefab, t.seed, new Vector2(s, laneIndex), 33), S = s, Lateral = laneIndex * lane, Yaw = rng.Next() * t.hazardYawRange });
                 else if (roll < t.potholeRoll)
                 {
                     float lateral = laneIndex * lane + (rng.Next() - 0.5f) * t.potholeScatter;
-                    _hazards.Add(new HazardSpawn { Prefab = _potholePrefab, S = s, Lateral = lateral, Yaw = rng.Next() * t.hazardYawRange });
+                    _hazards.Add(new HazardSpawn { Prefab = CityVariants.Choose(_potholeVariants, _potholePrefab, t.seed, new Vector2(s, laneIndex), 34), S = s, Lateral = lateral, Yaw = rng.Next() * t.hazardYawRange });
                 }
                 else if (roll < t.coneRoll)
                 {
+                {
+                    Cone cone = CityVariants.Choose(_coneVariants, _conePrefab, t.seed, new Vector2(s, laneIndex), 35);
                     for (int k = 0; k < t.coneCount; k++)
                         _hazards.Add(new HazardSpawn
                         {
-                            Prefab = _conePrefab,
+                            Prefab = cone,
                             S = s + k * t.coneSpacing,
                             Lateral = laneIndex * lane + (k - (t.coneCount - 1) / 2f) * t.coneStagger,
                         });
+                }
                 }
                 else
                 {
                     bool tractor = progress > t.tractorFrom && rng.Next() < t.tractorChance;
                     bool van = !tractor && rng.Next() < t.vanChance;
                     float baseSpeed = tractor ? t.tractorSpeed : rng.Range(t.carSpeedMin, t.carSpeedMax);
+                    int colorIndex = rng.Index(t.carColors.Length);   // one draw either way, so the route stays the same
                     _cars.Add(new CarSpawn
                     {
-                        Prefab = tractor ? _tractorPrefab : van ? _vanPrefab : _sedanPrefab,
+                        Prefab = tractor ? CityVariants.Choose(_tractorVariants, _tractorPrefab, t.seed, new Vector2(s, laneIndex), 36)
+                            : van ? CityVariants.Choose(_vanVariants, _vanPrefab, t.seed, new Vector2(s, laneIndex), 37)
+                            : CityVariants.Choose(_sedanVariants, _sedanPrefab, t.seed, new Vector2(s, laneIndex), 38),
                         S = s,
                         Lane = laneIndex,
                         BaseSpeed = baseSpeed,
-                        Color = t.carColors[rng.Index(t.carColors.Length)],
+                        Color = tractor && t.tractorColors != null && t.tractorColors.Length > 0 ? t.tractorColors[colorIndex % t.tractorColors.Length] : t.carColors[colorIndex],
                     });
                 }
             }

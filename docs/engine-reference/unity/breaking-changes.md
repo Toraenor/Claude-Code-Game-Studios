@@ -152,3 +152,33 @@ When upgrading from 2022 LTS to Unity 6.3 LTS:
 **Sources:**
 - https://docs.unity3d.com/6000.0/Documentation/Manual/upgrade-guides.html
 - https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/upgrade-guide.html
+
+## 6.3 LTS → 6.7 LTS
+
+**Last verified:** 2026-12-12 · Source for every item: the official upgrade guide
+https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67
+(which covers **6.6 → 6.7 only**). Changes made in 6.4, 6.5 and 6.6 are NOT
+SOURCEABLE here: read each release's upgrade guide before upgrading across them.
+The tail of the 6.7 guide was not read verbatim on 2026-12-12, so this list may be incomplete.
+
+### Compile errors (will break existing code)
+- **Animation:** Playables Delay removed. `SetDelay`, `GetDelay`, `IsDelayed`, `OnBehaviourDelay`, `FrameData.effectiveParentDelay` and `PlayState.Delayed` no longer compile. Replace with a `PlayableBehaviour` that handles the delay.
+- **Audio:** obsolete APIs now error. `AudioClip.isReadyToPlay` → `AudioClip.loadState`; `AudioSettings.SetDSPBufferSize` → `AudioSettings.GetConfiguration` / `Reset`. `AudioChorusFilter.feedback` and `AudioReverbFilter.roomRolloffFactor` have no replacement: remove them.
+- **Entities:** `PlaybackPolicy` causes compile errors; `PostLoadCommandBuffer` → `RequestSceneLoaded.ImportEntity`.
+- **Android:** `TouchScreenKeyboard.Android.consumesOutsideTouches` and `closeKeyboardOnOutsideTap` no longer compile: remove them.
+- **Netcode for Entities 7.0.0** leaves the core packages and becomes an independent package: `World` → `NetcodeWorld`, namespace `NetCode` → `Netcode`.
+- **Netcode for GameObjects 3.0.0** "now requires Unity 6.7 or later" and renames assemblies and types.
+
+### Behavioral and platform changes
+- **Package Manager:** Unity creates `ProjectSettings/PackageManager.policy`. Commit it.
+- **Diagnostics:** for projects linked to Unity Cloud, data collection is enabled by default, and the setting moves from Project Settings to each build profile.
+- **Windows:** the C runtime now links dynamically (setting: "Copy Visual C++ runtime libraries").
+- **iOS/tvOS:** minimum OS version is 16.0.
+- **Navigation:** `UnityEngine.Experimental.AI` is obsolete (warnings, not errors): use `Unity.AI.Navigation.LowLevel`; `NavMeshQuery` → `NavWorld`. Guard multi-version code with `UNITY_6000_7_OR_NEWER`.
+
+### NOT SOURCEABLE for 6.7 (check the pages before relying on these)
+- Render Graph, URP Compatibility Mode and Built-in Render Pipeline changes
+- Input System changes
+- Scripting: CoreCLR, domain reload, `InstanceID` → `EntityId`
+- Web and WebGPU changes
+- Unity Test Framework changes

@@ -22,6 +22,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: TruckChrome
+    second: {fileID: 2100000, guid: 5f66eb1198add3e4d95885472d33dea5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: TruckCream
     second: {fileID: 2100000, guid: 059b6e1ebb5e1e04c9e2476d56014fa0, type: 2}
   - first:

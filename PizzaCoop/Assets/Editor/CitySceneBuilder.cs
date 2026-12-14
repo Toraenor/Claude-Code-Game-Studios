@@ -39,9 +39,12 @@ public static class CitySceneBuilder
 
         foreach ((string name, Color color) in BuildingLooks)
             if (!Exists(name) && !CreateBuilding(name, color)) return false;
+        // The boundary wall: a plain stretched box in a dark, dusty brown that sits back behind the street palette
+        if (!Exists("BoundaryWall") && !CreateBuilding("BoundaryWall", new Color(0.34f, 0.29f, 0.26f))) return false;
         bool ok = CreateLamp() && CreateHydrant() && CreateCity();
         AssetDatabase.SaveAssets();
-        return ok;
+        // The Blender models of story 011: variant prefabs, and the City prefab's lists (patched only where empty)
+        return ok && PropModelsBuilder.Apply();
     }
 
     /// <summary>Builds and saves the City scene from prefab instances, and adds it to the build.</summary>
@@ -54,10 +57,8 @@ public static class CitySceneBuilder
         // Opening a new scene unloads assets no scene uses yet, so every asset is loaded after it
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        GameObject lightObject = new GameObject("Directional Light");
-        Light light = lightObject.AddComponent<Light>();
-        light.type = LightType.Directional;
-        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        // Storybook look: sun, sky, ambient, fog and grade all come from the Atmosphere prefab (art bible, Section 2)
+        DrivingTestSceneBuilder.Instantiate("Assets/Prefabs/Atmosphere.prefab", scene);
 
         GameObject city = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "City.prefab", scene);
         GameObject truck = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "GameTruck.prefab", scene);
@@ -169,11 +170,11 @@ public static class CitySceneBuilder
         GameObject root = new GameObject("City");
         MeshFilter sidewalk = GroundPart("Sidewalk", root.transform, "Sidewalk", new Color(0.62f, 0.6f, 0.57f));
         MeshFilter asphalt = GroundPart("Asphalt", root.transform, "Asphalt", new Color(0.2f, 0.2f, 0.22f));
-        MeshFilter park = GroundPart("Park", root.transform, "ParkGrass", new Color(0.4f, 0.62f, 0.3f));
+        MeshFilter park = GroundPart("Park", root.transform, "ParkGrass", new Color(0.44f, 0.50f, 0.31f));
         MeshFilter pathPart = GroundPart("Path", root.transform, "ParkPath", new Color(0.8f, 0.72f, 0.55f));
-        MeshFilter canal = GroundPart("Canal", root.transform, "Canal", new Color(0.2f, 0.4f, 0.65f));
+        MeshFilter canal = GroundPart("Canal", root.transform, "Canal", new Color(0.30f, 0.50f, 0.50f));
         MeshFilter markings = GroundPart("Markings", root.transform, "RoadLine", new Color(0.97f, 0.95f, 0.89f));
-        Part("Ground", PrimitiveType.Cube, root.transform, "Grass", new Color(0.56f, 0.71f, 0.35f), new Vector3(tuning.SizeX / 2f, -0.03f, tuning.SizeZ / 2f), new Vector3(1500f, 0.02f, 1500f));
+        Part("Ground", PrimitiveType.Cube, root.transform, "Grass", new Color(0.47f, 0.53f, 0.34f), new Vector3(tuning.SizeX / 2f, -0.03f, tuning.SizeZ / 2f), new Vector3(1500f, 0.02f, 1500f));
 
         CityBuilder builder = root.AddComponent<CityBuilder>();
         CityRun run = root.AddComponent<CityRun>();
@@ -198,10 +199,12 @@ public static class CitySceneBuilder
         DrivingTestSceneBuilder.SetReference(run, "_city", builder);
         SetPrefabList(builder, "_buildingPrefabs", BuildingLooks.Select(b => b.name).ToArray());
         SetPrefabList(builder, "_furniturePrefabs", "StreetLamp", "Hydrant");
+        // The boundary wall is a plain stretched box (never a building model)
+        DrivingTestSceneBuilder.SetReference(builder, "_wallPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + "BoundaryWall.prefab"));
 
         // _truck is a scene link, set on the instance by the scene that uses the city
         string[] required = { "_tuning", "_routeTuning", "_crash", "_potholePrefab", "_speedBumpPrefab", "_conePrefab", "_oilPrefab", "_rampPrefab", "_sedanPrefab", "_vanPrefab",
-            "_tractorPrefab", "_buildingPrefabs", "_treePrefab", "_furniturePrefabs", "_sidewalk", "_asphalt", "_park", "_path", "_canal", "_markings" };
+            "_tractorPrefab", "_buildingPrefabs", "_wallPrefab", "_treePrefab", "_furniturePrefabs", "_sidewalk", "_asphalt", "_park", "_path", "_canal", "_markings" };
         string[] missing = required.Where(name =>
         {
             SerializedProperty p = new SerializedObject(builder).FindProperty(name);

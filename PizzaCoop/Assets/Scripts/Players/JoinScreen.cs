@@ -32,6 +32,13 @@ public class JoinScreen : MonoBehaviour
         "Driver: arrows, R-Shift handbrake, R-Ctrl boost (or left stick + triggers, LB handbrake, RB boost)",
         "Cook: WASD to walk, E / Space / click to act (or left stick + A)",
     };
+    [Tooltip("What the game is about, shown under the control lines.")]
+    [SerializeField] private string[] _howToLines =
+    {
+        "Deliver 6 pizzas before the clock runs out",
+        "Driver: follow the arrow to the pink beacon, slow down in its circle to deliver",
+        "Cook: box pizzas into the rack - no boxed pizza, no delivery",
+    };
     [SerializeField] private string _seatHint = "Tab / Y swaps seats  -  Backspace / B leaves";
     [SerializeField] private string _waitingText = "Waiting for players...";
     [SerializeField] private string _readyText = "Both seats filled: Enter / Start to drive!";
@@ -113,10 +120,17 @@ public class JoinScreen : MonoBehaviour
         cards.style.flexDirection = FlexDirection.Row;
         cards.style.marginTop = cards.style.marginBottom = _cardGap;
         _lobby.Add(cards);
-        _driverDevice = Card(cards, _driverRole, _driverColor, 0f);
-        _cookDevice = Card(cards, _cookRole, _cookColor, _cardGap);
+        // Same order as the split screen: the cook's view is on the left, the driver's on the right
+        _cookDevice = Card(cards, _cookRole, _cookColor, 0f);
+        _driverDevice = Card(cards, _driverRole, _driverColor, _cardGap);
 
         foreach (string line in _controlLines) _lobby.Add(Text(line, _lineSize, _textColor));
+        for (int i = 0; i < _howToLines.Length; i++)
+        {
+            Label how = Text(_howToLines[i], _lineSize, _titleColor);
+            if (i == 0) how.style.marginTop = _cardGap / 2f;
+            _lobby.Add(how);
+        }
         Label hint = Text(_seatHint, _lineSize, _textColor);
         hint.style.marginTop = _cardGap / 2f;
         _lobby.Add(hint);

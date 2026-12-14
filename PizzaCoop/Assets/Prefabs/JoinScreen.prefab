@@ -81,8 +81,8 @@ MonoBehaviour:
   _keyboardText: Keyboard
   _gamepadText: Gamepad
   _controlLines:
-  - 'Driver: arrows, R-Shift handbrake, R-Ctrl boost (or left stick + triggers, LB handbrake, RB boost)'
   - 'Cook: WASD to walk, E / Space / click to act (or left stick + A)'
+  - 'Driver: arrows, R-Shift handbrake, R-Ctrl boost (or left stick + triggers, LB handbrake, RB boost)'
   _seatHint: Tab / Y swaps seats  -  Backspace / B leaves
   _waitingText: Waiting for players...
   _readyText: 'Both seats filled: Enter / Start to drive!'

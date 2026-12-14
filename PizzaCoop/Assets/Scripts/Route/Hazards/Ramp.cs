@@ -7,14 +7,22 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter))]
 public class Ramp : Hazard
 {
+    [Tooltip("Optional modelled ramp (Ramp_A..C prefabs): a child stretched to the road width, ramp height and ramp length; the plain wedge is then not built.")]
+    [SerializeField] private Transform _body;
+
     private Mesh _mesh;
 
     /// <inheritdoc/>
     protected override void OnPlaced(IDriveWorld world)
     {
+        RouteTuning t = world.Tuning;
+        if (_body != null)
+        {
+            _body.localScale = new Vector3(HalfWidth * 2f, t.rampHeight, t.rampLength);
+            return;
+        }
         // The wedge only depends on the tuning, so it is built once per instance
         if (_mesh != null) return;
-        RouteTuning t = world.Tuning;
         float w = HalfWidth, l = t.rampLength, h = t.rampHeight;
         _mesh = new Mesh { name = "RampWedge" };
         _mesh.vertices = new[]

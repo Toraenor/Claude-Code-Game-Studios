@@ -151,7 +151,7 @@ ModelImporter:
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0
   additionalBone: 0
-  userData: EA71697EF36B5DECD4D8E8B8B4043B8B
+  userData: D245177B4C3C73C5511A4205DB8061B4
   assetBundleName: 
   assetBundleVariant: 
   script: {fileID: 21018, guid: 0000000000000000e000000000000000, type: 0}

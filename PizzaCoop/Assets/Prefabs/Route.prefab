@@ -908,9 +908,47 @@ MonoBehaviour:
   _vanPrefab: {fileID: 1414294016396182649, guid: bb5b5c60dd5733545b8fb7a4b260706c, type: 3}
   _tractorPrefab: {fileID: 603923553494332682, guid: 4c3a6e2ffecabb6498e87e7881f07c8b, type: 3}
   _decorPrefabs:
-  - {fileID: 8188935124289646682, guid: 849be9b6aeacb194e936f8fdcf5d3871, type: 3}
-  - {fileID: 2289201832323562342, guid: cd7d0290bf7a49b48931d65e4f48565c, type: 3}
-  - {fileID: 2839064239426254232, guid: 7c8a55fa616cc794db980fbcc349200a, type: 3}
+  - {fileID: 8287565532369477832, guid: 256b231f63f96f14f9203b9dd3aecf53, type: 3}
+  - {fileID: 2295193050291928331, guid: 91b262ba212d79e478d32b5a5fbd6da0, type: 3}
+  - {fileID: 3032719778306262210, guid: 86fbd1e80478d124aa52cb3a1b24565b, type: 3}
+  - {fileID: 6372082071780539312, guid: 4eb85dbab0de8444788ca7775cd15dea, type: 3}
+  - {fileID: 999156384554087956, guid: ab6679e282d63544d826b5eb1a1cf283, type: 3}
+  - {fileID: 3260527476934764073, guid: 63168e17a9b6c3d488757badfc2c9291, type: 3}
+  - {fileID: 6441919660635525071, guid: 073fc52cf963ebe4ab19b5552aa1b6a8, type: 3}
+  - {fileID: 1522540428334998052, guid: 2bbd8026200bcdc4c87cce6cb8cfd28e, type: 3}
+  - {fileID: 4371809260254820870, guid: 9d35bd384f86e334a8f90cff1187eae3, type: 3}
+  _potholeVariants:
+  - {fileID: 802305062063946757, guid: 91c99a5fc328d784aa83bca400c29d49, type: 3}
+  - {fileID: 4213098523310374295, guid: 9cf3722a35810dd4f8a751fdb470578c, type: 3}
+  - {fileID: 5736922397593895713, guid: 51db6c6f0ad1eb142b1744ef6738e2c1, type: 3}
+  _speedBumpVariants:
+  - {fileID: 2662770300086966278, guid: 25d45d7dc39f739468e09b701acd9c7d, type: 3}
+  - {fileID: 515272448346246624, guid: d8c633c045fbba24d8cbd349c80f610b, type: 3}
+  - {fileID: 8897021410382563239, guid: 0f88011837d696b4797a47597763e028, type: 3}
+  _coneVariants:
+  - {fileID: 897670738168193854, guid: 38af6c58fabc4714d86ffe6e1e7415a3, type: 3}
+  - {fileID: 7360804059750844206, guid: c3f0db85a95d9964d8496eab02413055, type: 3}
+  - {fileID: 4060233317289065793, guid: 3a411a8613b9fd74fa54c79ab1adc1eb, type: 3}
+  _oilVariants:
+  - {fileID: 2679363448756053635, guid: 070cc51cb918dee45a16957bc98d94f2, type: 3}
+  - {fileID: 5462084666708594898, guid: 1ab8b976c5f5fab42b22beb0ed9ae6a7, type: 3}
+  - {fileID: 5782122747029387490, guid: da61eef5ef37e6b4e84f1c0d54ab6d6a, type: 3}
+  _rampVariants:
+  - {fileID: 4563922569354006137, guid: 77820d3673a9ed74c8b72b0abb2d3c08, type: 3}
+  - {fileID: 5346013593327385247, guid: 73ae26e47f35c9146a0c2fa711020dab, type: 3}
+  - {fileID: 6010680357808926782, guid: bf68c5800874c624882c16b30e51eb25, type: 3}
+  _sedanVariants:
+  - {fileID: 4263202703788478169, guid: 0c5e32df626b28448a17c900d8917ed7, type: 3}
+  - {fileID: 2604262764433178644, guid: 1533f5641c2fb4b409aefb1970a4bbb9, type: 3}
+  - {fileID: 624808499220940837, guid: f517182426288bf4ab32e58155970a6e, type: 3}
+  _vanVariants:
+  - {fileID: 2938837402746724718, guid: 14985132cf3b4ca469abad947be762ce, type: 3}
+  - {fileID: 8661729393769361032, guid: c9ce0312d81762142ac869915b0d50b8, type: 3}
+  - {fileID: 2283266435854225342, guid: fa83dc1365c467844a7283943d8ae86b, type: 3}
+  _tractorVariants:
+  - {fileID: 912551547667664548, guid: 08db6e7a2072d044a83afa9f23e2170d, type: 3}
+  - {fileID: 1877174858903857430, guid: cf6dcf2ae556d984d833db893dc265c3, type: 3}
+  - {fileID: 410933833916266289, guid: 64c25bfdd8bf5c04d96af69a9c339723, type: 3}
   _gravel: {fileID: 8947906614922501415}
   _asphalt: {fileID: 2667569950953643128}
   _markings: {fileID: 4149700750973863740}

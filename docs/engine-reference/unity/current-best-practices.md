@@ -373,3 +373,18 @@ Debug.Log($"Player {playerName} scored {score} points");
 - https://docs.unity3d.com/6000.0/Documentation/Manual/BestPracticeGuides.html
 - https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/index.html
 - https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/index.html
+
+## 6.3 LTS → 6.7 LTS
+
+**Last verified:** 2026-12-12 · Sources: https://unity.com/blog/unity-6.7-lts-is-now-available
+and https://docs.unity.com/en-us/engine/6000.7/manual/whats-new/unity67
+
+- **Prepare for Unity 7 (early 2027):** 6.7 "carries the foundations of Unity 7, most notably the move toward our CoreCLR implementation". Run **Project Auditor**, which flags code relying on Mono-specific behavior, and fix what it reports before moving to Unity 7. Unity 7 removes traditional domain reloads entirely (blog). Inference, resting on that line only: code that expects static state to reset on a domain reload will need another way to reset it.
+- **Fast Enter Play Mode** is the default for new projects (blog). What it skips and how to reset state under it: NOT SOURCEABLE — not stated at the pages read; check Unity's Enter Play Mode docs for 6.7.
+- **Dictionary fields** now serialize natively: no wrapper lists are needed for serialized dictionaries.
+- **Lighting in URP:** use Surface Cache GI, not Enlighten Realtime GI (deprecated). GTAO is the default URP ambient occlusion.
+- **Character Controller** is now a core package; **Unity Collections** is a built-in module.
+- **2D physics:** the 2D Physics Core package (`com.unity.2d.physics`) adds GameObject components for the Physics Core 2D API.
+- **Multiplayer:** Netcode for GameObjects 3.0.0 requires 6.7 or later; Netcode for Entities is now an independent package (see `breaking-changes.md`).
+- **Commit `ProjectSettings/PackageManager.policy`**, which Unity now creates.
+- **Steam:** a Steam build profile is available.

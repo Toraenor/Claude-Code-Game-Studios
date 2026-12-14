@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3003632321534469890
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 688158901600494889}
+  - component: {fileID: 3443058132391315565}
+  - component: {fileID: 8462630768505547954}
+  m_Layer: 0
+  m_Name: DeliveryHud
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &688158901600494889
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3003632321534469890}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3443058132391315565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3003632321534469890}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 9b72a526a4377ac48a35b63f42aef366, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+  m_GenerateAccessibilityHierarchy: 1
+--- !u!114 &8462630768505547954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3003632321534469890}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bd1c358baf6fd147ba8257b09eeea3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryHud
+  _run: {fileID: 0}
+  _camera: {fileID: 0}
+  _speedFormat: '{0} km/h'
+  _timeFormat: '{0}:{1:00}'
+  _counterFormat: DELIVERED {0} / {1}
+  _distanceFormat: '{0} m'
+  _nextFormat: NEXT {0} m
+  _deliveredFormat: DELIVERED!  +{0}s
+  _deliveredLastText: ALL DELIVERED!
+  _noPizzaText: NO PIZZA IN THE RACK!
+  _slowDownText: SLOW DOWN!
+  _readoutSize: 36
+  _messageSize: 56
+  _distanceSize: 30
+  _nextSize: 20
+  _textColor: {r: 1, g: 0.97, b: 0.88, a: 1}
+  _warningColor: {r: 1, g: 0.35, b: 0.25, a: 1}
+  _arrowColor: {r: 1, g: 0.85, b: 0.15, a: 1}
+  _nextArrowColor: {r: 1, g: 0.85, b: 0.15, a: 0.45}
+  _deliveredColor: {r: 0.45, g: 1, b: 0.55, a: 1}
+  _warningSeconds: 20
+  _arrowSize: 64
+  _nextArrowSize: 28
+  _edgeMargin: 80
+  _aimHeight: 12
+  _hoverOffset: 70
+  _deliveredSeconds: 1.6
+  _flashSeconds: 0.6
+  _flashAlpha: 0.35
+  _rushStyle:
+    title: RUSH
+    readyLabel: BOOST!
+    boostLabel: TURBO!
+    deniedLabel: NEED RUSH
+    deniedSeconds: 1
+    fontSize: 22
+    edgeMargin: 24
+    barBottom: 72
+    barWidth: 30
+    barHeight: 220
+    backColor: {r: 0, g: 0, b: 0, a: 0.55}
+    fillColor: {r: 0.65, g: 0.4, b: 0.15, a: 1}
+    readyColor: {r: 1, g: 0.6, b: 0.1, a: 1}
+    boostColor: {r: 1, g: 0.95, b: 0.5, a: 1}
+    deniedColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+    markerColor: {r: 1, g: 1, b: 1, a: 1}
+    titleColor: {r: 1, g: 0.6, b: 0.1, a: 1}
+    textColor: {r: 1, g: 0.97, b: 0.88, a: 1}
+  _margin: 24
+  _speedUnitFactor: 3.6

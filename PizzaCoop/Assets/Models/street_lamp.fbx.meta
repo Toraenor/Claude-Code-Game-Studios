@@ -8,17 +8,17 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: LampLight
-    second: {fileID: 2100000, guid: cd6c4e179bab42549b93f5166b0400df, type: 2}
+    second: {fileID: 2100000, guid: 49d865f1098cfc4459571eb5592e9976, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: LampPole
-    second: {fileID: 2100000, guid: 7e1cfcb23d539a94795bb0bb60b11e19, type: 2}
+    second: {fileID: 2100000, guid: 1353bea757e817944a45a30ca8934fa9, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: LampTrim
-    second: {fileID: 2100000, guid: 8eee2fa57859acb44b5331dbb505ff7c, type: 2}
+    second: {fileID: 2100000, guid: 9fd1d513ca6c2cd4bb91ee27fa44cb5b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -126,7 +126,7 @@ ModelImporter:
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0
   additionalBone: 0
-  userData: 
+  userData: 88310EA57533F49B673ECE2BEA352DE6
   assetBundleName: 
   assetBundleVariant: 
   script: {fileID: 21018, guid: 0000000000000000e000000000000000, type: 0}

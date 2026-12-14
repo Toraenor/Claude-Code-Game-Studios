@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a11b069880e8884bb75a4b6042e0dd6, type: 3}
+  m_Name: CustomerTuning
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerTuning
+  curbClearance: 1.5
+  edgeMargin: 2
+  waveDistance: 40
+  hurrySeconds: 20
+  poseSharpness: 12
+  lookLimit: 70
+  idleBobHeight: 0.015
+  idleSpeed: 0.8
+  idleArmSway: 4
+  restArmOut: 6
+  waveArmAngle: 140
+  waveSwing: 25
+  waveSpeed: 2.2
+  hurryArmAngle: 150
+  hurrySwing: 18
+  hurrySpeed: 4.5
+  hurryTap: 12
+  shrugArmOut: 40
+  shrugArmForward: 35
+  shakeAngle: 25
+  shakeSpeed: 3
+  stepBackDistance: 1.2
+  slowDownArmAngle: 80
+  slowDownSwing: 20
+  slowDownSpeed: 3.5
+  boxFlightSeconds: 0.6
+  boxArcHeight: 1.5
+  boxStartHeight: 1.8
+  catchHeight: 1.15
+  catchReach: 0.3
+  catchArmAngle: 75
+  boxSpin: 300
+  cheerSeconds: 0.9
+  cheerArmAngle: 165
+  jumpHeight: 0.3
+  jumpSpeed: 2.2
+  leaveSeconds: 1.1
+  walkSpeed: 1.6
+  shrinkSeconds: 0.25
+  walkLegSwing: 28
+  walkStepSpeed: 2.4
+  turnSeconds: 0.35
+  slumpHead: 40
+  slumpLean: 10

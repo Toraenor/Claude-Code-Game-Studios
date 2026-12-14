@@ -51,6 +51,42 @@ public class CityTuning : ScriptableObject
     [Tooltip("Furniture stands this far in from the street edge, on the sidewalk (m).")]
     public float furnitureInset = 0.8f;
 
+    [Header("Storm drains (decorative, no crash shape; placed from their own generator)")]
+    [Tooltip("Average distance between storm drains along one side of a street (m).")]
+    public float stormDrainSpacing = 48f;
+    [Tooltip("Random shift of that spacing, plus or minus (m).")]
+    public float stormDrainJitter = 8f;
+    [Tooltip("Distance of a drain's centre from the asphalt edge, towards the street (m).")]
+    public float stormDrainEdgeInset = 0.55f;
+    [Tooltip("No drain within this distance of a crossing (m).")]
+    public float stormDrainCrossingClear = 12f;
+    [Tooltip("No drain within this distance of a lamp or a hydrant (m).")]
+    public float stormDrainFurnitureClear = 3f;
+    [Tooltip("No drain within this distance of a hazard (m).")]
+    public float stormDrainHazardClear = 3.5f;
+    [Tooltip("Seed offset of the drain generator, so it never shares the layout's random stream.")]
+    public int stormDrainSeedOffset = 51251;
+
+    [Header("Bushes and hay bales (decoration the truck drives through: no crash shape; placed from their own generator)")]
+    [Tooltip("Average distance between bushes along a block's sidewalk (buildings) or inside its edge (parks) (m).")]
+    public float bushSpacing = 16f;
+    [Tooltip("Chance a bush spot is used.")]
+    [Range(0f, 1f)] public float bushChance = 0.6f;
+    [Tooltip("Bushes by the buildings stand this far out from the building line, on the sidewalk (m).")]
+    public float bushInset = 1f;
+    [Tooltip("Bushes in a park stand this far inside the park's edge (m).")]
+    public float parkBushInset = 1.3f;
+    [Tooltip("Hay bales in each park block.")]
+    public int hayBalesPerPark = 3;
+    [Tooltip("No bush or hay bale within this distance of an alley, a path or a canal (m).")]
+    public float decorPathClear = 4f;
+    [Tooltip("No bush or hay bale within this distance of a lamp, a hydrant or a storm drain (m).")]
+    public float decorFurnitureClear = 2.5f;
+    [Tooltip("No bush or hay bale within this distance of a tree (m).")]
+    public float decorTreeClear = 3f;
+    [Tooltip("Seed offset of the decoration generator, so it never shares the layout's random stream.")]
+    public int decorSeedOffset = 90211;
+
     [Header("Shortcuts (blocks picked by the seed), each riskier than the street")]
     [Tooltip("Alleys: a narrow asphalt lane cutting through a block of buildings, with hazards in it.")]
     public int alleyBlocks = 2;

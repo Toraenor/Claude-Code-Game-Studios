@@ -116,6 +116,11 @@ public class RouteTuning : ScriptableObject
         new Color(0.247f, 0.498f, 0.839f), new Color(0.910f, 0.714f, 0.169f), new Color(0.478f, 0.353f, 0.804f),
         new Color(0.184f, 0.639f, 0.478f), new Color(0.894f, 0.416f, 0.627f),
     };
+    [Tooltip("Body colours of the tractors (countryside ochre, olive, tomato), picked with the same index as the car colours.")]
+    public Color[] tractorColors =
+    {
+        new Color(0.78f, 0.55f, 0.16f), new Color(0.45f, 0.50f, 0.20f), new Color(0.85f, 0.30f, 0.20f),
+    };
     [Tooltip("Cars start driving when the truck is this close behind them (m).")]
     public float carActivateDistance = 160f;
     [Tooltip("Cars change lane from this share of the route.")]

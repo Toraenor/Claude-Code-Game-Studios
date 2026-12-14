@@ -11,7 +11,7 @@ public enum Seat
 /// Who sits in which seat, by device. Plain C# (no engine types): a device is just an id.
 /// Implements story-004 (design/game-brief.md, MVP feature 1), ported from seats / join() / seatOf()
 /// and the title scene of prototypes/pizza-rush-2/index.html: a device takes the next free seat
-/// (Driver, then Cook), seats can be swapped and left.
+/// (Cook, then Driver: the order of the join cards, left to right), seats can be swapped and left.
 /// </summary>
 public class SeatAssignment
 {
@@ -36,7 +36,7 @@ public class SeatAssignment
     }
 
     /// <summary>
-    /// Puts the device in the next free seat (Driver, then Cook).
+    /// Puts the device in the next free seat (Cook, then Driver, as the join cards read left to right).
     /// A device that already sits somewhere may only take the other seat if <paramref name="mayTakeBoth"/>
     /// (a keyboard can play both roles; a gamepad cannot).
     /// </summary>
@@ -45,17 +45,17 @@ public class SeatAssignment
     {
         if (IsFull) return false;
         if (!mayTakeBoth && SeatOf(device).HasValue) return false;
-        if (!_driver.HasValue) _driver = device;
-        else _cook = device;
+        if (!_cook.HasValue) _cook = device;
+        else _driver = device;
         Changed?.Invoke();
         return true;
     }
 
-    /// <summary>Frees a seat held by the device (the Cook seat first if it holds both). False if it held none.</summary>
+    /// <summary>Frees a seat held by the device (the Driver seat first if it holds both). False if it held none.</summary>
     public bool Leave(int device)
     {
-        if (_cook == device) _cook = null;
-        else if (_driver == device) _driver = null;
+        if (_driver == device) _driver = null;
+        else if (_cook == device) _cook = null;
         else return false;
         Changed?.Invoke();
         return true;

@@ -154,3 +154,22 @@ rootVisualElement.Q<Label>("score-label").text = "Score: 100";
 **Sources:**
 - https://docs.unity3d.com/6000.0/Documentation/Manual/deprecated-features.html
 - https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Migration.html
+
+## 6.3 LTS → 6.7 LTS
+
+**Last verified:** 2026-12-12 · Source:
+https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67
+(6.6 → 6.7 only; 6.4–6.6 deprecations are NOT SOURCEABLE here).
+
+| Don't use | Use instead | Notes |
+|-----------|-------------|-------|
+| Enlighten Realtime GI | Surface Cache GI (URP) | Deprecated, "will be removed in a future release"; projects are not migrated automatically |
+| Baked occlusion culling | — | Deprecated; hidden in new projects, kept in upgraded ones |
+| `PlayerSettings.gpuSkinning` | `PlayerSettings.meshDeformation` (`MeshDeformation.CPU` / `GPUBatched`) | |
+| `ProcessorInstance.CreationParameters` (audio) | `GeneratorInstance.CreationParameters` or `RootOutputInstance.CreationParameters` | |
+| `HierarchyExtensions.GetEntityId` | `Hierarchy.GetEntityIdFromNode` | Editor Hierarchy API |
+| `RegisterNodeTypeHandler<T>` | `GetOrCreateNodeTypeHandler<T>` | Editor Hierarchy API |
+| `UnityEngine.Experimental.AI` | `Unity.AI.Navigation.LowLevel` | `NavMeshQuery` → `NavWorld`; warnings only |
+| Entities managed component APIs, write groups | — | Obsolete / deprecated; no replacement stated |
+| Oculus XR Plugin | Unity OpenXR: Meta | |
+| `PlayerSettings.Android.ARCoreEnabled`, `PlayerLoop.ARCoreUpdate` | Google ARCore XR Plug-in package | |

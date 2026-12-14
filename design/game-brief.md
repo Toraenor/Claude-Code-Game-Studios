@@ -45,17 +45,17 @@ Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil sl
 - The driver races the road and dodges hazards, trading speed (the deadline) against smoothness (the kitchen).
 - The cook builds pizzas from the orders: dough, toppings, oven, boxed in the delivery rack, while the floor moves.
 - They honk and shout warnings; each finished order is ticked off the board.
-- At the finish: every order boxed and the deadline met is a win; otherwise a fail, and they retry the route.
+- At each destination: slow down in the zone to hand over a boxed pizza from the rack and get time for the next trip; all 6 delivered before the timer ends is a win, otherwise a fail, and they retry.
 
 ## Goal & fail state
-- Win: cross the finish before the deadline with every order cooked and boxed in the rack.
-- Lose: reach the finish with orders missing, or the deadline runs out first. Stars for time left and pizzas not wasted.
+- Win: make all 6 deliveries before the timer runs out. The first destination sets the starting time and each delivery adds the time for the next trip (about 14 m/s plus a margin). A delivery is made by entering the active destination's zone slowly (under 8 m/s) while a boxed pizza stands in the rack, and takes that pizza.
+- Lose: the timer reaches 0 first. Stars for time left and pizzas not wasted.
 
 ## Features
 - [x] Two players, split screen, each on a gamepad or the keyboard (and mouse), with a join screen
 - [x] 3D truck with arcade racing handling: accelerate, brake to turn, slide, reset onto the road
 - [x] A kitchen that rides the truck: real inertia from braking, steering, bumps, jumps and crashes on the cook, ingredients and pizzas
-- [x] One 3D route of about 3 minutes: potholes, speed bumps, traffic, cones, oil, bends, ramps, a finish line with a deadline
+- [x] One 3D city to free-drive: potholes, speed bumps, traffic, cones, oil, ramps; six delivery destinations shown by a beacon and a HUD arrow, each with a deadline
 - [x] Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 6 orders across 4 recipes
 - [x] Team signals: horn warning for the cook, shout for the driver, an order board both see
 - [ ] Slapstick feedback: squash and stretch, the cook stumbling, splats, screen shake, sound effects and engine pitch

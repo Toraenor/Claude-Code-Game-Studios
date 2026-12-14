@@ -54,7 +54,8 @@ public static class RouteSceneBuilder
             && CreateCar("Sedan", CarKind.Sedan) && CreateCar("Van", CarKind.Van) && CreateCar("Tractor", CarKind.Tractor)
             && CreateDecor() && CreateRoute() && CreateHud();
         AssetDatabase.SaveAssets();
-        return ok && CrashChaosBuilder.Apply();
+        // The Blender models of story 011: variant prefabs and the Route prefab's variant lists
+        return ok && PropModelsBuilder.Apply() && CrashChaosBuilder.Apply();
     }
 
     /// <summary>Builds and saves the route test scene from prefab instances.</summary>
@@ -67,10 +68,8 @@ public static class RouteSceneBuilder
         // Opening a new scene unloads assets no scene uses yet, so every asset is loaded after it
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        GameObject lightObject = new GameObject("Directional Light");
-        Light light = lightObject.AddComponent<Light>();
-        light.type = LightType.Directional;
-        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        // Storybook look: sun, sky, ambient, fog and grade all come from the Atmosphere prefab (art bible, Section 2)
+        DrivingTestSceneBuilder.Instantiate("Assets/Prefabs/Atmosphere.prefab", scene);
 
         GameObject route = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "Route.prefab", scene);
         GameObject truck = DrivingTestSceneBuilder.Instantiate("Assets/Prefabs/Truck.prefab", scene);
@@ -262,7 +261,7 @@ public static class RouteSceneBuilder
         MeshFilter markings = RoadPart("Markings", root.transform, Mat("RoadLine", new Color(0.97f, 0.95f, 0.89f)));
         MeshFilter dark = RoadPart("FinishDark", root.transform, Mat("FinishDark", new Color(0.11f, 0.07f, 0.09f)));
         MeshFilter fence = RoadPart("Fence", root.transform, Mat("Fence", new Color(0.72f, 0.75f, 0.78f)));
-        Transform ground = Part("Ground", PrimitiveType.Cube, root.transform, Mat("Grass", new Color(0.56f, 0.71f, 0.35f)), new Vector3(0f, -0.03f, 0f), new Vector3(1000f, 0.02f, 1000f));
+        Transform ground = Part("Ground", PrimitiveType.Cube, root.transform, Mat("Grass", new Color(0.47f, 0.53f, 0.34f)), new Vector3(0f, -0.03f, 0f), new Vector3(1000f, 0.02f, 1000f));
 
         Transform arch = new GameObject("FinishArch").transform;
         arch.SetParent(root.transform, false);

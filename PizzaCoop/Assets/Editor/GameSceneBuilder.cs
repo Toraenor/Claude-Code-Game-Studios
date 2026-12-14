@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 /// <summary>
 /// Builds the prefabs for story 004 (GameTruck = the Truck with the kitchen mounted on it and the cook's
 /// camera, KitchenShell, CookCamera, SplitDriverHud, JoinScreen, GameRun, SplitScreenSetup),
-/// GameTuning.asset and the Game scene (Route + truck + kitchen + both cameras + driver HUD + order board
+/// GameTuning.asset and the Game scene (the city and the delivery run of story 008 + truck + kitchen + both cameras + driver HUD + order board
 /// + cook prompt + join screen), without hand-editing Unity YAML.
 /// Menus: PizzaRush/Create Game Prefabs, PizzaRush/Build Game Scene.
 /// Command line: -executeMethod GameSceneBuilder.BuildGameScene.
@@ -19,6 +19,7 @@ using UnityEngine.UIElements;
 public static class GameSceneBuilder
 {
     private const string TuningPath = "Assets/Data/GameTuning.asset";
+    private const string CityTuningPath = "Assets/Data/CityTuning.asset";
     private const string RouteTuningPath = "Assets/Data/RouteTuning.asset";
     private const string TruckTuningPath = "Assets/Data/TruckTuning.asset";
     private const string ControlsPath = "Assets/Input/PizzaRushControls.inputactions";
@@ -61,25 +62,24 @@ public static class GameSceneBuilder
         return ok;
     }
 
-    /// <summary>Builds and saves the Game scene from prefab instances, and adds it to the build.</summary>
+    /// <summary>Builds and saves the Game scene (the city with the delivery run) from prefab instances, and adds it to the build.</summary>
     [MenuItem("PizzaRush/Build Game Scene")]
     public static void BuildGameScene()
     {
-        if (!CreateGamePrefabs()) return;
+        if (!CreateGamePrefabs() || !CitySceneBuilder.CreateCityPrefabs() || !DeliveryBuilder.CreateDeliveryPrefabs()) return;
         DrivingTestSceneBuilder.EnsureFolder("Assets/Scenes");
 
         // Opening a new scene unloads assets no scene uses yet, so every asset is loaded after it
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        GameObject lightObject = new GameObject("Directional Light");
-        Light light = lightObject.AddComponent<Light>();
-        light.type = LightType.Directional;
-        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        // Storybook look: sun, sky, ambient, fog and grade all come from the Atmosphere prefab (art bible, Section 2)
+        DrivingTestSceneBuilder.Instantiate("Assets/Prefabs/Atmosphere.prefab", scene);
 
-        GameObject route = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "Route.prefab", scene);
+        GameObject city = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "City.prefab", scene);
+        GameObject delivery = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "DeliveryRun.prefab", scene);
         GameObject truck = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "GameTruck.prefab", scene);
         GameObject driverCamera = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "DriverCamera.prefab", scene);
-        GameObject hud = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SplitDriverHud.prefab", scene);
+        GameObject hud = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "DeliveryHud.prefab", scene);
         GameObject board = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SplitOrderBoard.prefab", scene);
         GameObject prompt = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "CookPrompt.prefab", scene);
         GameObject join = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "JoinScreen.prefab", scene);
@@ -87,11 +87,12 @@ public static class GameSceneBuilder
         GameObject endScreen = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "EndScreen.prefab", scene);
         GameObject gameRun = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "GameRun.prefab", scene);
         GameObject split = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SplitScreenSetup.prefab", scene);
+        CityTuning cityTuning = AssetDatabase.LoadAssetAtPath<CityTuning>(CityTuningPath);
         RouteTuning routeTuning = AssetDatabase.LoadAssetAtPath<RouteTuning>(RouteTuningPath);
         TruckTuning truckTuning = AssetDatabase.LoadAssetAtPath<TruckTuning>(TruckTuningPath);
 
-        RouteBuilder builder = route.GetComponent<RouteBuilder>();
-        RouteRun run = route.GetComponent<RouteRun>();
+        CityBuilder builder = city.GetComponent<CityBuilder>();
+        DeliveryRun run = delivery.GetComponent<DeliveryRun>();
         TruckController controller = truck.GetComponent<TruckController>();
         ChaseCamera chase = driverCamera.GetComponent<ChaseCamera>();
         Kitchen kitchen = truck.GetComponentInChildren<Kitchen>();
@@ -99,7 +100,7 @@ public static class GameSceneBuilder
         KitchenSwayGauge swayGauge = gauge.GetComponent<KitchenSwayGauge>();
         CookController cook = truck.GetComponentInChildren<CookController>();
         Camera cookCamera = truck.GetComponentInChildren<Camera>();
-        DriverHud driverHud = hud.GetComponent<DriverHud>();
+        DeliveryHud deliveryHud = hud.GetComponent<DeliveryHud>();
         OrderBoard orderBoard = board.GetComponent<OrderBoard>();
         CookPrompt cookPrompt = prompt.GetComponent<CookPrompt>();
         GameRun gameRunComponent = gameRun.GetComponent<GameRun>();
@@ -108,8 +109,12 @@ public static class GameSceneBuilder
         DrivingTestSceneBuilder.SetReference(builder, "_truck", controller);
         DrivingTestSceneBuilder.SetReference(controller, "_roadSource", builder);
         DrivingTestSceneBuilder.SetReference(chase, "_truck", controller);
-        DrivingTestSceneBuilder.SetReference(driverHud, "_run", run);
+        DrivingTestSceneBuilder.SetReference(run, "_city", builder);
+        DrivingTestSceneBuilder.SetReference(run, "_kitchen", kitchen);
+        DrivingTestSceneBuilder.SetReference(deliveryHud, "_run", run);
+        DrivingTestSceneBuilder.SetReference(deliveryHud, "_camera", driverCamera.GetComponent<Camera>());
         DrivingTestSceneBuilder.SetReference(orderBoard, "_kitchen", kitchen);
+        DrivingTestSceneBuilder.SetReference(orderBoard, "_deliveries", run);
         DrivingTestSceneBuilder.SetReference(cookPrompt, "_kitchen", kitchen);
         DrivingTestSceneBuilder.SetReference(cookPrompt, "_camera", cookCamera);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_join", join.GetComponent<JoinScreen>());
@@ -124,23 +129,21 @@ public static class GameSceneBuilder
         SetList(splitSetup, "_cookDocuments", board.GetComponent<UIDocument>(), prompt.GetComponent<UIDocument>());
         SetList(splitSetup, "_driverDocuments", hud.GetComponent<UIDocument>(), gauge.GetComponent<UIDocument>());
 
-        // Start on the road centre, facing along the road
-        float startX = RouteBuilder.CenterXAt(routeTuning, 0f);
-        float startSlope = RouteBuilder.CenterXAt(routeTuning, 0.5f) - RouteBuilder.CenterXAt(routeTuning, -0.5f);
-        float startYaw = Mathf.Atan(startSlope) * Mathf.Rad2Deg;
-        truck.transform.SetPositionAndRotation(new Vector3(startX, 0f, 0f), Quaternion.Euler(0f, startYaw, 0f));
-        Vector3 back = Quaternion.Euler(0f, startYaw, 0f) * Vector3.back * truckTuning.cameraBack;
-        driverCamera.transform.position = truck.transform.position + back + Vector3.up * truckTuning.cameraUp;
+        // Start in the right-hand lane of a street, facing +Z
+        Vector2 start = new CityLayout(cityTuning, routeTuning, 1, 1).Start;
+        truck.transform.SetPositionAndRotation(new Vector3(start.x, 0f, start.y), Quaternion.identity);
+        driverCamera.transform.position = truck.transform.position + Vector3.back * truckTuning.cameraBack + Vector3.up * truckTuning.cameraUp;
 
         if (!Linked(builder, "_truck") || !Linked(controller, "_roadSource") || !Linked(chase, "_truck") || !Linked(chase, "_tuning")
-            || !Linked(driverHud, "_run") || !Linked(run, "_route") || kitchen == null || cook == null || cookCamera == null
-            || !Linked(orderBoard, "_kitchen") || !Linked(cookPrompt, "_kitchen") || !Linked(cookPrompt, "_camera")
+            || !Linked(run, "_city") || !Linked(run, "_kitchen") || !Linked(run, "_tuning") || !Linked(run, "_beaconPrefab")
+            || !Linked(deliveryHud, "_run") || !Linked(deliveryHud, "_camera") || kitchen == null || cook == null || cookCamera == null
+            || !Linked(orderBoard, "_kitchen") || !Linked(orderBoard, "_deliveries") || !Linked(cookPrompt, "_kitchen") || !Linked(cookPrompt, "_camera")
             || !Linked(gameRunComponent, "_join") || !Linked(gameRunComponent, "_truck") || !Linked(gameRunComponent, "_cook") || !Linked(gameRunComponent, "_run")
             || !Linked(gameRunComponent, "_kitchen") || !Linked(gameRunComponent, "_endScreen") || !Linked(swayGauge, "_physics")
             || !Linked(splitSetup, "_cookCamera") || !Linked(splitSetup, "_driverCamera") || !Linked(splitSetup, "_tuning")
             || !ListLinked(splitSetup, "_cookDocuments") || !ListLinked(splitSetup, "_driverDocuments"))
         {
-            Debug.LogError("GameSceneBuilder: a scene link is missing (route truck, truck road, camera truck, HUD run, board or prompt kitchen, cook camera, game run, sway gauge or split-screen links); scene not saved.");
+            Debug.LogError("GameSceneBuilder: a scene link is missing (city truck, truck road, camera truck, delivery run, HUD run or camera, board or prompt kitchen, cook camera, game run, sway gauge or split-screen links); scene not saved.");
             return;
         }
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
