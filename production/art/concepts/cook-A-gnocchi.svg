@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="Arial, Helvetica, sans-serif">
+  <title>Cook concept A: Gnocchi</title>
+  <defs>
+    <!-- head origin = head centre. Floppy sack hat droops to the right. -->
+    <g id="headA" stroke="#2B2024" stroke-width="3" stroke-linejoin="round">
+      <circle cx="0" cy="0" r="48" fill="#F0B48A"/>
+      <circle cx="-17" cy="-2" r="11" fill="#FFF3DC"/><circle cx="17" cy="-2" r="11" fill="#FFF3DC"/>
+      <circle cx="-15" cy="0" r="5" fill="#2B2024" stroke="none"/><circle cx="19" cy="0" r="5" fill="#2B2024" stroke="none"/>
+      <path d="M-11 22 Q0 31 11 22" fill="none" stroke-linecap="round"/>
+      <path d="M-44 -18 C-48 -72 18 -92 55 -58 C86 -28 104 28 86 60 C64 50 50 10 42 -10 Q0 -32 -44 -18Z" fill="#E3A72F"/>
+      <path d="M-45 -22 Q0 -42 45 -22 L41 -6 Q0 -26 -41 -6Z" fill="#B97F1A"/>
+    </g>
+    <!-- body origin = belly centre, pear shaped -->
+    <path id="pearA" d="M0 -150 C70 -150 110 -70 115 20 C120 110 90 160 0 160 C-90 160 -120 110 -115 20 C-110 -70 -70 -150 0 -150Z" fill="#3F8F8B" stroke="#2B2024" stroke-width="3" stroke-linejoin="round"/>
+    <g id="badge1"><circle r="13" fill="#2B2024"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFF3DC">1</text></g>
+    <g id="badge2"><circle r="13" fill="#2B2024"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFF3DC">2</text></g>
+    <g id="badge3"><circle r="13" fill="#2B2024"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFF3DC">3</text></g>
+  </defs>
+
+  <rect width="1200" height="790" fill="#EDE6D6"/>
+  <text x="30" y="40" font-size="28" font-weight="bold" fill="#2B2024">A  "Gnocchi"  -  the walking dumpling</text>
+  <text x="30" y="64" font-size="14" fill="#5B3A5E">Squash and slide. Pear body, tiny head, floppy sack hat, noodle arms. Source: production/art/cook-concepts.md</text>
+
+  <!-- ===== FRONT PANEL ===== -->
+  <rect x="30" y="80" width="400" height="540" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="44" y="102" font-size="14" font-weight="bold" fill="#5B3A5E">FRONT VIEW</text>
+  <ellipse cx="230" cy="598" rx="120" ry="14" fill="#2B2024" opacity="0.12"/>
+  <!-- legs + shoes -->
+  <path d="M190 540 L186 584" stroke="#F0B48A" stroke-width="22" stroke-linecap="round"/>
+  <path d="M270 540 L274 584" stroke="#F0B48A" stroke-width="22" stroke-linecap="round"/>
+  <ellipse cx="180" cy="591" rx="30" ry="12" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+  <ellipse cx="280" cy="591" rx="30" ry="12" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+  <!-- noodle arms hanging to the floor -->
+  <path d="M135 330 C75 385 75 480 100 540" fill="none" stroke="#3F8F8B" stroke-width="24" stroke-linecap="round"/>
+  <path d="M325 330 C385 385 385 480 360 540" fill="none" stroke="#3F8F8B" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="100" cy="556" r="19" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+  <circle cx="360" cy="556" r="19" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+  <!-- belly -->
+  <use href="#pearA" x="230" y="400"/>
+  <ellipse cx="230" cy="440" rx="70" ry="75" fill="#2B2024" opacity="0.07"/>
+  <path d="M190 470 Q230 495 270 470" fill="none" stroke="#2B2024" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+  <use href="#headA" x="230" y="240"/>
+  <use href="#badge1" x="338" y="196"/>
+  <use href="#badge2" x="230" y="352"/>
+  <use href="#badge3" x="76" y="470"/>
+
+  <!-- ===== TOP-DOWN PANEL ===== -->
+  <rect x="450" y="80" width="290" height="540" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="464" y="102" font-size="14" font-weight="bold" fill="#5B3A5E">TOP-DOWN (game camera), facing up</text>
+  <g transform="translate(595 330)" stroke="#2B2024" stroke-width="3" stroke-linejoin="round">
+    <ellipse cx="0" cy="20" rx="125" ry="105" fill="#2B2024" opacity="0.1" stroke="none"/>
+    <!-- feet peek out in front -->
+    <ellipse cx="-38" cy="-96" rx="24" ry="30" fill="#5B3A5E"/>
+    <ellipse cx="38" cy="-96" rx="24" ry="30" fill="#5B3A5E"/>
+    <!-- long noodle arms -->
+    <path d="M-72 -5 C-135 0 -158 50 -132 110" fill="none" stroke="#3F8F8B" stroke-width="26" stroke-linecap="round"/>
+    <path d="M72 -5 C135 0 158 50 132 110" fill="none" stroke="#3F8F8B" stroke-width="26" stroke-linecap="round"/>
+    <circle cx="-132" cy="116" r="21" fill="#5B3A5E"/>
+    <circle cx="132" cy="116" r="21" fill="#5B3A5E"/>
+    <!-- big blob body -->
+    <ellipse cx="0" cy="5" rx="98" ry="88" fill="#3F8F8B"/>
+    <ellipse cx="0" cy="15" rx="60" ry="52" fill="#2B2024" opacity="0.07" stroke="none"/>
+    <!-- hat tail draping behind to the right (the "tail" of the silhouette) -->
+    <path d="M-22 -48 C42 -62 96 -10 122 70 C130 104 100 108 92 82 C72 36 34 10 -24 -10Z" fill="#E3A72F"/>
+    <!-- head + crown -->
+    <circle cx="0" cy="-34" r="36" fill="#F0B48A"/>
+    <circle cx="0" cy="-26" r="31" fill="#E3A72F"/>
+    <circle cx="0" cy="-26" r="31" fill="none" stroke="#B97F1A" stroke-width="9"/>
+    <circle cx="-14" cy="-60" r="9" fill="#FFF3DC" stroke-width="2.5"/><circle cx="14" cy="-60" r="9" fill="#FFF3DC" stroke-width="2.5"/>
+    <circle cx="-14" cy="-62" r="4" fill="#2B2024" stroke="none"/><circle cx="14" cy="-62" r="4" fill="#2B2024" stroke="none"/>
+  </g>
+  <path d="M595 205 L595 175 M585 188 L595 175 L605 188" stroke="#5B3A5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <text x="595" y="168" text-anchor="middle" font-size="12" fill="#5B3A5E">front</text>
+  <text x="595" y="510" text-anchor="middle" font-size="13" fill="#2B2024">Reads as: big round blob + hat tail + two long arm lines</text>
+  <text x="595" y="530" text-anchor="middle" font-size="12" fill="#5B3A5E">Widest at the belly; keep the collision capsule as is.</text>
+  <use href="#badge1" x="700" y="395"/>
+
+  <!-- ===== CALLOUT: CARRY ===== -->
+  <rect x="760" y="80" width="410" height="250" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="774" y="102" font-size="14" font-weight="bold" fill="#5B3A5E">POSE: CARRYING A PIZZA BOX</text>
+  <g transform="translate(880 208) scale(0.5)">
+    <ellipse cx="0" cy="198" rx="120" ry="14" fill="#2B2024" opacity="0.12"/>
+    <path d="M-45 140 L-48 184" stroke="#F0B48A" stroke-width="22" stroke-linecap="round"/>
+    <path d="M45 140 L48 184" stroke="#F0B48A" stroke-width="22" stroke-linecap="round"/>
+    <ellipse cx="-52" cy="191" rx="30" ry="12" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+    <ellipse cx="52" cy="191" rx="30" ry="12" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+    <use href="#pearA" x="0" y="0"/>
+    <ellipse cx="0" cy="40" rx="70" ry="75" fill="#2B2024" opacity="0.07"/>
+    <!-- pushed-out belly bulge -->
+    <path d="M-90 -10 C-110 70 110 70 90 -10" fill="none" stroke="#2B2024" stroke-width="3" opacity="0.35"/>
+    <!-- box -->
+    <rect x="-98" y="-18" width="196" height="46" rx="4" fill="#F4E7C8" stroke="#2B2024" stroke-width="4"/>
+    <path d="M-98 -2 L98 -2" stroke="#B97F1A" stroke-width="3"/>
+    <text x="0" y="20" text-anchor="middle" font-size="20" font-weight="bold" fill="#B97F1A">PIZZA</text>
+    <!-- arms hugging -->
+    <path d="M-105 -90 C-150 -20 -135 20 -98 12" fill="none" stroke="#3F8F8B" stroke-width="26" stroke-linecap="round"/>
+    <path d="M105 -90 C150 -20 135 20 98 12" fill="none" stroke="#3F8F8B" stroke-width="26" stroke-linecap="round"/>
+    <circle cx="-96" cy="14" r="20" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+    <circle cx="96" cy="14" r="20" fill="#5B3A5E" stroke="#2B2024" stroke-width="3"/>
+    <use href="#headA" x="0" y="-162"/>
+  </g>
+  <text x="1160" y="140" text-anchor="end" font-size="13" fill="#2B2024">Box cradled in front of the belly,</text>
+  <text x="1160" y="158" text-anchor="end" font-size="13" fill="#2B2024">belly pushes out.</text>
+  <text x="1160" y="176" text-anchor="end" font-size="12" fill="#5B3A5E">HandAnchor_R on the side so the</text>
+  <text x="1160" y="192" text-anchor="end" font-size="12" fill="#5B3A5E">belly never hides the item.</text>
+
+  <!-- ===== CALLOUT: STUMBLE ===== -->
+  <rect x="760" y="370" width="410" height="250" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="774" y="392" font-size="14" font-weight="bold" fill="#5B3A5E">POSE: STUMBLE, BELLY-SLIDE</text>
+  <g transform="translate(965 520)" stroke="#2B2024" stroke-width="3" stroke-linejoin="round">
+    <ellipse cx="0" cy="62" rx="150" ry="12" fill="#2B2024" opacity="0.12" stroke="none"/>
+    <!-- speed lines -->
+    <path d="M-190 20 L-130 20 M-200 44 L-120 44 M-180 -4 L-120 -4" stroke="#5B3A5E" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.6"/>
+    <!-- legs kicked up behind -->
+    <path d="M-70 10 C-100 -20 -118 -40 -112 -66" fill="none" stroke="#F0B48A" stroke-width="20" stroke-linecap="round"/>
+    <path d="M-50 20 C-80 0 -92 -20 -80 -50" fill="none" stroke="#F0B48A" stroke-width="20" stroke-linecap="round"/>
+    <ellipse cx="-112" cy="-76" rx="12" ry="26" transform="rotate(-18 -112 -76)" fill="#5B3A5E"/>
+    <ellipse cx="-80" cy="-60" rx="12" ry="26" transform="rotate(-18 -80 -60)" fill="#5B3A5E"/>
+    <!-- flat belly -->
+    <ellipse cx="0" cy="22" rx="98" ry="42" fill="#3F8F8B"/>
+    <ellipse cx="0" cy="34" rx="70" ry="20" fill="#2B2024" opacity="0.08" stroke="none"/>
+    <!-- arms trailing back along the floor -->
+    <path d="M10 40 C-60 70 -120 66 -170 56" fill="none" stroke="#3F8F8B" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="-176" cy="56" r="17" fill="#5B3A5E"/>
+    <!-- head up front, hat flying -->
+    <g transform="translate(118 8) scale(0.72)">
+      <use href="#headA"/>
+    </g>
+    <path d="M150 -50 l6 -16 l6 16 l16 6 l-16 6 l-6 16 l-6 -16 l-16 -6z" fill="#E3A72F" stroke-width="2"/>
+    <path d="M60 -36 l5 -12 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5z" fill="#E3A72F" stroke-width="2"/>
+  </g>
+  <text x="780" y="418" font-size="13" fill="#2B2024">Face-plant, then slides on the belly like a</text>
+  <text x="780" y="435" font-size="13" fill="#2B2024">bowling ball. Arms trail, legs kick up.</text>
+  <text x="780" y="602" font-size="12" fill="#5B3A5E">Recovery: pops up with a squash.</text>
+
+  <!-- ===== TRAITS + PALETTE ===== -->
+  <rect x="30" y="636" width="1140" height="136" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="46" y="660" font-size="14" font-weight="bold" fill="#5B3A5E">COMIC TRAITS</text>
+  <text x="46" y="684" font-size="14" fill="#2B2024"><tspan font-weight="bold">1  Floppy hat</tspan> - three-part spring chain, lags and swings.</text>
+  <text x="46" y="708" font-size="14" fill="#2B2024"><tspan font-weight="bold">2  Belly squash</tspan> - flattens and bulges on brake, bump, landing.</text>
+  <text x="46" y="732" font-size="14" fill="#2B2024"><tspan font-weight="bold">3  Noodle arms</tspan> - stretch toward items, trail loose when running.</text>
+  <text x="46" y="756" font-size="12" fill="#5B3A5E">Flat colour, no UVs, rubber-hose limbs in 4 to 6 segments. No tall toque, no white gloves, no pie eyes.</text>
+
+  <g font-size="11" fill="#2B2024" text-anchor="middle">
+    <rect x="690" y="650" width="58" height="46" rx="6" fill="#3F8F8B" stroke="#2B2024"/><text x="719" y="712">#3F8F8B</text><text x="719" y="726" fill="#5B3A5E">body</text>
+    <rect x="760" y="650" width="58" height="46" rx="6" fill="#F0B48A" stroke="#2B2024"/><text x="789" y="712">#F0B48A</text><text x="789" y="726" fill="#5B3A5E">skin</text>
+    <rect x="830" y="650" width="58" height="46" rx="6" fill="#E3A72F" stroke="#2B2024"/><text x="859" y="712">#E3A72F</text><text x="859" y="726" fill="#5B3A5E">hat</text>
+    <rect x="900" y="650" width="58" height="46" rx="6" fill="#B97F1A" stroke="#2B2024"/><text x="929" y="712">#B97F1A</text><text x="929" y="726" fill="#5B3A5E">hat band</text>
+    <rect x="970" y="650" width="58" height="46" rx="6" fill="#5B3A5E" stroke="#2B2024"/><text x="999" y="712">#5B3A5E</text><text x="999" y="726" fill="#5B3A5E">hands, shoes</text>
+    <rect x="1040" y="650" width="58" height="46" rx="6" fill="#FFF3DC" stroke="#2B2024"/><text x="1069" y="712">#FFF3DC</text><text x="1069" y="726" fill="#5B3A5E">eyes</text>
+    <rect x="1110" y="650" width="46" height="46" rx="6" fill="#2B2024" stroke="#2B2024"/><text x="1133" y="712">#2B2024</text><text x="1133" y="726" fill="#5B3A5E">pupils</text>
+  </g>
+</svg>

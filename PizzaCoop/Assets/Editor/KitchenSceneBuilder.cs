@@ -45,7 +45,7 @@ public static class KitchenSceneBuilder
         if (AssetDatabase.LoadAssetAtPath<KitchenPhysicsTuning>(PhysicsTuningPath) == null)
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<KitchenPhysicsTuning>(), PhysicsTuningPath);
 
-        bool ok = CreateItemVisuals() && CreateCook() && CreateKitchen() && AddPhysicsToKitchen() && CreateTestTruck()
+        bool ok = CreateItemVisuals() && CreateCook() && CookCharacterBuilder.Apply() && CreateKitchen() && AddPhysicsToKitchen() && CreateTestTruck()
             && CreateUi("OrderBoard", typeof(OrderBoard)) && CreateUi("CookPrompt", typeof(CookPrompt));
         AssetDatabase.SaveAssets();
         return ok;

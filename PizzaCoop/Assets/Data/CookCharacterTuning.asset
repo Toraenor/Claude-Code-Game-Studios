@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e80d7d971c8db1c4fac156af611c9820, type: 3}
+  m_Name: CookCharacterTuning
+  m_EditorClassIdentifier: Assembly-CSharp::CookCharacterTuning
+  poseSharpness: 14
+  springStep: 0.008
+  breathSpeed: 0.45
+  breathSquash: 0.03
+  lookAroundYaw: 28
+  lookAroundSpeed: 0.2
+  restArmOut: 8
+  idleArmSway: 4
+  stepsPerMetre: 0.73
+  maxCyclesPerSecond: 2.2
+  legSwing: 28
+  armSwing: 20
+  waddleRoll: 5
+  waddleBob: 0.05
+  stepSquash: 0.05
+  standSpeed: 0.15
+  fullSpeed: 0
+  reachMaxSpeed: 0.6
+  reachArm: 85
+  reachStretch: 0.35
+  reachLean: 9
+  reachPulse: 0.12
+  reachPulseSpeed: 3
+  carryArmRight: 70
+  carryArmLeft: 35
+  carryLean: -3
+  heldOffset: {x: 0, y: 0.02, z: 0}
+  joltLeanPerAccel: 0.45
+  joltLeanMax: 28
+  flailThreshold: 8
+  flailFull: 40
+  flailArm: 70
+  flailSpeed: 5
+  flailDecaySeconds: 0.35
+  leanStiffness: 140
+  leanDamping: 11
+  accelSmoothing: 10
+  stumbleTilt: 58
+  stumbleDrop: 0.12
+  stumbleArms: 125
+  stumbleKick: 40
+  stumbleKickSpeed: 6
+  stumbleSquash: 0.12
+  stumbleRecoverLead: 0.12
+  airArms: 165
+  airFlutter: 18
+  airFlutterSpeed: 8
+  airLegs: 30
+  airLegSpeed: 7
+  airStretch: 0.1
+  airHeadPitch: -18
+  landSquash: 0.2
+  landSquashDecay: 7
+  oopsSeconds: 0.8
+  oopsArms: 120
+  oopsHeadShake: 25
+  oopsShakeSpeed: 4
+  oopsLean: -10
+  oopsSquash: 0.08
+  hatStiffness: 90
+  hatDamping: 5
+  hatTiltPerAccel: 0.9
+  hatTiltMax: 40
+  earStiffness: 120
+  earDamping: 4.5
+  earTiltPerAccel: 1.3
+  earTiltMax: 55
+  earFlapPerAccel: 2
+  tailStiffness: 70
+  tailDamping: 4
+  tailSwingPerAccel: 1.1
+  tailSwingMax: 45
+  tailWagWalk: 10
+  tailIdleSway: 5
+  verticalShare: 0.5

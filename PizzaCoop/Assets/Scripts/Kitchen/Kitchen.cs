@@ -58,6 +58,7 @@ public class Kitchen : MonoBehaviour
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
     private CookController _cook;
+    private CookCharacter _character;
     private KitchenStation[] _bins;
     private KitchenStation _counter;
     private KitchenStation _oven;
@@ -102,9 +103,13 @@ public class Kitchen : MonoBehaviour
     /// <summary>Raised with a short message for the players and whether it is good news.</summary>
     public event Action<string, bool> Said;
 
+    /// <summary>Raised when the cook loses what they hold (<see cref="DropHeld"/>); the cook's character plays its "oops" (story 013).</summary>
+    public event Action HeldDropped;
+
     private void Awake()
     {
         _cook = GetComponentInChildren<CookController>();
+        _character = _cook != null ? _cook.GetComponent<CookCharacter>() : null;   // optional (story 013)
         _stations = GetComponentsInChildren<KitchenStation>();
         _bins = _stations.Where(s => s.Kind == StationKind.Bin).ToArray();
         _counter = _stations.FirstOrDefault(s => s.Kind == StationKind.Counter);
@@ -310,6 +315,21 @@ public class Kitchen : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Delivers one boxed pizza from the rack (the last box, as when a box falls): it leaves the kitchen and its order
+    /// shows as delivered (story 008). Returns false when the rack is empty; otherwise the order's index.
+    /// </summary>
+    public bool TryDeliverFromRack(out int orderIndex)
+    {
+        int last = Array.FindLastIndex(_rackBoxes, b => b != null);
+        orderIndex = -1;
+        if (last < 0) return false;
+        orderIndex = _rackBoxes[last].Order;
+        _rackBoxes[last] = null;
+        Orders.Deliver(orderIndex);
+        return true;
+    }
+
     /// <summary>Knocks what the cook holds out of their hands: it flies ahead of the cook as a loose item.</summary>
     public void DropHeld()
     {
@@ -321,6 +341,7 @@ public class Kitchen : MonoBehaviour
         Vector2 velocity = _cook.Velocity + _cook.Facing * t.knockPush;
         _loose.Add(new LooseItem(Held, new Vector3(at.x, _cook.Height + t.dropHeight, at.y), new Vector3(velocity.x, t.knockLift, velocity.y)));
         Held = null;
+        HeldDropped?.Invoke();
         Said?.Invoke("Whoa!", false);
     }
 
@@ -377,8 +398,14 @@ public class Kitchen : MonoBehaviour
         _live.Clear();
         if (Held != null)
         {
-            Vector2 at = _cook.Position + _cook.Facing * _carryAhead;
-            Show(Held, new Vector3(at.x, _cook.Height + _carryHeight, at.y));
+            // Story 013: with a cook character (HandAnchor_R) the item sits in the right hand; otherwise ahead of the cook as before
+            if (_character != null && _character.TryGetHeldPosition(out Vector3 hand))
+                Show(Held, transform.InverseTransformPoint(hand));
+            else
+            {
+                Vector2 at = _cook.Position + _cook.Facing * _carryAhead;
+                Show(Held, new Vector3(at.x, _cook.Height + _carryHeight, at.y));
+            }
         }
         foreach (LooseItem lying in _loose) Show(lying.Item, lying.Position);
         if (!Oven.IsEmpty)

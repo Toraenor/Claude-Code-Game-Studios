@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="Arial, Helvetica, sans-serif">
+  <title>Cook concept B: Mama Mozza</title>
+  <defs>
+    <!-- head origin = face centre. Hair cloud, bun, side curls, hairband, round glasses. -->
+    <g id="headB" stroke="#2B2024" stroke-width="3" stroke-linejoin="round">
+      <circle cx="-102" cy="6" r="30" fill="#B7A6C9"/>
+      <circle cx="102" cy="6" r="30" fill="#B7A6C9"/>
+      <circle cx="0" cy="-34" r="92" fill="#B7A6C9"/>
+      <circle cx="0" cy="-132" r="48" fill="#B7A6C9"/>
+      <path d="M-44 -122 Q0 -98 44 -122" fill="none" stroke="#8DAA7A" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="0" cy="0" r="43" fill="#E0A07C"/>
+      <path d="M-43 -12 Q0 -62 43 -12 Q0 -36 -43 -12Z" fill="#B7A6C9"/>
+      <path d="M-42 -22 Q0 -52 42 -22" fill="none" stroke="#8DAA7A" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="-26" cy="14" r="8" fill="#D9776B" stroke="none"/><circle cx="26" cy="14" r="8" fill="#D9776B" stroke="none"/>
+      <circle cx="-17" cy="-4" r="17" fill="#FFF3DC"/><circle cx="17" cy="-4" r="17" fill="#FFF3DC"/>
+      <path d="M-1 -4 L1 -4" stroke-width="4"/>
+      <circle cx="-16" cy="-3" r="6" fill="#2B2024" stroke="none"/><circle cx="18" cy="-3" r="6" fill="#2B2024" stroke="none"/>
+      <path d="M-9 24 Q0 31 9 24" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="badge1"><circle r="13" fill="#2B2024"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFF3DC">1</text></g>
+    <g id="badge2"><circle r="13" fill="#2B2024"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFF3DC">2</text></g>
+    <g id="badge3"><circle r="13" fill="#2B2024"/><text y="5" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFF3DC">3</text></g>
+  </defs>
+
+  <rect width="1200" height="790" fill="#EDE6D6"/>
+  <text x="30" y="40" font-size="28" font-weight="bold" fill="#2B2024">B  "Mama Mozza"  -  the hair-cloud grandmother</text>
+  <text x="30" y="64" font-size="14" fill="#7A3E6B">Secondary motion. Giant hair cloud, narrow waist, bell skirt, bug eyes behind round glasses. Source: production/art/cook-concepts.md</text>
+
+  <!-- ===== FRONT ===== -->
+  <rect x="30" y="80" width="400" height="540" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="44" y="102" font-size="14" font-weight="bold" fill="#7A3E6B">FRONT VIEW</text>
+  <ellipse cx="230" cy="600" rx="140" ry="13" fill="#2B2024" opacity="0.12"/>
+  <!-- thin legs + shoes -->
+  <path d="M200 500 L196 580" stroke="#E0A07C" stroke-width="14" stroke-linecap="round"/>
+  <path d="M260 500 L264 580" stroke="#E0A07C" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="186" cy="589" rx="28" ry="12" fill="#2F5E5B" stroke="#2B2024" stroke-width="3"/>
+  <ellipse cx="274" cy="589" rx="28" ry="12" fill="#2F5E5B" stroke="#2B2024" stroke-width="3"/>
+  <!-- skirt (bell) -->
+  <path d="M185 395 L275 395 C300 440 345 490 365 520 Q230 548 95 520 C115 490 160 440 185 395Z" fill="#7A3E6B" stroke="#2B2024" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M120 505 Q230 530 340 505" fill="none" stroke="#2B2024" stroke-width="3" opacity="0.35"/>
+  <rect x="205" y="440" width="50" height="34" rx="6" fill="#2B2024" opacity="0.12"/>
+  <!-- arm left (hand on hip) -->
+  <path d="M188 332 C150 345 138 385 168 410" fill="none" stroke="#E3A72F" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="171" cy="412" r="12" fill="#E0A07C" stroke="#2B2024" stroke-width="3"/>
+  <!-- arm right raised with ladle -->
+  <path d="M272 332 C320 330 345 300 345 250" fill="none" stroke="#E3A72F" stroke-width="20" stroke-linecap="round"/>
+  <path d="M345 252 L345 150" stroke="#2F5E5B" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="345" cy="140" rx="22" ry="16" fill="#2F5E5B" stroke="#2B2024" stroke-width="3"/>
+  <circle cx="345" cy="252" r="13" fill="#E0A07C" stroke="#2B2024" stroke-width="3"/>
+  <!-- waist + blouse (narrow) -->
+  <path d="M182 322 Q176 360 195 396 L265 396 Q284 360 278 322 Q230 310 182 322Z" fill="#E3A72F" stroke="#2B2024" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M200 396 L260 396" stroke="#7A3E6B" stroke-width="8"/>
+  <!-- head on top of hair cloud -->
+  <use href="#headB" x="230" y="285"/>
+  <use href="#badge1" x="230" y="128"/>
+  <use href="#badge2" x="108" y="500"/>
+  <use href="#badge3" x="281" y="270"/>
+
+  <!-- ===== TOP-DOWN ===== -->
+  <rect x="450" y="80" width="290" height="540" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="464" y="102" font-size="14" font-weight="bold" fill="#7A3E6B">TOP-DOWN (game camera), facing up</text>
+  <g transform="translate(595 335)" stroke="#2B2024" stroke-width="3" stroke-linejoin="round">
+    <circle cx="0" cy="6" r="140" fill="#2B2024" opacity="0.08" stroke="none"/>
+    <!-- shoes peek out front -->
+    <ellipse cx="-28" cy="-132" rx="18" ry="24" fill="#2F5E5B"/><ellipse cx="28" cy="-132" rx="18" ry="24" fill="#2F5E5B"/>
+    <!-- skirt ring -->
+    <circle cx="0" cy="0" r="124" fill="#7A3E6B"/>
+    <circle cx="0" cy="0" r="100" fill="#2B2024" opacity="0.12" stroke="none"/>
+    <!-- ladle arm -->
+    <path d="M60 -10 C100 -20 130 -60 142 -110" fill="none" stroke="#E3A72F" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="142" cy="-112" r="12" fill="#E0A07C"/>
+    <path d="M142 -112 L160 -170" stroke="#2F5E5B" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="163" cy="-180" rx="17" ry="13" fill="#2F5E5B"/>
+    <!-- hair circle and curls -->
+    <circle cx="-100" cy="14" r="28" fill="#B7A6C9"/><circle cx="100" cy="14" r="28" fill="#B7A6C9"/>
+    <circle cx="0" cy="0" r="92" fill="#B7A6C9"/>
+    <!-- face rim and glasses bulging forward -->
+    <ellipse cx="0" cy="-88" rx="36" ry="16" fill="#E0A07C"/>
+    <circle cx="-15" cy="-98" r="14" fill="#FFF3DC"/><circle cx="15" cy="-98" r="14" fill="#FFF3DC"/>
+    <circle cx="-15" cy="-104" r="5" fill="#2B2024" stroke="none"/><circle cx="15" cy="-104" r="5" fill="#2B2024" stroke="none"/>
+    <!-- bun with band -->
+    <circle cx="0" cy="8" r="46" fill="#B7A6C9"/>
+    <circle cx="0" cy="8" r="46" fill="none" stroke="#8DAA7A" stroke-width="10"/>
+    <circle cx="0" cy="8" r="20" fill="#B7A6C9" stroke-width="2.5"/>
+  </g>
+  <text x="595" y="510" text-anchor="middle" font-size="13" fill="#2B2024">Reads as: big hair circle inside a skirt ring</text>
+  <text x="595" y="530" text-anchor="middle" font-size="12" fill="#7A3E6B">Widest at the top = best camera read of the three.</text>
+  <use href="#badge1" x="690" y="330"/>
+  <use href="#badge2" x="500" y="460"/>
+
+  <!-- ===== CARRY ===== -->
+  <rect x="760" y="80" width="410" height="250" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="774" y="102" font-size="14" font-weight="bold" fill="#7A3E6B">POSE: CARRYING A PIZZA BOX (waitress tray)</text>
+  <g transform="translate(1010 245) scale(0.42)">
+    <ellipse cx="0" cy="190" rx="130" ry="12" fill="#2B2024" opacity="0.12"/>
+    <path d="M-30 100 L-34 175" stroke="#E0A07C" stroke-width="14" stroke-linecap="round"/>
+    <path d="M30 100 L34 175" stroke="#E0A07C" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="-44" cy="184" rx="28" ry="12" fill="#2F5E5B" stroke="#2B2024" stroke-width="3"/>
+    <ellipse cx="44" cy="184" rx="28" ry="12" fill="#2F5E5B" stroke="#2B2024" stroke-width="3"/>
+    <path d="M-45 -25 L45 -25 C70 20 115 70 135 100 Q0 128 -135 100 C-115 70 -70 20 -45 -25Z" fill="#7A3E6B" stroke="#2B2024" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-48 -98 Q-54 -60 -35 -24 L35 -24 Q54 -60 48 -98 Q0 -110 -48 -98Z" fill="#E3A72F" stroke="#2B2024" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-50 -88 C-95 -70 -88 -30 -66 -12" fill="none" stroke="#E3A72F" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="-66" cy="-10" r="12" fill="#E0A07C" stroke="#2B2024" stroke-width="3"/>
+    <!-- raised arm, elbow out -->
+    <path d="M50 -88 C120 -70 205 -70 205 -170" fill="none" stroke="#E3A72F" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="205" cy="-178" r="14" fill="#E0A07C" stroke="#2B2024" stroke-width="3"/>
+    <rect x="148" y="-228" width="118" height="46" rx="5" fill="#F4E7C8" stroke="#2B2024" stroke-width="5"/>
+    <path d="M148 -210 L266 -210" stroke="#B97F1A" stroke-width="4"/>
+    <text x="207" y="-190" text-anchor="middle" font-size="24" font-weight="bold" fill="#B97F1A">PIZZA</text>
+    <use href="#headB" x="0" y="-150"/>
+  </g>
+  <text x="776" y="140" font-size="12" fill="#2B2024">Box held high on a flat</text>
+  <text x="776" y="157" font-size="12" fill="#2B2024">palm, elbow out.</text>
+  <text x="776" y="174" font-size="12" fill="#2B2024">Hair bobs half a beat late.</text>
+
+  <!-- ===== STUMBLE ===== -->
+  <rect x="760" y="370" width="410" height="250" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="774" y="392" font-size="14" font-weight="bold" fill="#7A3E6B">POSE: STUMBLE, SITS ON THE SKIRT</text>
+  <g transform="translate(965 520)" stroke="#2B2024" stroke-width="3" stroke-linejoin="round">
+    <ellipse cx="0" cy="62" rx="150" ry="10" fill="#2B2024" opacity="0.12" stroke="none"/>
+    <!-- shoes kicked out sideways -->
+    <ellipse cx="-138" cy="40" rx="30" ry="12" transform="rotate(-20 -138 40)" fill="#2F5E5B"/>
+    <ellipse cx="138" cy="40" rx="30" ry="12" transform="rotate(20 138 40)" fill="#2F5E5B"/>
+    <!-- collapsed bell -->
+    <path d="M-120 58 C-120 20 -70 20 -40 8 L40 8 C70 20 120 20 120 58 Q0 78 -120 58Z" fill="#7A3E6B"/>
+    <path d="M-70 40 Q0 56 70 40" fill="none" opacity="0.35"/>
+    <!-- torso leaning, arms flung -->
+    <path d="M-30 12 Q-34 -22 -22 -44 L22 -44 Q34 -22 30 12Z" fill="#E3A72F"/>
+    <path d="M-24 -38 C-70 -50 -90 -80 -84 -108" fill="none" stroke="#E3A72F" stroke-width="16" stroke-linecap="round"/>
+    <path d="M24 -38 C70 -50 90 -80 84 -108" fill="none" stroke="#E3A72F" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="-84" cy="-114" r="11" fill="#E0A07C"/><circle cx="84" cy="-114" r="11" fill="#E0A07C"/>
+    <!-- head, hair landing last and tilted -->
+    <g transform="translate(6 -78) rotate(14) scale(0.5)"><use href="#headB"/></g>
+    <path d="M100 -90 l6 -14 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6z" fill="#8DAA7A" stroke-width="2"/>
+    <path d="M-118 -70 l5 -12 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5z" fill="#8DAA7A" stroke-width="2"/>
+  </g>
+  <text x="780" y="418" font-size="13" fill="#2B2024">Spins, sits down hard, the bell skirt collapses,</text>
+  <text x="780" y="435" font-size="13" fill="#2B2024">hair lands last on top.</text>
+
+  <!-- ===== TRAITS + PALETTE ===== -->
+  <rect x="30" y="636" width="1140" height="136" rx="10" fill="#F7F1E3" stroke="#CFC6B0"/>
+  <text x="46" y="660" font-size="14" font-weight="bold" fill="#7A3E6B">COMIC TRAITS</text>
+  <text x="46" y="684" font-size="14" fill="#2B2024"><tspan font-weight="bold">1  Hair cloud</tspan> - big bun + 2 spring curls, lags and overshoots.</text>
+  <text x="46" y="708" font-size="14" fill="#2B2024"><tspan font-weight="bold">2  Bell skirt</tspan> - ring-shaped apron swings out on swerves.</text>
+  <text x="46" y="732" font-size="14" fill="#2B2024"><tspan font-weight="bold">3  Bug eyes + ladle</tspan> - glasses bulge, pupils swell on a jolt.</text>
+  <text x="46" y="756" font-size="12" fill="#7A3E6B">Risk: granny cliche; skirt hides the legs, so the waddle leans on skirt and shoes.</text>
+
+  <g font-size="11" fill="#2B2024" text-anchor="middle">
+    <rect x="620" y="650" width="58" height="46" rx="6" fill="#B7A6C9" stroke="#2B2024"/><text x="649" y="712">#B7A6C9</text><text x="649" y="726" fill="#7A3E6B">hair</text>
+    <rect x="688" y="650" width="58" height="46" rx="6" fill="#8DAA7A" stroke="#2B2024"/><text x="717" y="712">#8DAA7A</text><text x="717" y="726" fill="#7A3E6B">hairband</text>
+    <rect x="756" y="650" width="58" height="46" rx="6" fill="#7A3E6B" stroke="#2B2024"/><text x="785" y="712">#7A3E6B</text><text x="785" y="726" fill="#7A3E6B">skirt</text>
+    <rect x="824" y="650" width="58" height="46" rx="6" fill="#E3A72F" stroke="#2B2024"/><text x="853" y="712">#E3A72F</text><text x="853" y="726" fill="#7A3E6B">blouse</text>
+    <rect x="892" y="650" width="58" height="46" rx="6" fill="#E0A07C" stroke="#2B2024"/><text x="921" y="712">#E0A07C</text><text x="921" y="726" fill="#7A3E6B">skin</text>
+    <rect x="960" y="650" width="58" height="46" rx="6" fill="#D9776B" stroke="#2B2024"/><text x="989" y="712">#D9776B</text><text x="989" y="726" fill="#7A3E6B">cheeks</text>
+    <rect x="1028" y="650" width="58" height="46" rx="6" fill="#2F5E5B" stroke="#2B2024"/><text x="1057" y="712">#2F5E5B</text><text x="1057" y="726" fill="#7A3E6B">shoes</text>
+    <rect x="1096" y="650" width="58" height="46" rx="6" fill="#FFF3DC" stroke="#2B2024"/><text x="1125" y="712">#FFF3DC</text><text x="1125" y="726" fill="#7A3E6B">eyes</text>
+  </g>
+</svg>

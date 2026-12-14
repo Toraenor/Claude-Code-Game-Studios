@@ -23,6 +23,9 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 005 | The kitchen rides the truck + win/lose | Integration | Complete | N/A (minimal) |
 | 006 | Crash chaos | Logic + Visual/Feel | Complete | N/A (minimal) |
 | 007 | The city and free driving | Integration + Visual/Feel | Complete | N/A (minimal) |
-| 008 | The destination marker, deliveries and the timer | Integration + UI + Visual/Feel | Ready | N/A (minimal) |
+| 008 | The destination marker, deliveries and the timer | Integration + UI + Visual/Feel | Complete | N/A (minimal) |
 | 009 | Nervous handling | Logic + Visual/Feel | Complete | N/A (minimal) |
 | 010 | Real models for the truck and the street lamp | Visual/Feel | Complete | N/A (minimal) |
+| 011 | Blender models and variations for the placeholder props | Visual/Feel | Complete | N/A (minimal) |
+| 012 | A customer waits at each delivery stop | Integration + Visual/Feel | Complete | N/A (minimal) |
+| 013 | The cook gets a funny 3D character of their own | Visual/Feel | Complete | N/A (minimal) |
