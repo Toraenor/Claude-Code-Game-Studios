@@ -36,13 +36,13 @@ def _bevel(o, width, segments):
 
 def rbox(name, size, loc, mat, parent, bevel=0.08, seg=2, rotation=(0, 0, 0)):
     """Box with rounded edges; the bevel never exceeds 45% of the thinnest side."""
-    o = box(name, size, loc, mat, parent, rotation)
+    o = box(name, size, loc, mat, parent, rotation, soft=False)
     _bevel(o, min(bevel, min(size) * 0.45), 1 if min(size) < 0.2 else seg)
     return o
 
 
 def rcyl(name, radius, depth, loc, mat, parent, rotation=(0, 0, 0), verts=20, bevel=0.03, seg=2):
-    o = cylinder(name, radius, depth, loc, mat, parent, rotation, verts)
+    o = cylinder(name, radius, depth, loc, mat, parent, rotation, verts, soft=False)
     _bevel(o, min(bevel, radius * 0.45, depth * 0.45), seg)
     return o
 
@@ -112,12 +112,12 @@ def build():
     root = empty("PizzaTruck")
 
     # ---- chassis / underbody
-    rbox("Chassis", (2.3, 6.1, 0.35), (0, 0.0, 0.78), dark, root, 0.1, 2)
+    rbox("Chassis", (2.3, 5.9, 0.35), (0, 0.0, 0.78), dark, root, 0.1, 2)
     rbox("Skirt_Cab", (2.55, 2.7, 0.32), (0, 1.75, 0.95), red, root, 0.12, 2)
 
     # ---- cab (y 0.55 .. 1.95) and a bulbous hood (1.95 .. 3.0)
     rbox("Cab", (2.5, 1.3, 1.8), (0, 1.2, 1.85), red, root, 0.42, 3)
-    rbox("CabRoof", (2.6, 1.64, 0.2), (0, 1.3, 2.8), red, root, 0.09, 2)
+    rbox("CabRoof", (2.6, 1.64, 0.2), (0, 1.34, 2.8), red, root, 0.09, 2)
     rbox("Hood", (2.5, 1.25, 0.95), (0, 2.4, 1.38), red, root, 0.4, 3)
     rbox("HoodTop", (2.3, 1.15, 0.2), (0, 2.42, 1.9), red, root, 0.09, 2, rotation=(math.radians(-5), 0, 0))
     rbox("Grille", (1.55, 0.1, 0.55), (0, 3.02, 1.18), dark, root, 0.1, 2)
@@ -132,35 +132,36 @@ def build():
     rbox("WindshieldFrame", (2.4, 0.12, 1.1), (0, 1.93, 2.3), dark, root, 0.07, 2, rotation=(math.radians(12.5), 0, 0))
     rbox("Windshield", (2.2, 0.06, 0.92), (0, 1.99, 2.31), glass, root, 0.03, 1, rotation=(math.radians(12.5), 0, 0))
     for s, nm in ((1, "R"), (-1, "L")):
-        rbox("CabWindow_" + nm, (0.08, 1.0, 0.82), (s * 1.26, 1.45, 2.3), glass, root, 0.05, 2)
-        rbox("CabDoorLine_" + nm, (0.06, 0.05, 1.5), (s * 1.27, 0.95, 1.9), dark, root, 0.02, 1)
+        rbox("CabWindow_" + nm, (0.08, 1.0, 0.82), (s * 1.265, 1.45, 2.3), glass, root, 0.05, 2)
+        rbox("CabDoorLine_" + nm, (0.06, 0.05, 1.5), (s * 1.29, 0.95, 1.9), dark, root, 0.02, 1)
         rbox("DoorHandle_" + nm, (0.1, 0.24, 0.08), (s * 1.28, 1.1, 1.8), chrome, root, 0.03, 2)
         rbox("Mirror_" + nm, (0.14, 0.3, 0.36), (s * 1.55, 1.95, 2.3), chrome, root, 0.06, 2)
         rbox("MirrorArm_" + nm, (0.3, 0.06, 0.06), (s * 1.38, 1.95, 2.2), dark, root, 0.02, 1)
 
     # ---- lights & bumpers: fat chrome bumpers, big round "eye" headlights
-    rbox("FrontBumper", (2.65, 0.3, 0.3), (0, 3.06, 0.78), chrome, root, 0.12, 3)
+    rbox("FrontBumper", (2.65, 0.3, 0.3), (0, 3.09, 0.78), chrome, root, 0.12, 3)
     rbox("RearBumper", (2.65, 0.3, 0.3), (0, -3.07, 0.78), chrome, root, 0.12, 3)
     for s, nm in ((1, "R"), (-1, "L")):
-        tor = rcyl("HeadlightRing_" + nm, 0.34, 0.14, (s * 0.88, 3.0, 1.45), chrome, root, (math.pi / 2, 0, 0), 24, 0.05, 2)
-        rcyl("Headlight_" + nm, 0.27, 0.2, (s * 0.88, 3.06, 1.45), lamp, root, (math.pi / 2, 0, 0), 24, 0.06, 2)
+        tor = rcyl("HeadlightRing_" + nm, 0.34, 0.16, (s * 0.88, 3.04, 1.45), chrome, root, (math.pi / 2, 0, 0), 24, 0.05, 2)
+        rcyl("Headlight_" + nm, 0.27, 0.2, (s * 0.88, 3.09, 1.45), lamp, root, (math.pi / 2, 0, 0), 24, 0.06, 2)
         rcyl("Taillight_" + nm, 0.2, 0.12, (s * 1.0, -3.2, 1.35), tail, root, (math.pi / 2, 0, 0), 16, 0.04, 2)
-        rbox("Indicator_" + nm, (0.22, 0.12, 0.16), (s * 1.12, 3.0, 1.0), lamp, root, 0.05, 2)
+        rbox("Indicator_" + nm, (0.22, 0.12, 0.16), (s * 1.12, 3.09, 1.0), lamp, root, 0.05, 2)
     rbox("NumberPlate", (0.6, 0.05, 0.24), (0, -3.24, 0.96), cream, root, 0.05, 2)
     rcyl("ExhaustPipe", 0.08, 0.5, (0.85, -3.3, 0.62), chrome, root, (math.pi / 2, 0, 0), 12, 0.02, 1)
 
     # ---- kitchen box shell: x +-1.25, y -3.1 .. 0.5, z 0.95 .. 3.3 (2.35 m high inside); interior unchanged
     ky0, ky1, kz0, kz1, th = -3.1, 0.5, 0.95, 3.3, 0.1
-    rbox("KitchenBox_Floor", (2.5, ky1 - ky0, 0.1), (0, (ky0 + ky1) / 2, kz0 + 0.05), inner, root, 0.03, 1)
-    rbox("KitchenBox_Roof", (2.5, ky1 - ky0, th), (0, (ky0 + ky1) / 2, kz1 - th / 2), cream, root, 0.03, 1)
+    # the floor, roof and front wall are narrower / shorter than the side walls so no two outer faces share a plane (z-fighting)
+    rbox("KitchenBox_Floor", (2.4, ky1 - ky0 - 0.06, 0.14), (0, (ky0 + ky1) / 2, kz0 + 0.01), inner, root, 0.03, 1)
+    rbox("KitchenBox_Roof", (2.4, ky1 - ky0 - 0.04, th), (0, (ky0 + ky1) / 2, kz1 - th / 2 - 0.01), cream, root, 0.03, 1)
     rbox("KitchenBox_RoofTrim", (2.78, ky1 - ky0 + 0.24, 0.16), (0, (ky0 + ky1) / 2, kz1 + 0.07), cream, root, 0.07, 2)
     for s_, nm in ((1, "R"), (-1, "L")):
         rbox("KitchenBox_RoofEdge_" + nm, (0.14, ky1 - ky0 + 0.24, 0.2), (s_ * 1.34, (ky0 + ky1) / 2, kz1 + 0.05), red, root, 0.06, 2)
     rbox("KitchenBox_RoofEdge_Rear", (2.78, 0.14, 0.2), (0, ky0 - 0.12, kz1 + 0.05), red, root, 0.06, 2)
-    rbox("KitchenBox_FrontWall", (2.5, th, kz1 - kz0), (0, ky1 - th / 2, (kz0 + kz1) / 2), inner, root, 0.03, 1)
+    rbox("KitchenBox_FrontWall", (2.4, th - 0.03, kz1 - kz0 - 0.08), (0, ky1 - th / 2 - 0.015, (kz0 + kz1) / 2 - 0.02), inner, root, 0.03, 1)
     _wall_x("KitchenBox_WallR", 1.2, ky0, ky1, kz0, kz1, (-2.7, -0.4, 1.9, 2.9), th, cream, root)
     _wall_x("KitchenBox_WallL", -1.2, ky0, ky1, kz0, kz1, (-2.4, -0.7, 1.9, 2.8), th, cream, root)
-    rbox("KitchenBox_GlassL", (0.05, 1.7, 0.9), (-1.2, -1.55, 2.35), glass, root, 0.04, 1)
+    rbox("KitchenBox_GlassL", (0.05, 1.84, 1.04), (-1.2, -1.55, 2.35), glass, root, 0.04, 1)
     rx0, rx1, rz0, rz1 = -0.85, 0.85, 1.7, 2.8
     ry = ky0 + th / 2
     rbox("KitchenBox_RearLower", (2.5, th, rz0 - kz0), (0, ry, (kz0 + rz0) / 2), cream, root, 0.03, 1)
@@ -174,7 +175,7 @@ def build():
     rbox("KitchenBox_BandRear", (2.5, 0.06, 0.34), (0, ky0 - 0.03, 1.3), red, root, 0.05, 2)
     # two red racing stripes down the roof: the driver camera mostly sees the roof, so it carries the livery
     for sx, nm in ((-0.45, "L"), (0.45, "R")):
-        rbox("KitchenBox_RoofStripe_" + nm, (0.34, ky1 - ky0 + 0.1, 0.05), (sx, (ky0 + ky1) / 2, kz1 + 0.16), red, root, 0.02, 1)
+        rbox("KitchenBox_RoofStripe_" + nm, (0.34, ky1 - ky0 + 0.1, 0.1), (sx, (ky0 + ky1) / 2, kz1 + 0.17), red, root, 0.02, 1)
     # roof vent (chimney) so the roof reads as a working kitchen
     rcyl("KitchenBox_Vent", 0.2, 0.5, (-0.98, -2.4, kz1 + 0.35), cream, root, (0, 0, 0), 14, 0.05, 2)
     rcyl("KitchenBox_VentCap", 0.3, 0.12, (-0.98, -2.4, kz1 + 0.64), red, root, (0, 0, 0), 14, 0.04, 2)
@@ -183,7 +184,7 @@ def build():
     hy0, hy1, hz0, hz1 = -2.7, -0.4, 1.9, 2.9
     hyc, hzc = (hy0 + hy1) / 2, (hz0 + hz1) / 2
     rbox("KitchenBox_HatchFrame", (0.16, hy1 - hy0 + 0.22, hz1 - hz0 + 0.22), (1.25, hyc, hzc), red, root, 0.07, 2)
-    rbox("KitchenBox_HatchShutter", (0.12, hy1 - hy0 - 0.02, hz1 - hz0 - 0.02), (1.27, hyc, hzc), cream, root, 0.04, 1)
+    rbox("KitchenBox_HatchShutter", (0.12, hy1 - hy0 - 0.02, hz1 - hz0 - 0.02), (1.29, hyc, hzc), cream, root, 0.04, 1)
     for i in range(5):  # roller-shutter slats
         rbox("KitchenBox_HatchSlat_%d" % i, (0.05, hy1 - hy0 - 0.12, 0.05), (1.34, hyc, hz0 + 0.17 + i * 0.17), inner, root, 0.015, 1)
     rbox("KitchenBox_HatchHandle", (0.1, 0.5, 0.1), (1.36, hyc, hz0 + 0.1), chrome, root, 0.04, 1)
@@ -191,7 +192,7 @@ def build():
     n = 6
     seg = 2.6 / n
     for i in range(n):
-        rcyl("Awning_Roll_%d" % i, 0.2, seg, (1.34, -0.2 - seg * (i + 0.5), hz1 + 0.34), red if i % 2 == 0 else cream, root, (math.pi / 2, 0, 0), 14, 0.03, 1)
+        rcyl("Awning_Roll_%d" % i, 0.2, seg, (1.37, -0.2 - seg * (i + 0.5), hz1 + 0.355), red if i % 2 == 0 else cream, root, (math.pi / 2, 0, 0), 14, 0.03, 1)
     rbox("Awning_Bracket_F", (0.12, 0.1, 0.12), (1.3, -0.12, hz1 + 0.3), dark, root, 0.03, 1)
     rbox("Awning_Bracket_R", (0.12, 0.1, 0.12), (1.3, -2.88, hz1 + 0.3), dark, root, 0.03, 1)
     # the serving shelf, folded up flat against the wall under the hatch

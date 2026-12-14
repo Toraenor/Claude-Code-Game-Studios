@@ -125,6 +125,46 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8667571183899260900, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -5753035917051368771, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4789157184162222362, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4400697449042339321, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4302618206353244292, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3380953809752280875, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1917424583153961280, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -834194651227229795, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -466153341510167792, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 723690753276733043, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: c2ba633c6f824704ab01289e8977dc19, type: 3}
       propertyPath: m_Name
       value: oil_slick_c

@@ -72,20 +72,23 @@ def soften(o, width=None, segments=2):
     return o
 
 
-def box(name, size, location, mat=None, parent=None, rotation=(0, 0, 0)):
-    """Box of size (x, y, z) metres centred on location."""
+def box(name, size, location, mat=None, parent=None, rotation=(0, 0, 0), soft=True):
+    """Box of size (x, y, z) metres centred on location. soft=False skips the default bevel (for scripts that bevel themselves:
+    a second bevel on top of the first one tears the mesh into spikes)."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=location, rotation=rotation)
     o = bpy.context.active_object
     o.scale = size
     bpy.ops.object.transform_apply(scale=True)
-    soften(o)
+    if soft:
+        soften(o)
     return _finish(o, name, mat, parent)
 
 
-def cylinder(name, radius, depth, location, mat=None, parent=None, rotation=(0, 0, 0), verts=16):
+def cylinder(name, radius, depth, location, mat=None, parent=None, rotation=(0, 0, 0), verts=16, soft=True):
     """Cylinder along local Z (rotate to point it elsewhere)."""
     bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, vertices=verts, location=location, rotation=rotation)
-    return _finish(soften(bpy.context.active_object), name, mat, parent)
+    o = bpy.context.active_object
+    return _finish(soften(o) if soft else o, name, mat, parent)
 
 
 def cone(name, r_bottom, r_top, depth, location, mat=None, parent=None, verts=16):

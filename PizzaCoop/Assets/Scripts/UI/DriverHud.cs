@@ -48,6 +48,7 @@ public class DriverHud : MonoBehaviour
     private int _shownSpeed = int.MinValue;
     private int _shownSeconds = int.MinValue;
     private Label _messageLabel;
+    private VisualElement _messageFace, _messageBox, _timeChip;
     private VisualElement _fill;
     private RushMeter _rush;
     private TruckController _truck;
@@ -70,27 +71,35 @@ public class DriverHud : MonoBehaviour
         root.style.flexGrow = 1f;
         root.pickingMode = PickingMode.Ignore;
 
-        _speedLabel = MakeLabel(_readoutSize);
-        _speedLabel.style.position = Position.Absolute;
-        _speedLabel.style.left = _margin;
-        _speedLabel.style.top = _margin;
-        root.Add(_speedLabel);
+        float sc = UiTheme.Scale;
+        // Speed chip (top left) and clock chip (top right): cream paper, ink border, hard shadow
+        VisualElement speedFace = UiTheme.MakePanel(root, out VisualElement speedHolder, -1f, 24f, 6f);
+        speedHolder.style.position = Position.Absolute; speedHolder.style.left = _margin; speedHolder.style.top = _margin;
+        speedFace.style.flexDirection = FlexDirection.Row; speedFace.style.alignItems = Align.FlexEnd;
+        speedFace.style.paddingTop = speedFace.style.paddingBottom = 6f * sc;
+        _speedLabel = UiTheme.Text(speedFace, "0", 70, UiTheme.Ink, true, TextAnchor.LowerCenter);
+        UiTheme.Text(speedFace, "KM/H", 22, UiTheme.AccentDark, true, TextAnchor.LowerLeft).style.marginLeft = 8f * sc;
 
-        _timeLabel = MakeLabel(_readoutSize);
-        _timeLabel.style.position = Position.Absolute;
-        _timeLabel.style.right = _margin;
-        _timeLabel.style.top = _margin;
-        root.Add(_timeLabel);
+        VisualElement timeFace = UiTheme.MakePanel(root, out VisualElement timeHolder, -1f, 24f, 6f);
+        timeHolder.style.position = Position.Absolute; timeHolder.style.right = _margin; timeHolder.style.top = _margin;
+        timeFace.style.paddingTop = timeFace.style.paddingBottom = 6f * sc;
+        _timeLabel = UiTheme.Text(timeFace, "0:00", 70, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        _timeChip = timeFace;
 
-        _messageLabel = MakeLabel(_messageSize);
-        _messageLabel.style.position = Position.Absolute;
-        _messageLabel.style.left = 0f;
-        _messageLabel.style.right = 0f;
-        _messageLabel.style.top = new Length(35f, LengthUnit.Percent);
-        _messageLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
-        _messageLabel.style.display = DisplayStyle.None;
-        root.Add(_messageLabel);
+        VisualElement msgFace = UiTheme.MakePanel(root, out VisualElement msgHolder, -1f, 30f, 8f);
+        msgHolder.style.position = Position.Absolute; msgHolder.style.left = 0f; msgHolder.style.right = 0f;
+        msgHolder.style.top = new Length(35f, LengthUnit.Percent);
+        msgHolder.style.alignItems = Align.Center;
+        msgHolder.style.backgroundColor = Color.clear;
+        msgHolder.Q("shadow").style.display = DisplayStyle.None;
+        msgFace.style.alignSelf = Align.Center;
+        msgFace.style.paddingLeft = msgFace.style.paddingRight = 34f * sc;
+        _messageLabel = UiTheme.Text(msgFace, "", 72, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        _messageFace = msgFace;
+        _messageBox = msgHolder;
+        _messageBox.style.display = DisplayStyle.None;
 
+        // Progress bar: an inked tube, filled in butter yellow, ramps marked with blue notches
         VisualElement bar = new VisualElement { pickingMode = PickingMode.Ignore };
         bar.style.position = Position.Absolute;
         bar.style.bottom = _barBottom;
@@ -98,12 +107,15 @@ public class DriverHud : MonoBehaviour
         bar.style.marginLeft = -_barWidth / 2f;
         bar.style.width = _barWidth;
         bar.style.height = _barHeight;
-        bar.style.backgroundColor = _barBackColor;
+        bar.style.backgroundColor = UiTheme.Panel;
+        UiTheme.Border(bar, 3f, UiTheme.Ink);
+        UiTheme.Radius(bar, 14f);
         root.Add(bar);
 
         _fill = new VisualElement { pickingMode = PickingMode.Ignore };
-        _fill.style.height = _barHeight;
-        _fill.style.backgroundColor = _barFillColor;
+        _fill.style.height = Length.Percent(100f);
+        _fill.style.backgroundColor = UiTheme.Success;
+        UiTheme.Radius(_fill, 11f);
         bar.Add(_fill);
 
         _truck = _run.Route.Truck;
@@ -119,7 +131,8 @@ public class DriverHud : MonoBehaviour
             marker.style.top = -_markerOverhang;
             marker.style.width = _markerWidth;
             marker.style.height = _barHeight + _markerOverhang * 2f;
-            marker.style.backgroundColor = _rampMarkerColor;
+            marker.style.backgroundColor = UiTheme.Nav;
+            UiTheme.Border(marker, 2f, UiTheme.Ink);
             bar.Add(marker);
         }
     }
@@ -133,7 +146,7 @@ public class DriverHud : MonoBehaviour
         if (speed != _shownSpeed)
         {
             _shownSpeed = speed;
-            _speedLabel.text = string.Format(_speedFormat, speed);
+            _speedLabel.text = speed.ToString();
         }
 
         float left = _run.TimeLeft;
@@ -143,18 +156,22 @@ public class DriverHud : MonoBehaviour
             _shownSeconds = whole;
             _timeLabel.text = string.Format(_timeFormat, whole / 60, whole % 60);
         }
-        _timeLabel.style.color = left <= _warningSeconds ? _warningColor : _textColor;
+        bool urgent = left <= _warningSeconds && _run.State == RunState.Running;
+        _timeChip.style.backgroundColor = urgent ? UiTheme.Accent : UiTheme.Panel;
+        _timeLabel.style.color = urgent ? UiTheme.TextInverse : UiTheme.Ink;
 
-        _fill.style.width = _run.Route.Progress * _barWidth;
+        _fill.style.width = Length.Percent(Mathf.Clamp01(_run.Route.Progress) * 100f);
 
         _rushView.Update();
 
-        if (_run.State == RunState.Running) _messageLabel.style.display = DisplayStyle.None;
+        if (_run.State == RunState.Running) _messageBox.style.display = DisplayStyle.None;
         else
         {
-            _messageLabel.style.display = DisplayStyle.Flex;
-            _messageLabel.text = _run.State == RunState.Finished ? _finishText : _timeUpText;
-            _messageLabel.style.color = _run.State == RunState.Finished ? _textColor : _warningColor;
+            bool finished = _run.State == RunState.Finished;
+            _messageBox.style.display = DisplayStyle.Flex;
+            _messageLabel.text = finished ? _finishText : _timeUpText;
+            _messageFace.style.backgroundColor = finished ? UiTheme.Success : UiTheme.Accent;
+            _messageLabel.style.color = finished ? UiTheme.Ink : UiTheme.TextInverse;
         }
     }
 

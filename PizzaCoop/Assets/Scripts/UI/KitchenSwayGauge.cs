@@ -36,7 +36,7 @@ public class KitchenSwayGauge : MonoBehaviour
     [SerializeField] private Color _textColor = new Color(1f, 0.97f, 0.88f);
 
     private Label _label;
-    private VisualElement _fill;
+    private VisualElement _fill, _face;
 
     private void Awake()
     {
@@ -54,38 +54,41 @@ public class KitchenSwayGauge : MonoBehaviour
         root.style.flexGrow = 1f;
         root.pickingMode = PickingMode.Ignore;
 
-        VisualElement holder = new VisualElement { pickingMode = PickingMode.Ignore };
+        float sc = UiTheme.Scale;
+        VisualElement face = UiTheme.MakePanel(root, out VisualElement holder, -1f, 22f, 5f);
         holder.style.position = Position.Absolute;
         holder.style.bottom = _bottom;
         holder.style.left = new Length(50f, LengthUnit.Percent);
         holder.style.marginLeft = -_width / 2f;
         holder.style.width = _width;
-        root.Add(holder);
+        face.style.alignItems = Align.Stretch;
+        face.style.paddingTop = 6f * sc; face.style.paddingBottom = 12f * sc;
+        face.style.paddingLeft = face.style.paddingRight = 16f * sc;
+        _face = face;
 
-        _label = new Label(_calmText) { pickingMode = PickingMode.Ignore };
-        _label.style.fontSize = _labelSize;
-        _label.style.unityFontStyleAndWeight = FontStyle.Bold;
-        _label.style.unityTextAlign = TextAnchor.MiddleCenter;
-        _label.style.color = _textColor;
-        holder.Add(_label);
+        _label = UiTheme.Text(face, _calmText, 22, UiTheme.AccentDark, true, TextAnchor.MiddleCenter);
 
         VisualElement bar = new VisualElement { pickingMode = PickingMode.Ignore };
         bar.style.height = _height;
-        bar.style.backgroundColor = _backColor;
-        holder.Add(bar);
+        bar.style.marginTop = 2f * sc;
+        bar.style.backgroundColor = UiTheme.PanelAlt;
+        UiTheme.Border(bar, 3f, UiTheme.Ink);
+        UiTheme.Radius(bar, 12f);
+        bar.style.overflow = Overflow.Hidden;
+        face.Add(bar);
 
         _fill = new VisualElement { pickingMode = PickingMode.Ignore };
-        _fill.style.height = _height;
+        _fill.style.height = Length.Percent(100f);
         bar.Add(_fill);
 
+        // The counter's grip: an ink notch across the tube
         KitchenPhysicsTuning t = _physics.Tuning;
         VisualElement mark = new VisualElement { pickingMode = PickingMode.Ignore };
         mark.style.position = Position.Absolute;
-        mark.style.left = Mathf.Clamp01(t.counterGrip / t.stumbleJolt) * _width - _markWidth / 2f;
-        mark.style.top = -_markOverhang;
-        mark.style.width = _markWidth;
-        mark.style.height = _height + _markOverhang * 2f;
-        mark.style.backgroundColor = _markColor;
+        mark.style.left = Length.Percent(Mathf.Clamp01(t.counterGrip / t.stumbleJolt) * 100f);
+        mark.style.top = 0f; mark.style.bottom = 0f;
+        mark.style.width = 4f * sc;
+        mark.style.backgroundColor = UiTheme.Ink;
         bar.Add(mark);
     }
 
@@ -93,9 +96,11 @@ public class KitchenSwayGauge : MonoBehaviour
     {
         KitchenPhysicsTuning t = _physics.Tuning;
         float felt = _physics.Felt;
-        _fill.style.width = Mathf.Clamp01(felt / t.stumbleJolt) * _width;
-        bool sliding = felt > t.counterGrip;
-        _fill.style.backgroundColor = felt > t.stumbleJolt ? _stumbleColor : sliding ? _slidingColor : _calmColor;
+        _fill.style.width = Length.Percent(Mathf.Clamp01(felt / t.stumbleJolt) * 100f);
+        bool sliding = felt > t.counterGrip, stumble = felt > t.stumbleJolt;
+        _fill.style.backgroundColor = stumble ? UiTheme.Danger : sliding ? UiTheme.Success : UiTheme.Nav;   // blue calm, yellow sliding, red stumble; the words say it too
         _label.text = sliding ? _slidingText : _calmText;
+        _label.style.color = stumble ? UiTheme.Danger : UiTheme.AccentDark;
+        _face.style.backgroundColor = sliding ? UiTheme.Success : UiTheme.Panel;
     }
 }

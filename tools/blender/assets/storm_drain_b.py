@@ -24,4 +24,5 @@ def build():
     grate.parent = root
     for i in range(12):
         box("Bar", (0.03, 0.38, 0.04), (-0.4 + i * 0.0727, -0.05, 0.04), iron, grate)
+    root.location.z += 0.02   # the road surface is at 0.03 m: lift the drain so its top is not coplanar with it (z-fighting)
     return root

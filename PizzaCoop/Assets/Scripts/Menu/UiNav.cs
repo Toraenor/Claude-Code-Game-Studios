@@ -119,9 +119,9 @@ public class UiNav
 
         VisualElement ring = new VisualElement { pickingMode = PickingMode.Ignore };
         ring.style.position = Position.Absolute;
-        float r = 10f * UiTheme.Scale;
-        ring.style.left = -r; ring.style.top = -r; ring.style.right = r; ring.style.bottom = r;
-        UiTheme.Radius(ring, height * 0.5f + 8f);
+        // The focus ring lies exactly on the button's own outline (no offset): it recolours the border in nav blue
+        ring.style.left = 0f; ring.style.top = 0f; ring.style.right = 0f; ring.style.bottom = 0f;
+        UiTheme.Radius(ring, height * 0.5f);
         UiTheme.Border(ring, 6f, UiTheme.Nav);
         ring.style.display = DisplayStyle.None;
         holder.Add(ring);

@@ -68,8 +68,9 @@ def pothole(v):
     else:  # cracked with gravel
         outer = C.blob(1.2, 1.15, n, 0.04, rng)
         inner = [(x * 0.6, y * 0.6) for x, y in outer]
-    C.ring("Rim", outer, inner, 0.065, 0.03, rim_m, root)
-    C.slab("Hole", inner, 0.0, 0.03, hole_m, root)
+    # the road surface is at 0.03 m: the hole sits 1.5 cm ABOVE it (a top at 0.03 shared its plane with the road: z-fighting)
+    C.ring("Rim", outer, inner, 0.065, 0.045, rim_m, root)
+    C.slab("Hole", inner, 0.0, 0.045, hole_m, root)
     for i in range(0, n, 2):  # orange hazard chips on the rim (top at 0.08 m)
         mx, my = (outer[i][0] + inner[i][0]) / 2, (outer[i][1] + inner[i][1]) / 2
         box("Chip_%d" % i, (0.27, 0.19, 0.025), (mx, my, 0.0725), chip_m, root, rotation=(0, 0, math.atan2(my, mx)))

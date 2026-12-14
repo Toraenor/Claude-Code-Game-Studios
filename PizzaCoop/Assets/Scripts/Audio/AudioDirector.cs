@@ -23,6 +23,7 @@ public class AudioDirector : MonoBehaviour
     private void Awake()
     {
         _instance = this;
+        SfxBank.Warmup();   // render the sound design on a worker thread
         GameSettings.ApplyAll();
         _pool = new AudioSource[Mathf.Max(2, _voices)];
         for (int i = 0; i < _pool.Length; i++) _pool[i] = NewSource(false);

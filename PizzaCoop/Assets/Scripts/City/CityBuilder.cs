@@ -225,8 +225,11 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
         float layer = t.layerHeight;
         MeshData sidewalk = new MeshData(), asphalt = new MeshData(), park = new MeshData(), path = new MeshData(), canal = new MeshData(), markings = new MeshData();
 
+        // Streets running along z stop at the streets running along x, so no two asphalt rectangles overlap at a crossing
+        // (overlapping coplanar triangles z-fight and show different shading there)
         for (int street = 0; street <= t.blocksX; street++)
-            AddRect(asphalt, new Rect(street * t.Pitch, 0f, t.streetWidth, t.SizeZ), layer);
+            for (int gap = 0; gap < t.blocksZ; gap++)
+                AddRect(asphalt, new Rect(street * t.Pitch, gap * t.Pitch + t.streetWidth, t.streetWidth, t.blockSize), layer);
         for (int street = 0; street <= t.blocksZ; street++)
             AddRect(asphalt, new Rect(0f, street * t.Pitch, t.SizeX, t.streetWidth), layer);
 

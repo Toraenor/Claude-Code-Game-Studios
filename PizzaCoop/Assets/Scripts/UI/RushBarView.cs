@@ -42,8 +42,9 @@ public class RushBarStyle
 }
 
 /// <summary>
-/// Builds the Rush bar into a UI Toolkit root and keeps it up to date: the fill (rising from the bottom), a line at the
-/// boost threshold, and the status text (ready, turbo, or "need Rush" after a refused press). Hidden in the Calm profile.
+/// Builds the Rush bar into a UI Toolkit root and keeps it up to date, in the alpha paper style: a cream chip with an ink
+/// border holding the title, a tall inked tube that fills from the bottom (a notch marks the boost threshold) and a status
+/// pill (ready, turbo, or "need Rush" after a refused press). Hidden in the Calm profile.
 /// </summary>
 public class RushBarView
 {
@@ -52,6 +53,7 @@ public class RushBarView
     private readonly TruckController _truck;
     private readonly VisualElement _holder;
     private readonly VisualElement _fill;
+    private readonly VisualElement _pill;
     private readonly Label _status;
     private float _deniedUntil;
 
@@ -61,23 +63,26 @@ public class RushBarView
         _style = style;
         _rush = rush;
         _truck = truck;
-        _holder = new VisualElement { pickingMode = PickingMode.Ignore };
+        float sc = UiTheme.Scale;
+        VisualElement face = UiTheme.MakePanel(root, out _holder, -1f, 22f, 5f);
         _holder.style.position = Position.Absolute;
         _holder.style.left = style.edgeMargin;
         _holder.style.bottom = style.barBottom;
-        _holder.style.alignItems = Align.FlexStart;
-        root.Add(_holder);
+        face.style.alignItems = Align.Center;
+        face.style.paddingTop = 8f * sc; face.style.paddingBottom = 12f * sc;
+        face.style.paddingLeft = face.style.paddingRight = 14f * sc;
 
-        Label title = MakeLabel(style.title, style.titleColor);
-        _holder.Add(title);
-        _status = MakeLabel(string.Empty, style.textColor);
-        _holder.Add(_status);
+        UiTheme.Text(face, style.title, 24, UiTheme.AccentDark, true, TextAnchor.MiddleCenter);
 
         VisualElement bar = new VisualElement { pickingMode = PickingMode.Ignore };
         bar.style.width = style.barWidth;
         bar.style.height = style.barHeight;
-        bar.style.backgroundColor = style.backColor;
-        _holder.Add(bar);
+        bar.style.marginTop = 4f * sc; bar.style.marginBottom = 8f * sc;
+        bar.style.backgroundColor = UiTheme.PanelAlt;
+        UiTheme.Border(bar, 3f, UiTheme.Ink);
+        UiTheme.Radius(bar, 14f);
+        bar.style.overflow = Overflow.Hidden;
+        face.Add(bar);
 
         _fill = new VisualElement { pickingMode = PickingMode.Ignore };
         _fill.style.position = Position.Absolute;
@@ -86,26 +91,26 @@ public class RushBarView
         _fill.style.bottom = 0f;
         bar.Add(_fill);
 
+        // The boost threshold: an ink notch across the tube
         VisualElement marker = new VisualElement { pickingMode = PickingMode.Ignore };
         marker.style.position = Position.Absolute;
         marker.style.left = 0f;
         marker.style.right = 0f;
-        marker.style.bottom = rush.BoostMinLevel * style.barHeight - 1f;
-        marker.style.height = 3f;
-        marker.style.backgroundColor = style.markerColor;
+        marker.style.bottom = Length.Percent(rush.BoostMinLevel * 100f);
+        marker.style.height = 4f * sc;
+        marker.style.backgroundColor = UiTheme.Ink;
         bar.Add(marker);
 
-        truck.OnBoostDenied += Denied;
-    }
+        _pill = new VisualElement { pickingMode = PickingMode.Ignore };
+        _pill.style.minWidth = 96f * sc;
+        UiTheme.Border(_pill, 3f, UiTheme.Ink);
+        UiTheme.Radius(_pill, 40f);
+        _pill.style.paddingLeft = _pill.style.paddingRight = 10f * sc;
+        _pill.style.paddingTop = _pill.style.paddingBottom = 2f * sc;
+        _status = UiTheme.Text(_pill, "", 22, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        face.Add(_pill);
 
-    private Label MakeLabel(string text, Color color)
-    {
-        Label label = new Label(text) { pickingMode = PickingMode.Ignore };
-        label.style.fontSize = _style.fontSize;
-        label.style.unityFontStyleAndWeight = FontStyle.Bold;
-        label.style.color = color;
-        UiTheme.HudText(label);
-        return label;
+        truck.OnBoostDenied += Denied;
     }
 
     /// <summary>Stops listening to the truck.</summary>
@@ -117,11 +122,15 @@ public class RushBarView
     public void Update()
     {
         _holder.style.display = _rush.Enabled ? DisplayStyle.Flex : DisplayStyle.None;
-        _fill.style.height = _rush.Level * _style.barHeight;
+        _fill.style.height = Length.Percent(_rush.Level * 100f);
         bool denied = Time.unscaledTime < _deniedUntil;
         bool ready = _rush.CanBoost;
-        _fill.style.backgroundColor = _truck.IsBoosting ? _style.boostColor : ready ? _style.readyColor : _style.fillColor;
-        _status.text = _truck.IsBoosting ? _style.boostLabel : denied ? _style.deniedLabel : ready ? _style.readyLabel : string.Empty;
-        _status.style.color = denied && !_truck.IsBoosting ? _style.deniedColor : _style.textColor;
+        bool boosting = _truck.IsBoosting;
+        _fill.style.backgroundColor = boosting ? _style.boostColor : ready ? _style.readyColor : _style.fillColor;
+        string text = boosting ? _style.boostLabel : denied ? _style.deniedLabel : ready ? _style.readyLabel : string.Empty;
+        _status.text = text;
+        _pill.style.visibility = text.Length > 0 ? Visibility.Visible : Visibility.Hidden;
+        _pill.style.backgroundColor = boosting ? UiTheme.Success : denied ? UiTheme.Danger : UiTheme.Accent;
+        _status.style.color = boosting ? UiTheme.Ink : UiTheme.TextInverse;
     }
 }

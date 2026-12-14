@@ -75,7 +75,7 @@ MonoBehaviour:
   _labelSize: 20
   _width: 360
   _height: 20
-  _bottom: 64
+  _bottom: 24
   _markWidth: 4
   _markOverhang: 6
   _backColor: {r: 0, g: 0, b: 0, a: 0.55}

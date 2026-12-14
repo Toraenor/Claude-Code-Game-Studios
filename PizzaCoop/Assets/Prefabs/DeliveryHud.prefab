@@ -106,9 +106,9 @@ MonoBehaviour:
     deniedSeconds: 1
     fontSize: 22
     edgeMargin: 24
-    barBottom: 72
-    barWidth: 30
-    barHeight: 220
+    barBottom: 24
+    barWidth: 28
+    barHeight: 150
     backColor: {r: 0, g: 0, b: 0, a: 0.55}
     fillColor: {r: 0.65, g: 0.4, b: 0.15, a: 1}
     readyColor: {r: 1, g: 0.6, b: 0.1, a: 1}

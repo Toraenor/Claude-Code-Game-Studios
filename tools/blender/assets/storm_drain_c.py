@@ -20,4 +20,5 @@ def build():
         box("Spoke", (0.6, 0.035, 0.04), (0, 0, 0.04), iron, grate, rotation=(0, 0, i * math.pi / 6))
     cylinder("Hub", 0.09, 0.06, (0, 0, 0.03), iron, grate, verts=12)
     cylinder("InnerRing", 0.17, 0.03, (0, 0, 0.035), iron, grate, verts=16)
+    root.location.z += 0.02   # the road surface is at 0.03 m: lift the drain so its top is not coplanar with it (z-fighting)
     return root

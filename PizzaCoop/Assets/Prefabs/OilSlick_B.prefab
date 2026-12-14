@@ -125,6 +125,38 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8667571183899260900, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -5753035917051368771, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4789157184162222362, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4400697449042339321, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4302618206353244292, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3380953809752280875, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -466153341510167792, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 723690753276733043, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 2d416cadc064ff142a1475bd811f329b, type: 3}
       propertyPath: m_Name
       value: oil_slick_b

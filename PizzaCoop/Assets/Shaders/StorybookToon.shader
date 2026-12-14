@@ -120,6 +120,7 @@ Shader "PizzaRush/StorybookToon"
             Tags { "LightMode"="SRPDefaultUnlit" }
             Cull Front
             ZWrite On
+            Offset 2, 4   // the hull sits behind the surfaces it touches: no ink flicker where parts meet
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

@@ -251,9 +251,10 @@ public class MainMenuScreen : MonoBehaviour
         }
         else
         {
-            UiParts.Pizza(art, 170f);
-            VisualElement rack = UiTheme.OutlinedText(art, "  ->  RACK", UiTheme.H1Size - 14, UiTheme.Success, true, 3f, TextAnchor.MiddleCenter);
-            rack.style.marginLeft = 12f * UiTheme.Scale;
+            UiParts.Pizza(art, 210f);
+            VisualElement arrow = UiParts.Arrow(art, 120f, 64f);
+            arrow.style.marginLeft = arrow.style.marginRight = 22f * UiTheme.Scale;
+            UiParts.Box(art, 150f);
         }
     }
 

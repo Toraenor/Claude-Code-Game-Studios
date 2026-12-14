@@ -100,8 +100,21 @@ public static class StyleProofCapture
             // edit mode has no camera follow: stand where the chase camera would
             cam.transform.position = truck.transform.position - truck.transform.forward * 11f + Vector3.up * 5.5f;
             cam.transform.LookAt(truck.transform.position + truck.transform.forward * 6f + Vector3.up * 1.5f);
+            // -camRel dx,dy,dz -lookRel dx,dy,dz: a pose relative to the truck (x right, z forward), for hunting artefacts
+            if (Arg("-camRel") != null)
+            {
+                Vector3 c = ParseVec(Arg("-camRel")), l = ParseVec(Arg("-lookRel") ?? "0,1,30");
+                cam.transform.position = truck.transform.TransformPoint(c);
+                cam.transform.LookAt(truck.transform.TransformPoint(l));
+            }
         }
         ShotWith(folder, tag + Path.GetFileNameWithoutExtension(scenePath) + "-driver", cam);
+    }
+
+    private static Vector3 ParseVec(string text)
+    {
+        string[] p = text.Split(',');
+        return new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static void ShotWith(string folder, string name, Camera camera)

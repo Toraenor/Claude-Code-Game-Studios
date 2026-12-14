@@ -112,9 +112,53 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -6038834797169595389, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4904840321816205934, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4769956022074216735, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2055475683118335254, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1144534672713107074, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
       propertyPath: m_Name
       value: storm_drain_c
+      objectReference: {fileID: 0}
+    - target: {fileID: 2821721414437243023, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3331129640724833874, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4782458232963689670, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7508935879730297158, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8481549962558328816, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8540222471582060956, guid: 98dbf81c5148f7c459f5a13450a9f88e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -125,9 +125,73 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -6746700876855056672, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6602544005704874575, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6543013046889516573, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6251371162667586355, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -5875443849226703573, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -5193548153369111571, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4687195520018612935, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3681018719218524623, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1644756746971048464, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1144534672713107074, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 82941660894994469, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 180614912153577853, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
       propertyPath: m_Name
       value: pothole_a
+      objectReference: {fileID: 0}
+    - target: {fileID: 1294498443771567874, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2017850819901562811, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3863995478199808075, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390779269164286441, guid: 1ea120def7c466e4587d9d135b9ed7d2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
