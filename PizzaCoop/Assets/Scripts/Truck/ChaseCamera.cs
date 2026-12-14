@@ -65,7 +65,7 @@ public class ChaseCamera : MonoBehaviour
 
     private void ApplyShake()
     {
-        if (_shake <= 0f) return;
+        if (_shake <= 0f || GameSettings.ReduceEffects) return;   // art bible Section 7
         float time = Time.unscaledTime * _crash.shakeFrequency;
         Vector3 noise = new Vector3(Mathf.PerlinNoise(time, 0f), Mathf.PerlinNoise(time, 10f), Mathf.PerlinNoise(time, 20f)) * 2f - Vector3.one;
         transform.position += transform.rotation * (Vector3.Scale(noise, new Vector3(1f, 1f, 0f)) * (_shake * _crash.shakeOffset));

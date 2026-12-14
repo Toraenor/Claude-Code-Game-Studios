@@ -73,38 +73,26 @@ MonoBehaviour:
   _startAction: {fileID: -6672292573220727862, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
   _swapAction: {fileID: -751868886268053250, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
   _leaveAction: {fileID: -76074711645829923, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
-  _title: PIZZA RUSH
-  _subtitle: one drives  -  one cooks  -  the road decides
+  _backAction: {fileID: -8327278012963667069, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _menuScene: MainMenu
   _driverRole: DRIVER
   _cookRole: COOK
   _emptySeatText: Press Space / A to join
   _keyboardText: Keyboard
   _gamepadText: Gamepad
-  _controlLines:
-  - 'Cook: WASD to walk, E / Space / click to act (or left stick + A)'
-  - 'Driver: arrows, R-Shift handbrake, R-Ctrl boost (or left stick + triggers, LB handbrake, RB boost)'
+  _driverControls: 'Arrows steer  -  R-Shift handbrake  -  R-Ctrl boost
+
+    (pad: stick, triggers, LB, RB)'
+  _cookControls: 'WASD walk  -  E / Space / click to act
+
+    (pad: stick + A)'
+  _howToLines:
+  - Deliver 6 pizzas before the clock runs out
+  - 'Driver: follow the arrow to the blue beacon, slow down in its circle'
+  - 'Cook: box pizzas into the rack - no boxed pizza, no delivery'
   _seatHint: Tab / Y swaps seats  -  Backspace / B leaves
   _waitingText: Waiting for players...
+  _oneSeatText: One more player needed to start
   _readyText: 'Both seats filled: Enter / Start to drive!'
   _goText: GO!
-  _titleSize: 72
-  _subtitleSize: 22
-  _roleSize: 28
-  _deviceSize: 20
-  _lineSize: 18
-  _statusSize: 30
-  _countdownSize: 120
-  _cardWidth: 300
-  _cardHeight: 120
-  _cardGap: 40
-  _backColor: {r: 0.11, g: 0.07, b: 0.09, a: 0.82}
-  _cardColor: {r: 1, g: 0.95, b: 0.86, a: 1}
-  _textColor: {r: 1, g: 0.95, b: 0.86, a: 1}
-  _titleColor: {r: 1, g: 0.7, b: 0.28, a: 1}
-  _driverColor: {r: 0.82, g: 0.25, b: 0.18, a: 1}
-  _cookColor: {r: 0.16, g: 0.44, b: 0.54, a: 1}
-  _emptyColor: {r: 0.48, g: 0.42, b: 0.35, a: 1}
-  _readyColor: {r: 0.49, g: 1, b: 0.54, a: 1}
-  _deviceColor: {r: 0.11, g: 0.07, b: 0.09, a: 1}
-  _dividerWidth: 6
-  _dividerColor: {r: 0.11, g: 0.07, b: 0.09, a: 1}
+  _retryDelay: 0.2

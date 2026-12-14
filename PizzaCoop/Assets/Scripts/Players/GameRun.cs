@@ -35,6 +35,8 @@ public class GameRun : MonoBehaviour
     [SerializeField] private EndScreen _endScreen;
 
     private Phase _phase;
+    private int _crashes, _dropped;
+    private float _topSpeed;
     private float _left;
     private int _shownNumber;
     private InputActionMap _driverMap;
@@ -61,14 +63,32 @@ public class GameRun : MonoBehaviour
         _run.TrafficPaused = true;
     }
 
+    /// <summary>True while the countdown or the run is on, so the pause menu may open.</summary>
+    public bool CanPause => _phase == Phase.Countdown || _phase == Phase.Running;
+
+    /// <summary>Switches the Driver and Cook input maps off (the pause menu is open) or back on.</summary>
+    public void SetGameInputPaused(bool paused)
+    {
+        if (_phase == Phase.Joining) return;
+        if (paused) { _driverMap.Disable(); _cookMap.Disable(); }
+        else { _driverMap.Enable(); _cookMap.Enable(); }
+    }
+
     private void OnEnable()
     {
+        _truck.OnHit += CountHit;
+        _kitchen.HeldDropped += CountDrop;
         _join.StartRequested += BeginCountdown;
         _run.OnRunEnded += EndRun;
     }
 
+    private void CountHit(TruckHit hit) { if (hit.IsCrash) _crashes++; }
+    private void CountDrop() => _dropped++;
+
     private void OnDisable()
     {
+        _truck.OnHit -= CountHit;
+        _kitchen.HeldDropped -= CountDrop;
         _join.StartRequested -= BeginCountdown;
         _run.OnRunEnded -= EndRun;
     }
@@ -83,8 +103,14 @@ public class GameRun : MonoBehaviour
         DeliveryRun delivery = _run as DeliveryRun;
         RunOutcome outcome = result == RunState.TimedOut ? RunOutcome.LostTimeUp
             : delivery != null || _kitchen.AllBoxedInRack ? RunOutcome.Won : RunOutcome.LostOrdersMissing;
-        if (delivery != null) _endScreen.Show(outcome, _kitchen.BoxesInRack, ordered, delivery.Delivered, delivery.Total);
-        else _endScreen.Show(outcome, _kitchen.BoxesInRack, ordered);
+        RunStats stats = new RunStats
+        {
+            Outcome = outcome, Boxed = _kitchen.BoxesInRack, Ordered = ordered, Crashes = _crashes, Dropped = _dropped,
+            TopSpeedKmh = _topSpeed * 3.6f,
+            Delivered = delivery != null ? delivery.Delivered : 0, Total = delivery != null ? delivery.Total : 0,
+            TimeLeft = delivery != null ? delivery.TimeLeft : 0f,
+        };
+        _endScreen.Show(stats);
     }
 
     private void OnDestroy()
@@ -102,6 +128,7 @@ public class GameRun : MonoBehaviour
         _driverMap.devices = DevicesOf(Seat.Driver);
         _cookMap.devices = DevicesOf(Seat.Cook);
         _join.SetLobbyActive(false);
+        SeatMemory.Store(_join.Seats);
         _phase = Phase.Countdown;
         _left = _tuning.countdownSeconds;
         _shownNumber = 0;
@@ -110,6 +137,7 @@ public class GameRun : MonoBehaviour
     private void Update()
     {
         if (_startRequested) ApplyStart();
+        if (_phase == Phase.Running) _topSpeed = Mathf.Max(_topSpeed, Mathf.Abs(_truck.ForwardSpeed));
         if (_phase == Phase.Countdown)
         {
             _left -= Time.deltaTime;
@@ -120,6 +148,7 @@ public class GameRun : MonoBehaviour
                 {
                     _shownNumber = number;
                     _join.ShowCountdown(number.ToString());
+                    AudioDirector.Play(Sfx.Tick);
                 }
                 return;
             }
@@ -130,6 +159,7 @@ public class GameRun : MonoBehaviour
             _run.enabled = true;
             _run.TrafficPaused = false;
             _join.ShowGo();
+            AudioDirector.Play(Sfx.Go);
         }
         else if (_phase == Phase.Running && _left > 0f)
         {

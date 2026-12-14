@@ -28,6 +28,12 @@ public class ScreenshotOnArg : MonoBehaviour
         var scene = Arg("--scene");
         if (!string.IsNullOrEmpty(scene)) yield return SceneManager.LoadSceneAsync(scene);
         if (Arg("--screenshot") == null) yield break;
+        if (Arg("--ui") != null)   // open a screen for the photograph: --ui how|settings|pause|confirm|win|fail
+        {
+            for (int i = 0; i < 20; i++) yield return null;
+            foreach (var b in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                b.SendMessage("DebugShow", Arg("--ui"), SendMessageOptions.DontRequireReceiver);
+        }
         int after = int.TryParse(Arg("--after"), out var n) ? n : 60;
         for (int i = 0; i < after; i++) yield return null;
         if (Arg("--hideui") != null)   // clean look at the world: hide every canvas (join screen, HUD)

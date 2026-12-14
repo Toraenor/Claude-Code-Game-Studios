@@ -76,7 +76,7 @@ public class CookPrompt : MonoBehaviour
     private void Show(string text, bool good)
     {
         _message.text = text;
-        _message.style.color = good ? _goodColor : _badColor;
+        _message.style.color = UiTheme.OnPaper(good ? _goodColor : _badColor);
         _message.style.display = DisplayStyle.Flex;
         _messageLeft = _kitchen.Tuning.messageSeconds;
     }
@@ -90,7 +90,7 @@ public class CookPrompt : MonoBehaviour
         if (action.HasValue)
         {
             _prompt.text = action.Value.Label;
-            _prompt.style.color = action.Value.Run != null ? _promptColor : _hintColor;
+            _prompt.style.color = UiTheme.OnPaper(action.Value.Run != null ? _promptColor : _hintColor);
             Place(_prompt, cookWorld + _kitchen.transform.up * _promptHeight);
         }
 
@@ -103,7 +103,7 @@ public class CookPrompt : MonoBehaviour
         if (!oven.IsEmpty)
         {
             _oven.text = oven.Stage == PizzaStage.Burnt ? _burntText : oven.Stage == PizzaStage.Baked ? _readyText : _bakingText;
-            _oven.style.color = _kitchen.OvenStation.OvenColor(oven);
+            _oven.style.color = UiTheme.OnPaper(_kitchen.OvenStation.OvenColor(oven));
             Place(_oven, _kitchen.OvenStation.transform.position + _kitchen.transform.up * _ovenLabelHeight);
         }
     }
@@ -123,9 +123,14 @@ public class CookPrompt : MonoBehaviour
         label.style.position = Position.Absolute;
         label.style.fontSize = size;
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
-        label.style.backgroundColor = _backColor;
-        label.style.paddingLeft = label.style.paddingRight = 8f;
-        label.style.paddingTop = label.style.paddingBottom = 3f;
+        // Paper chip (design/art/alpha-ui-style.md section 5): cream face, ink text, ink outline
+        label.style.backgroundColor = UiTheme.Panel;
+        label.style.color = UiTheme.Ink;
+        label.style.unityFontDefinition = UiTheme.FontDef(true);
+        UiTheme.Border(label, 3f, UiTheme.Ink);
+        UiTheme.Radius(label, 18f);
+        label.style.paddingLeft = label.style.paddingRight = 14f;
+        label.style.paddingTop = label.style.paddingBottom = 4f;
         label.style.translate = new Translate(new Length(-50f, LengthUnit.Percent), new Length(-100f, LengthUnit.Percent));
         root.Add(label);
         return label;

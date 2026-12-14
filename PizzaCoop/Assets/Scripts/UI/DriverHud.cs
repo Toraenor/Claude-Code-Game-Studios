@@ -164,6 +164,7 @@ public class DriverHud : MonoBehaviour
         label.style.fontSize = size;
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
         label.style.color = _textColor;
+        UiTheme.HudText(label);
         return label;
     }
 }

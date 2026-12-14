@@ -108,6 +108,7 @@ public static class HitStop
     /// <summary>Slows time to this scale for this many real seconds, or longer if a stop is already running.</summary>
     public static void Request(float seconds, float timeScale)
     {
+        if (GameSettings.ReduceEffects) return;   // art bible Section 7: no hit-stop with reduce effects
         if (Time.timeScale <= 0f && !_active) return;
         if (!_active)
         {
@@ -124,6 +125,9 @@ public static class HitStop
     {
         if (_active && Time.unscaledTime >= _endTime) End();
     }
+
+    /// <summary>Ends a running stop at once and restores the time scale (the pause menu calls this before it freezes time).</summary>
+    public static void Cancel() => End();
 
     private static void End()
     {

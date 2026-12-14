@@ -104,6 +104,7 @@ public class RushBarView
         label.style.fontSize = _style.fontSize;
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
         label.style.color = color;
+        UiTheme.HudText(label);
         return label;
     }
 

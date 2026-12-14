@@ -77,7 +77,9 @@ public class OrderBoard : MonoBehaviour
         board.style.top = _margin;
         board.style.width = _width;
         board.style.paddingLeft = board.style.paddingRight = board.style.paddingTop = board.style.paddingBottom = _padding;
-        board.style.backgroundColor = _backColor;
+        board.style.backgroundColor = UiTheme.Panel;
+        UiTheme.Border(board, 4f, UiTheme.Ink);
+        UiTheme.Radius(board, 24f);
         root.Add(board);
         board.Add(MakeLabel(_title, _titleSize, _textColor));
         if (_deliveries != null)
@@ -126,7 +128,7 @@ public class OrderBoard : MonoBehaviour
             _shownSeconds = whole;
             _timeLabel.text = string.Format(_timeFormat, whole / 60, whole % 60);
         }
-        _timeLabel.style.color = left <= _warningSeconds ? _spilledColor : _textColor;
+        _timeLabel.style.color = UiTheme.OnPaper(left <= _warningSeconds ? _spilledColor : _textColor);
     }
 
     private void OnDestroy()
@@ -140,16 +142,18 @@ public class OrderBoard : MonoBehaviour
         {
             OrderStatus status = _kitchen.Orders.Orders[i].Status;
             _status[i].text = status == OrderStatus.Boxed ? _boxedText : status == OrderStatus.Spilled ? _spilledText : status == OrderStatus.Delivered ? _deliveredText : _todoText;
-            _status[i].style.color = status == OrderStatus.Boxed ? _boxedColor : status == OrderStatus.Spilled ? _spilledColor : status == OrderStatus.Delivered ? _deliveredColor : _todoColor;
+            _status[i].style.color = UiTheme.OnPaper(status == OrderStatus.Boxed ? _boxedColor : status == OrderStatus.Spilled ? _spilledColor : status == OrderStatus.Delivered ? _deliveredColor : _todoColor);
         }
     }
 
+    // The board is a paper panel now: the serialized light colours are swapped for ink-on-cream ones (status stays readable by its word)
     private static Label MakeLabel(string text, int size, Color color)
     {
         Label label = new Label(text) { pickingMode = PickingMode.Ignore };
         label.style.fontSize = size;
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
-        label.style.color = color;
+        label.style.unityFontDefinition = UiTheme.FontDef(true);
+        label.style.color = UiTheme.OnPaper(color);
         return label;
     }
 }

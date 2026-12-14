@@ -87,6 +87,11 @@ public static class GameSceneBuilder
         GameObject endScreen = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "EndScreen.prefab", scene);
         GameObject gameRun = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "GameRun.prefab", scene);
         GameObject split = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SplitScreenSetup.prefab", scene);
+        // Alpha: sound, the run's audio cues and the pause menu (prefabs made by AlphaBuilder)
+        AlphaBuilder.EnsurePrefabs();
+        DrivingTestSceneBuilder.Instantiate(PrefabFolder + "AudioDirector.prefab", scene);
+        GameObject runAudio = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "RunAudio.prefab", scene);
+        GameObject pause = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "PauseMenu.prefab", scene);
         CityTuning cityTuning = AssetDatabase.LoadAssetAtPath<CityTuning>(CityTuningPath);
         RouteTuning routeTuning = AssetDatabase.LoadAssetAtPath<RouteTuning>(RouteTuningPath);
         TruckTuning truckTuning = AssetDatabase.LoadAssetAtPath<TruckTuning>(TruckTuningPath);
@@ -123,6 +128,9 @@ public static class GameSceneBuilder
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_run", run);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_kitchen", kitchen);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_endScreen", endScreen.GetComponent<EndScreen>());
+        DrivingTestSceneBuilder.SetReference(runAudio.GetComponent<RunAudio>(), "_kitchen", kitchen);
+        DrivingTestSceneBuilder.SetReference(runAudio.GetComponent<RunAudio>(), "_delivery", run);
+        DrivingTestSceneBuilder.SetReference(pause.GetComponent<PauseMenu>(), "_run", gameRunComponent);
         DrivingTestSceneBuilder.SetReference(swayGauge, "_physics", kitchenPhysics);
         DrivingTestSceneBuilder.SetReference(splitSetup, "_cookCamera", cookCamera);
         DrivingTestSceneBuilder.SetReference(splitSetup, "_driverCamera", driverCamera.GetComponent<Camera>());
@@ -140,6 +148,7 @@ public static class GameSceneBuilder
             || !Linked(orderBoard, "_kitchen") || !Linked(orderBoard, "_deliveries") || !Linked(cookPrompt, "_kitchen") || !Linked(cookPrompt, "_camera")
             || !Linked(gameRunComponent, "_join") || !Linked(gameRunComponent, "_truck") || !Linked(gameRunComponent, "_cook") || !Linked(gameRunComponent, "_run")
             || !Linked(gameRunComponent, "_kitchen") || !Linked(gameRunComponent, "_endScreen") || !Linked(swayGauge, "_physics")
+            || !Linked(pause.GetComponent<PauseMenu>(), "_run") || !Linked(runAudio.GetComponent<RunAudio>(), "_kitchen")
             || !Linked(splitSetup, "_cookCamera") || !Linked(splitSetup, "_driverCamera") || !Linked(splitSetup, "_tuning")
             || !ListLinked(splitSetup, "_cookDocuments") || !ListLinked(splitSetup, "_driverDocuments"))
         {

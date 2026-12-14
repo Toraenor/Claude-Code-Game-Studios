@@ -366,6 +366,7 @@ public class DeliveryHud : MonoBehaviour
         label.style.fontSize = size;
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
         label.style.color = color;
+        UiTheme.HudText(label);
         return label;
     }
 }
