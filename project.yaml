@@ -57,3 +57,6 @@ commands:
   # Verified 2026-12-12: commands.build writes PizzaCoop/Builds/Win64/PizzaRush.exe (Unity resolves the output inside the project folder).
   run: "PizzaCoop/Builds/Win64/PizzaRush.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0"
   smoke: '"C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe" -batchmode -quit -projectPath PizzaCoop -logFile -'
+
+platform:
+  cert_tier: steam

@@ -45,3 +45,19 @@ production/epics/pizza-rush-3d/EPIC.md
 project.yaml
 ---
 
+## Session End: 20261215_161606
+### Uncommitted Changes
+PizzaCoop/Assets/Scripts/Menu/MainMenuScreen.cs
+PizzaCoop/Assets/Scripts/Menu/UiNav.cs
+PizzaCoop/Assets/Scripts/Menu/UiTheme.cs
+PizzaCoop/Assets/Scripts/Players/JoinScreen.cs
+PizzaCoop/Assets/Scripts/UI/CookPrompt.cs
+PizzaCoop/Assets/Scripts/UI/DeliveryHud.cs
+PizzaCoop/Assets/Scripts/UI/EndScreen.cs
+PizzaCoop/Assets/Scripts/UI/OrderBoard.cs
+PizzaCoop/ProjectSettings/EditorBuildSettings.asset
+design/art/alpha-ui-style.md
+production/epics/pizza-rush-3d/EPIC.md
+project.yaml
+---
+
