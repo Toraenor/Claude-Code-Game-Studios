@@ -1,0 +1,5 @@
+{
+  "name": "PizzaRush.Proto.BurgerGrill",
+  "references": ["PizzaRush.Game", "Unity.InputSystem"],
+  "autoReferenced": false
+}

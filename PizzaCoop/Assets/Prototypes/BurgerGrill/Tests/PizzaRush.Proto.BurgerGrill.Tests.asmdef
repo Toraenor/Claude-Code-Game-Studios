@@ -1,0 +1,15 @@
+{
+  "name": "PizzaRush.Proto.BurgerGrill.Tests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "PizzaRush.Proto.BurgerGrill",
+    "PizzaRush.Game",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

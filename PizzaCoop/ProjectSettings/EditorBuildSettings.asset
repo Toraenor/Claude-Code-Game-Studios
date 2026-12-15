@@ -26,4 +26,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/City.unity
     guid: 5ea40b719cb245e4bb7f7b7e64fccfc6
+  - enabled: 1
+    path: Assets/Prototypes/BurgerGrill/BurgerGrillTest.unity
+    guid: 
   m_configObjects: {}

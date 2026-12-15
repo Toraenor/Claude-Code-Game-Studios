@@ -1,0 +1,6 @@
+{
+  "name": "PizzaRush.Proto.BurgerGrill.Editor",
+  "references": ["PizzaRush.Proto.BurgerGrill", "PizzaRush.Game", "Unity.InputSystem"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}
