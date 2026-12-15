@@ -234,7 +234,7 @@ public class MainMenuScreen : MonoBehaviour
         {
             foreach (string role in new[] { "COOK", "DRIVER" })
             {
-                VisualElement face = UiTheme.MakePanel(art, out VisualElement holder, 230f, 36f, 6f, role == "COOK" ? UiTheme.Panel : UiTheme.Accent);
+                VisualElement face = UiTheme.MakePanel(art, out VisualElement holder, 250f, 36f, 6f, role == "COOK" ? UiTheme.Panel : UiTheme.Accent);
                 holder.style.marginLeft = holder.style.marginRight = 18f * UiTheme.Scale;
                 face.style.alignItems = Align.Center;
                 UiTheme.Text(face, role, UiTheme.H1Size - 14, role == "COOK" ? UiTheme.Ink : UiTheme.TextInverse, true, TextAnchor.MiddleCenter);

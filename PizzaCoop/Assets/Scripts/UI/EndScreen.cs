@@ -86,7 +86,7 @@ public class EndScreen : MonoBehaviour
         head.style.alignItems = Align.Center;
         VisualElement badge = UiParts.Circle(head, 64f * UiTheme.Scale, won ? UiTheme.Success : UiTheme.Nav, 4f);
         badge.style.marginRight = 14f * UiTheme.Scale; badge.style.alignItems = Align.Center; badge.style.justifyContent = Justify.Center;
-        UiTheme.Text(badge, won ? "OK" : "!", UiTheme.BodySize, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        UiTheme.Text(badge, won ? "OK" : "!", UiTheme.BodySize, UiTheme.Ink, true, TextAnchor.MiddleCenter).style.whiteSpace = WhiteSpace.NoWrap;
         string title = won ? _winHeading : stats.Outcome == RunOutcome.LostTimeUp ? _timeUpHeading : _missingHeading;
         UiTheme.OutlinedText(head, title, UiTheme.H1Size + 8, won ? UiTheme.Accent : UiTheme.Danger, true, 3f, TextAnchor.MiddleCenter);
         face.Add(head);

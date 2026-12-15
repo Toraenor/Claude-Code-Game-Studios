@@ -180,7 +180,7 @@ public class UiNav
     public UiItem AddToggle(VisualElement parent, string label, Func<bool> get, Action<bool> set, float width = 780f)
     {
         UiItem item = Row(parent, UiItem.Kind.Toggle, label, false, width);
-        void Show() => item.SetValue(get() ? "ON  ✓" : "OFF  ✗");
+        void Show() => item.SetValue(get() ? "ON  ✓" : "OFF  ×");
         item.Activate = () => { set(!get()); Show(); };
         item.Adjust = dir => { set(dir > 0); Show(); };
         Show();

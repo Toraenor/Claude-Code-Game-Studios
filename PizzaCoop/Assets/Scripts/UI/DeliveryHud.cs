@@ -187,12 +187,13 @@ public class DeliveryHud : MonoBehaviour
     // Top left: the speed in big numerals over a thin speed bar
     private void BuildSpeedChip()
     {
-        VisualElement face = UiTheme.MakePanel(_root, out VisualElement holder, 190f, 24f, 6f);
+        VisualElement face = UiTheme.MakePanel(_root, out VisualElement holder, 214f, 24f, 6f);   // wide enough for three digits
         holder.style.position = Position.Absolute; holder.style.left = _margin; holder.style.top = _margin;
         face.style.alignItems = Align.Center;
         face.style.paddingTop = 4f * S; face.style.paddingBottom = 10f * S;
         face.style.paddingLeft = face.style.paddingRight = 16f * S;
         _speedValue = UiTheme.Text(face, "0", 76, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        _speedValue.style.whiteSpace = WhiteSpace.NoWrap;
         UiTheme.Text(face, "KM/H", 22, UiTheme.AccentDark, true, TextAnchor.MiddleCenter);
         VisualElement track = new VisualElement { pickingMode = PickingMode.Ignore };
         track.style.alignSelf = Align.Stretch;

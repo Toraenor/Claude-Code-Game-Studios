@@ -126,7 +126,7 @@ public class CookPrompt : MonoBehaviour
         // Paper chip (design/art/alpha-ui-style.md section 5): cream face, ink text, ink outline
         label.style.backgroundColor = UiTheme.Panel;
         label.style.color = UiTheme.Ink;
-        label.style.unityFontDefinition = UiTheme.FontDef(true);
+        label.style.unityFontDefinition = UiTheme.FontDef();
         UiTheme.Border(label, 3f, UiTheme.Ink);
         UiTheme.Radius(label, 18f);
         label.style.paddingLeft = label.style.paddingRight = 14f;

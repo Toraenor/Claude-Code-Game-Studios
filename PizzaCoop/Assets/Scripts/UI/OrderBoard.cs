@@ -152,7 +152,7 @@ public class OrderBoard : MonoBehaviour
         Label label = new Label(text) { pickingMode = PickingMode.Ignore };
         label.style.fontSize = size;
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
-        label.style.unityFontDefinition = UiTheme.FontDef(true);
+        label.style.unityFontDefinition = UiTheme.FontDef();
         label.style.color = UiTheme.OnPaper(color);
         return label;
     }

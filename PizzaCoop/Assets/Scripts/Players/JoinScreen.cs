@@ -257,6 +257,7 @@ public class JoinScreen : MonoBehaviour
     {
         face = UiTheme.MakePanel(parent, out VisualElement holder, 420f, 28f, 8f, UiTheme.PanelAlt);
         holder.style.marginLeft = holder.style.marginRight = 14f * UiTheme.Scale;
+        face.style.flexGrow = 1f;   // both cards are as tall as the taller one
         face.style.alignItems = Align.Center;
         UiTheme.OutlinedText(face, role, UiTheme.H1Size, roleColor, true, 3f, TextAnchor.MiddleCenter);
         device = UiTheme.Text(face, "", UiTheme.BodySize - 2, UiTheme.Ink, true, TextAnchor.MiddleCenter);

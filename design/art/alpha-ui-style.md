@@ -33,11 +33,12 @@
 | Body | 30 | Bold-ish (semi) | Menu text, order lines |
 | Small | 24 | Regular/Bold | Hints. Gameplay HUD minimum 24, secondary 18 (bible 7) |
 
-**Fonts (no imported assets). [A]**
-- Display (title, H1, numerals): try OS fonts in order via `Font.CreateDynamicFontFromOSFont(new[]{"Arial Rounded MT Bold","Trebuchet MS","Segoe UI Black","Verdana"}, size)`; first installed wins.
-- Body: `{"Trebuchet MS","Segoe UI","Verdana"}`.
-- Last fallback: Unity built-in `Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")` (Arial). Use `FontStyle.Bold` everywhere except Small.
-- Build both fonts once in a static `UiTheme` class and reuse. Do not mix more than these two.
+**Font (one, shipped with the game)**
+- Chiron GoRound TC ExtraBold for everything: title, headings, numerals and body. Size and colour set the roles apart. Rounded, and chosen for language coverage: all European Latin languages, Turkish, Vietnamese, Cyrillic, Simplified and Traditional Chinese, Japanese, Korean.
+- Not in the font: Arabic, Hebrew, Thai, Hindi and accented Greek. Unity falls back to the player's Windows fonts for those; add a matching fallback font before translating to one of them. Chinese characters have Hong Kong / Taiwan shapes, so a Japanese or Simplified Chinese reader will find some slightly foreign.
+- Never build a font from the player's installed fonts: that is what came out garbled or blank in about 1 launch in 16 (evidence: `production/qa/evidence/bug-garbled-ui-text/`).
+- Source and licence: `PizzaCoop/Assets/Fonts/ChironGoRoundTC/`. Asset: `PizzaCoop/Assets/Resources/Fonts/UiFont.asset`, rebuilt with the menu PizzaRush/Bake UI Font (`UiFontBuilder.cs`), loaded by `UiTheme.FontDef()`.
+- Line height is 1.16 em, set by the bake (the font's own 1.45 stretches every panel).
 - Text outline: set `-unity-text-outline-width: 3px; -unity-text-outline-color: ink` on numerals and the title when the font supports it. If it does not render, fake it: stack 4 label copies offset (+-2, +-2 px) in ink under the real label (one helper `OutlinedLabel`).
 - Letter-spacing +1 to +2 px on title and H1 for a chunky sign-painter feel.
 
@@ -111,4 +112,4 @@ General: HUD is flatter than menus (shadow +5/+5, 70% ink). Min text 24px, keep 
 - One `UiTheme` static class holds the tokens above (Color, Font, sizes); no hex literals elsewhere.
 - Helpers: `Panel(content)`, `Button(label, kind)`, `OutlinedLabel`, `Ticket()`, each building the face+shadow pair.
 - Check greyscale and deuteranopia on every screen before sign-off; focus state and every status must be readable without hue.
-- Out of scope here: layout of settings screen, localisation, final font licensing review.
+- Out of scope here: layout of settings screen, localisation. Font licence: `design/art/font-credits.md`.

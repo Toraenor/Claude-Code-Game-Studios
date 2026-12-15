@@ -3,7 +3,7 @@ using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// The Storybook UI look in one place (design/art/alpha-ui-style.md): colour tokens, the two fonts, and builders for
+/// The Storybook UI look in one place (design/art/alpha-ui-style.md): colour tokens, the font, and builders for
 /// the paper-sticker panel (cream face, ink outline, hard offset shadow) and its labels. No other script writes a
 /// hex colour or a font name for menus.
 /// </summary>
@@ -27,54 +27,27 @@ public static class UiTheme
     // ---- Type scale at 1080p ----
     public const int TitleSize = 120, H1Size = 56, BodySize = 30, SmallSize = 24;
 
-    private static Font _display, _body;
     // The panel settings scale a 1280x720 reference; the style numbers are written for 1080p, so convert once.
     private static float _scale = 720f / 1080f;
 
     /// <summary>Multiplier from the 1080p design numbers to the panel's 1280x720 reference.</summary>
     public static float Scale { get => _scale; set => _scale = Mathf.Max(0.5f, value); }
 
-    /// <summary>The rounded display face (title, headings, numerals).</summary>
-    public static Font Display => _display != null ? _display : _display = Load(new[] { "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI Black", "Verdana" });
+    /// <summary>Resources name of the baked UI font (made by the editor tool UiFontBuilder).</summary>
+    public const string FontResource = "Fonts/UiFont";
 
-    /// <summary>The body face.</summary>
-    public static Font Body => _body != null ? _body : _body = Load(new[] { "Trebuchet MS", "Segoe UI", "Verdana" });
-
-    private static FontAsset _displayAsset, _bodyAsset;
-    private static bool _assetsTried;
+    private static FontAsset _font;
 
     /// <summary>
-    /// The font definition for display (title, headings, numerals) or body text. An SDF font asset made from the installed OS font:
-    /// one glyph atlas serves every size, so many sizes and outline copies do not thrash a bitmap atlas. Falls back to the plain font.
+    /// The game's UI font: an SDF font asset that ships with the game and its usual glyphs already drawn, so the text never
+    /// depends on the fonts installed on the player's PC. Display and body text share it; size and colour set them apart.
     /// </summary>
-    public static StyleFontDefinition FontDef(bool display)
+    public static StyleFontDefinition FontDef()
     {
-        if (!_assetsTried)
-        {
-            _assetsTried = true;
-            _displayAsset = Asset(new[] { "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", "Verdana" });
-            _bodyAsset = Asset(new[] { "Trebuchet MS", "Segoe UI", "Verdana" });
-        }
-        FontAsset asset = display ? _displayAsset : _bodyAsset;
-        return asset != null ? new StyleFontDefinition(FontDefinition.FromSDFFont(asset)) : new StyleFontDefinition(FontDefinition.FromFont(display ? Display : Body));
-    }
-
-    private static FontAsset Asset(string[] families)
-    {
-        foreach (string family in families)
-            foreach (string style in new[] { "Bold", "Regular" })
-            {
-                FontAsset asset = FontAsset.CreateFontAsset(family, style, 90);
-                if (asset != null) return asset;
-            }
-        return null;
-    }
-
-    private static Font Load(string[] names)
-    {
-        Font font = Font.CreateDynamicFontFromOSFont(names, 32);
-        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        return font;
+        if (_font == null) _font = Resources.Load<FontAsset>(FontResource);
+        if (_font != null) return new StyleFontDefinition(FontDefinition.FromSDFFont(_font));
+        Debug.LogError("UiTheme: Resources/" + FontResource + " is missing. Run PizzaRush/Bake UI Font.");
+        return new StyleFontDefinition(FontDefinition.FromFont(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")));
     }
 
     /// <summary>Colour from a six-digit hex string.</summary>
@@ -84,13 +57,13 @@ public static class UiTheme
         return c;
     }
 
-    /// <summary>Sets font, size, colour, weight and alignment of a label.</summary>
+    /// <summary>Sets font, size, colour, weight and alignment of a label. <paramref name="display"/> marks headings and numerals; both roles use the same face.</summary>
     public static void StyleText(Label label, int size, Color color, bool display = false, TextAnchor align = TextAnchor.MiddleLeft)
     {
         label.pickingMode = PickingMode.Ignore;
         label.style.fontSize = Mathf.RoundToInt(size * _scale);
         label.style.color = color;
-        label.style.unityFontDefinition = FontDef(display);
+        label.style.unityFontDefinition = FontDef();
         label.style.unityFontStyleAndWeight = FontStyle.Bold;
         label.style.unityTextAlign = align;
         label.style.whiteSpace = WhiteSpace.Normal;
@@ -102,7 +75,7 @@ public static class UiTheme
     /// </summary>
     public static void HudText(Label label)
     {
-        label.style.unityFontDefinition = FontDef(true);
+        label.style.unityFontDefinition = FontDef();
         label.style.textShadow = new TextShadow { offset = new Vector2(2f, 2f), blurRadius = 0f, color = Ink };
     }
 
