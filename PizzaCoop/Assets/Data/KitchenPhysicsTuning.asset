@@ -35,8 +35,6 @@ MonoBehaviour:
   cookGripShare: 0.5
   stumbleJolt: 45
   stumbleSeconds: 0.6
-  dropJolt: 70
-  dropBump: 5
   cookSlide: 6
   cookCollisionBounce: 0.2
   cookBounce: 0.35
@@ -46,10 +44,6 @@ MonoBehaviour:
   dropHeight: 0.75
   knockLift: 2.5
   knockPush: 1.5
-  ovenEject: 60
-  rackSpill: 40
-  rackSpillUp: 6
-  ovenEjectUpFactor: 1.2
   spillOffset: {x: 0.3, y: 0.1}
   spillVelocity: {x: -1.8, y: 1.6}
   spillCrashShare: 0.5

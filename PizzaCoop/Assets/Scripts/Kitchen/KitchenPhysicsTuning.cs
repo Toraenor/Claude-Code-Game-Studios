@@ -64,10 +64,6 @@ public class KitchenPhysicsTuning : ScriptableObject
     [Min(0f)] public float stumbleJolt = 45f;
     [Tooltip("Seconds the cook has no control after stumbling.")]
     [Min(0f)] public float stumbleSeconds = 0.6f;
-    [Tooltip("Push (m/s^2) that knocks what the cook holds out of their hands.")]
-    [Min(0f)] public float dropJolt = 70f;
-    [Tooltip("Vertical jolt (m/s) that makes the cook drop what they hold.")]
-    [Min(0f)] public float dropBump = 5f;
     [Tooltip("Friction (m/s^2) that slows a cook who has lost control.")]
     [Min(0f)] public float cookSlide = 6f;
     [Tooltip("Height of the kitchen's ceiling above its floor (m). The cook cannot go through it.")]
@@ -95,15 +91,41 @@ public class KitchenPhysicsTuning : ScriptableObject
     [Tooltip("Forward speed (m/s) of an item knocked out of the cook's hands, on top of the cook's own.")]
     public float knockPush = 1.5f;
 
+    [Header("What an obstacle or a crash knocks loose (steering, drifting and braking never do)")]
+    [Tooltip("Upward jolt of the truck floor (m/s) from which an obstacle knocks things loose. Measured: a pothole from about 55 km/h, a speed bump from about 70.")]
+    [Min(0f)] public float knockJolt = 2.2f;
+    [Tooltip("Jolt (m/s) that knocks the most loose. A crash uses its own severity instead.")]
+    [Min(0f)] public float knockJoltMax = 4.5f;
+    [Tooltip("Share of everything in the kitchen that a weak hit knocks loose.")]
+    [Range(0f, 1f)] public float knockShareMin = 0.25f;
+    [Tooltip("Share of everything in the kitchen that the hardest hit knocks loose.")]
+    [Range(0f, 1f)] public float knockShareMax = 0.5f;
+    [Tooltip("One obstacle or crash counts once: nothing more is knocked loose for this long (s).")]
+    [Min(0f)] public float knockCooldown = 1.2f;
+    [Tooltip("Speed of a pizza or box thrown off a surface: towards the aisle (x) and up (y), in m/s.")]
+    public Vector2 knockThrow = new Vector2(1.8f, 2f);
+
+    [Header("Lost food: out of the back window, where the driver sees it")]
+    [Tooltip("Middle of the open back window, in kitchen-local metres.")]
+    public Vector3 windowCentre = new Vector3(0f, 1.2f, -2.52f);
+    [Tooltip("Half the width and height of the opening (m).")]
+    public Vector2 windowHalfSize = new Vector2(0.85f, 0.55f);
+    [Tooltip("Time from where it was to the window (s).")]
+    [Min(0.05f)] public float exitSeconds = 0.35f;
+    [Tooltip("Speed out of the window, backwards (x) and up (y), in m/s.")]
+    public Vector2 exitSpeed = new Vector2(2f, 3f);
+    [Tooltip("Sideways scatter, plus or minus (m/s).")]
+    public float exitScatter = 2f;
+    [Tooltip("Share of the truck's speed it keeps: lower and it whips past the driver's camera faster.")]
+    [Range(0f, 1f)] public float exitKeepSpeed = 0.85f;
+    [Tooltip("It grows to this size outside, so the driver can read it.")]
+    public float exitScale = 2.5f;
+    [Tooltip("How long it tumbles on the road (s).")]
+    public float roadSeconds = 3f;
+    [Tooltip("The most pieces out at once; the oldest goes first.")]
+    [Min(1)] public int lostMax = 6;
+
     [Header("Oven and rack")]
-    [Tooltip("Push (m/s^2) that throws a baking pizza off the oven.")]
-    [Min(0f)] public float ovenEject = 60f;
-    [Tooltip("Push (m/s^2) that knocks a box out of the delivery rack.")]
-    [Min(0f)] public float rackSpill = 40f;
-    [Tooltip("Vertical jolt (m/s) that knocks a box out of the rack.")]
-    [Min(0f)] public float rackSpillUp = 6f;
-    [Tooltip("The oven lets go at this multiple of the rack's vertical jolt.")]
-    [Min(1f)] public float ovenEjectUpFactor = 1.2f;
     [Tooltip("Where a fallen box starts, beyond the rack's side (m), and how far above its slot (m).")]
     public Vector2 spillOffset = new Vector2(0.3f, 0.1f);
     [Tooltip("Starting velocity of a fallen box (x sideways, y up). x points away from the rack.")]

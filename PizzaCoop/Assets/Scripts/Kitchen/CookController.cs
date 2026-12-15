@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 /// contextual action the kitchen offers when Act is pressed. A child of the Kitchen; works in
 /// kitchen-local metres, so it rides along with the truck body.
 /// Implements story-003 (design/game-brief.md, MVP feature 5). Story 005 (MVP feature 3): the truck's pushes
-/// (<see cref="Jolt"/>) slide, stumble and throw the cook, and can knock what they hold out of their hands.
+/// (<see cref="Jolt"/>) slide, stumble and throw the cook.
 /// </summary>
 public class CookController : MonoBehaviour
 {
@@ -70,8 +70,8 @@ public class CookController : MonoBehaviour
     /// The truck's push for one fixed step (ported from the cook part of kitchenStep() in the reference build).
     /// <paramref name="push"/> is the velocity change (x right, y up, z forward) and <paramref name="horizontal"/> the
     /// horizontal push in m/s^2. A cook with feet planted shrugs off a small push, slides under a bigger one,
-    /// stumbles (loses control briefly) under a big one, drops what they hold under a huge one or a vertical jolt,
-    /// and is thrown into the air by a drop of the floor.
+    /// stumbles (loses control briefly) under a big one, and is thrown into the air by a drop of the floor. What they
+    /// hold is only knocked out of their hands by an obstacle or a crash (<see cref="KitchenPhysics.Knock"/>).
     /// </summary>
     public void Jolt(Vector3 push, float horizontal, float dt)
     {
@@ -80,9 +80,7 @@ public class CookController : MonoBehaviour
         {
             _stumbleLeft = t.stumbleSeconds;
             _kitchen.Say("Whoa-oa!", false);
-            if (horizontal > t.dropJolt) _kitchen.DropHeld();
         }
-        if (push.y < -t.dropBump && _kitchen.Held != null) _kitchen.DropHeld();
         _stumbleLeft = Mathf.Max(0f, _stumbleLeft - dt);
 
         Vector2 sideways = new Vector2(push.x, push.z);

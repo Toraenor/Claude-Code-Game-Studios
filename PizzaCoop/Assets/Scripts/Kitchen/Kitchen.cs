@@ -133,7 +133,11 @@ public class Kitchen : MonoBehaviour
 
     private void Update() => Oven.Tick(Time.deltaTime);
 
-    private void LateUpdate() => SyncVisuals();
+    private void LateUpdate()
+    {
+        _physics.TickLost(Time.deltaTime);
+        SyncVisuals();
+    }
 
     /// <summary>Moves a circle of the given radius out of every station and back inside the floor.</summary>
     public Vector2 PushOut(Vector2 p, float radius)
@@ -339,10 +343,19 @@ public class Kitchen : MonoBehaviour
         at = new Vector2(Mathf.Clamp(at.x, _floor.xMin + t.dropInset, _floor.xMax - t.dropInset),
             Mathf.Clamp(at.y, _floor.yMin + t.dropInset, _floor.yMax - t.dropInset));
         Vector2 velocity = _cook.Velocity + _cook.Facing * t.knockPush;
-        _loose.Add(new LooseItem(Held, new Vector3(at.x, _cook.Height + t.dropHeight, at.y), new Vector3(velocity.x, t.knockLift, velocity.y)));
+        _loose.Add(new LooseItem(Held, new Vector3(at.x, _cook.Height + t.dropHeight, at.y), new Vector3(velocity.x, t.knockLift, velocity.y)) { Knocked = true });
         Held = null;
         HeldDropped?.Invoke();
         Said?.Invoke("Whoa!", false);
+    }
+
+    /// <summary>Empties the cook's hands of something that is gone for good and returns it.</summary>
+    public KitchenItem LoseHeld()
+    {
+        KitchenItem lost = Held;
+        Held = null;
+        if (lost != null) HeldDropped?.Invoke();
+        return lost;
     }
 
     // The loose item nearest to the cook within reach of its edge, whatever it is and wherever it lies
@@ -408,6 +421,12 @@ public class Kitchen : MonoBehaviour
             }
         }
         foreach (LooseItem lying in _loose) Show(lying.Item, lying.Position);
+        foreach (LostFood.Piece lost in _physics.Lost.Pieces)
+        {
+            Transform visual = Show(lost.Item, lost.Position);
+            visual.localRotation = lost.Rotation;
+            visual.localScale = Vector3.one * lost.Scale;
+        }
         if (!Oven.IsEmpty)
         {
             Vector3 c = _oven.transform.localPosition;
@@ -423,7 +442,7 @@ public class Kitchen : MonoBehaviour
         }
     }
 
-    private void Show(KitchenItem item, Vector3 localPosition)
+    private Transform Show(KitchenItem item, Vector3 localPosition)
     {
         _live.Add(item);
         if (!_visuals.TryGetValue(item, out Transform visual))
@@ -435,7 +454,7 @@ public class Kitchen : MonoBehaviour
         }
         visual.localPosition = localPosition;
         visual.localRotation = Quaternion.identity;
-        if (item.Kind != ItemKind.Pizza) return;
+        if (item.Kind != ItemKind.Pizza) return visual;
 
         PizzaStage stage = item.StageFor(_tuning.bakeTime, _tuning.burnTime);
         Transform pizzaBase = visual.Find("Base");
@@ -446,6 +465,7 @@ public class Kitchen : MonoBehaviour
             Transform part = visual.Find(topping.ToString());
             if (part != null) part.gameObject.SetActive(item.HasTopping(topping));
         }
+        return visual;
     }
 
     private void Tint(Renderer[] renderers, Color color)
