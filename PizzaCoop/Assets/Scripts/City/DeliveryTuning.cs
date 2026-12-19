@@ -39,6 +39,52 @@ public class DeliveryTuning : ScriptableObject
     [Tooltip("Points a lost order costs. The score never goes below 0.")]
     public int lostOrderPoints = 30;
 
+    [Header("Hot pizzas (story 034)")]
+    [Tooltip("A box stays hot this long after boxing (s).")]
+    public float hotSeconds = 20f;
+    [Tooltip("Then it cools to cold over this long (s).")]
+    public float coolingSeconds = 40f;
+    [Tooltip("Share of a delivery's points a fully cold pizza loses (0 = cooling costs nothing).")]
+    [Range(0f, 1f)] public float coldLoss = 0.5f;
+    [Tooltip("A box more than this cold (0 hot, 1 cold) shows COLD! on the board and on its delivery's points.")]
+    [Range(0f, 1f)] public float coldShownAbove = 0.5f;
+
+    [Header("Rival gang (story 034)")]
+    [Tooltip("Rival vans steal orders and ram a parked truck. Off: nothing of the gang appears.")]
+    public bool rivalsOn = true;
+    [Tooltip("The first thief sets off this long into the shift (s).")]
+    public float firstRivalSeconds = 10f;
+    [Tooltip("Then a thief sets off every this many seconds, at least...")]
+    public float rivalIntervalMin = 25f;
+    [Tooltip("...and at most (picked between the two, seeded).")]
+    public float rivalIntervalMax = 35f;
+    [Tooltip("A thief starts this far from its customer, measured along the streets (m).")]
+    public float rivalStartDistance = 260f;
+    [Tooltip("The start may be this share nearer or farther, so the thief can start at one of several crossings.")]
+    [Range(0f, 1f)] public float rivalStartSlack = 0.25f;
+    [Tooltip("How fast a thief drives (m/s).")]
+    public float rivalSpeed = 8f;
+    [Tooltip("The truck counts as parked below this speed (m/s), outside every customer's zone.")]
+    public float parkedSpeed = 1.5f;
+    [Tooltip("A truck parked this long draws a rammer (s).")]
+    public float parkedSeconds = 6f;
+    [Tooltip("A rammer starts this far from the truck, measured along the streets (m).")]
+    public float rammerStartDistance = 70f;
+    [Tooltip("How fast a rammer drives (m/s).")]
+    public float rammerSpeed = 15f;
+    [Tooltip("A rammer gives up once the truck is this far from where it parked (m).")]
+    public float rammerGiveUpDistance = 20f;
+    [Tooltip("A van never appears closer than this to the truck (m).")]
+    public float rivalSpawnClear = 60f;
+    [Tooltip("A van drives on this far past its customer or the truck before it goes (m).")]
+    public float rivalDriveOnMetres = 30f;
+    [Tooltip("A van that gave up or did its job goes once this far from the truck (m)...")]
+    public float rivalVanishDistance = 90f;
+    [Tooltip("...or at the latest this long after (s).")]
+    public float rivalLeaveSeconds = 20f;
+    [Tooltip("The gang's paint, on the vans and their HUD arrows.")]
+    public Color rivalColor = new Color(0.36f, 0.16f, 0.5f);
+
     [Header("Destinations")]
     [Tooltip("Seed of the stop choice: the same seed and the same play give the same stops.")]
     public int seed = 11;

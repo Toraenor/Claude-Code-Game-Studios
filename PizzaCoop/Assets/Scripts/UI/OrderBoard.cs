@@ -24,6 +24,11 @@ public class OrderBoard : MonoBehaviour
     [SerializeField] private string _boxedText = "BOXED";
     [Tooltip("Shown while the order's box lies on the floor (story 005).")]
     [SerializeField] private string _spilledText = "FLOOR!";
+    [Tooltip("Shown instead of BOXED once the box of the order is more than half cold (story 034).")]
+    [SerializeField] private string _coldText = "COLD!";
+    [Tooltip("Shown while a rival thief is after the order's customer (story 034).")]
+    [SerializeField] private string _rivalText = "RIVAL!";
+    [SerializeField] private Color _coldColor = new Color(0.55f, 0.78f, 1f);
     [Tooltip("Shown on an order that just came in.")]
     [SerializeField] private string _newText = "NEW!";
     [Tooltip("{0} = points scored.")]
@@ -52,6 +57,7 @@ public class OrderBoard : MonoBehaviour
     {
         public VisualElement Root;
         public Label Name, Toppings, Status;
+        public int Flag = -1;   // story 034: 0 none, 1 cold, 2 a rival is after them (-1 not shown yet)
         public VisualElement WaitFill;
         public int Order = -1;
         public float NewUntil = float.NegativeInfinity;
@@ -163,6 +169,8 @@ public class OrderBoard : MonoBehaviour
         if (_scoreLabel == null || !_deliveries.HasDestinations) return;
         for (int i = 0; i < _rows.Length && i < _deliveries.CustomerCount; i++)
         {
+            int flag = Flag(i);
+            if (flag != _rows[i].Flag && _rows[i].NewUntil == float.NegativeInfinity) ShowStatus(_rows[i]);
             float wait = Mathf.Max(0f, _deliveries.WaitLeft(i));
             _rows[i].WaitFill.style.width = Length.Percent(Mathf.Clamp01(wait / _deliveries.Tuning.patienceSeconds) * 100f);
             _rows[i].WaitFill.style.backgroundColor = wait <= _deliveries.Tuning.blinkSeconds ? UiTheme.Accent : UiTheme.Nav;
@@ -209,8 +217,19 @@ public class OrderBoard : MonoBehaviour
     {
         OrderStatus status = _kitchen.Orders.Orders[row.Order].Status;
         bool isNew = status == OrderStatus.ToDo && Time.time < row.NewUntil;
-        row.Status.text = isNew ? _newText : status == OrderStatus.Boxed ? _boxedText : status == OrderStatus.Spilled ? _spilledText : _todoText;
-        row.Status.style.color = UiTheme.OnPaper(status == OrderStatus.Boxed ? _boxedColor : status == OrderStatus.Spilled ? _spilledColor : _todoColor);
+        row.Flag = Flag(System.Array.IndexOf(_rows, row));
+        row.Status.text = isNew ? _newText : row.Flag == 2 ? _rivalText : status == OrderStatus.Boxed ? (row.Flag == 1 ? _coldText : _boxedText)
+            : status == OrderStatus.Spilled ? _spilledText : _todoText;
+        row.Status.style.color = UiTheme.OnPaper(!isNew && row.Flag == 2 ? _spilledColor : status == OrderStatus.Boxed ? (row.Flag == 1 ? _coldColor : _boxedColor)
+            : status == OrderStatus.Spilled ? _spilledColor : _todoColor);
+    }
+
+    // Story 034: whether row i's customer has a rival after them (2) or a box gone cold (1), with a delivery run
+    private int Flag(int i)
+    {
+        if (_deliveries == null || !_deliveries.HasDestinations || i < 0 || i >= _deliveries.CustomerCount) return 0;
+        if (_deliveries.ThiefTarget == i) return 2;
+        return _deliveries.ColdShareFor(i) > _deliveries.Tuning.coldShownAbove ? 1 : 0;
     }
 
     // A yellow row that fades, with a word, so it is not colour alone

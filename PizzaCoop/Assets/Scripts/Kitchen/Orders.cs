@@ -19,8 +19,18 @@ public class Recipe
     public Ingredient[] toppings;
 
     /// <summary>True when the given toppings are exactly this recipe's toppings (order does not matter).</summary>
-    public bool Matches(IReadOnlyList<Ingredient> other) =>
-        other.Count == toppings.Length && toppings.All(t => other.Contains(t));
+    public bool Matches(IReadOnlyList<Ingredient> other)
+    {
+        // A plain loop: it runs for every rack box and board row each frame, so it must not allocate
+        if (other.Count != toppings.Length) return false;
+        foreach (Ingredient t in toppings)
+        {
+            bool found = false;
+            for (int i = 0; i < other.Count && !found; i++) found = other[i] == t;
+            if (!found) return false;
+        }
+        return true;
+    }
 }
 
 /// <summary>

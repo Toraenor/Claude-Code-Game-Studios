@@ -10,6 +10,8 @@ using UnityEngine;
 /// A fixed clock: when it reaches 0 the shift is won with at least one star and lost with none.
 /// <see cref="GameRun"/> holds it (disabled) until the countdown ends, and shows the end screen when it ends.
 /// When the shift ends the truck is locked: it brakes to a stop and ignores the driver.
+/// Story 034: boxes cool, and a cold pizza earns fewer points; with <see cref="DeliveryTuning.rivalsOn"/> a rival gang
+/// (<see cref="RivalGang"/>) steals orders and rams a parked truck.
 /// </summary>
 [DefaultExecutionOrder(50)]   // after CityBuilder, which makes the layout in its Awake, and after Kitchen, which opens the orders
 public class DeliveryRun : DriveRun
@@ -48,6 +50,7 @@ public class DeliveryRun : DriveRun
     private bool _started;
     private bool _errorLogged;
     private float _timeLeft;
+    private RivalGang _gang;
 
     /// <summary>Raised after a delivery with the customer's slot (0 = A) and the points it earned.</summary>
     public event System.Action<int, int> OnDelivered;
@@ -57,6 +60,24 @@ public class DeliveryRun : DriveRun
 
     /// <summary>Raised after <see cref="OnDelivered"/> when that delivery earned a star, with how many stars the shift has now.</summary>
     public event System.Action<int> OnStarEarned;
+
+    /// <summary>Raised when a rival thief sets off, with the slot of the customer it is after (story 034).</summary>
+    public event System.Action<int> OnThiefSent;
+
+    /// <summary>Raised when a rival van sets off to ram the parked truck (story 034).</summary>
+    public event System.Action OnRammerSent;
+
+    /// <summary>How cold the pizza of the last delivery was: 0 hot, 1 cold (story 034). Read it in <see cref="OnDelivered"/>.</summary>
+    public float LastDeliveryCold { get; private set; }
+
+    /// <summary>True when the last lost order was stolen by a rival rather than given up on (story 034). Read it in <see cref="OnOrderLost"/>.</summary>
+    public bool LastLossStolen { get; private set; }
+
+    /// <summary>The rival gang, or null when it is off or the shift has not started (story 034).</summary>
+    public RivalGang Gang => _gang;
+
+    /// <summary>The slot of the customer a rival thief is after, or -1.</summary>
+    public int ThiefTarget => _gang != null ? _gang.ThiefSlot : -1;
 
     /// <summary>Driving (the clock counts down), ended with a star (<see cref="RunState.Finished"/>) or without (<see cref="RunState.TimedOut"/>).</summary>
     public RunState State { get; private set; } = RunState.Running;
@@ -132,6 +153,9 @@ public class DeliveryRun : DriveRun
 
     /// <summary>The order of customer <paramref name="slot"/>: an index into the kitchen's orders.</summary>
     public int OrderOf(int slot) => _stops[slot].Order;
+
+    /// <summary>How cold the box customer <paramref name="slot"/> would get is: 0 hot, 1 cold, 0 when there is none.</summary>
+    public float ColdShareFor(int slot) => _kitchen.ColdShareFor(_kitchen.Orders.Orders[_stops[slot].Order].Recipe);
 
     /// <summary>True when a box of customer <paramref name="slot"/>'s pizza stands in the rack.</summary>
     public bool IsReady(int slot) => _kitchen.RackHolds(_kitchen.Orders.Orders[_stops[slot].Order].Recipe);
@@ -234,6 +258,13 @@ public class DeliveryRun : DriveRun
             _started = true;
             _timeLeft = _tuning.shiftSeconds;
             foreach (Stop stop in _stops) stop.WaitLeft = _tuning.patienceSeconds;
+            _kitchen.SetCooling(_tuning.hotSeconds, _tuning.coolingSeconds);   // boxes cool from the start of the shift, not the countdown
+            if (_tuning.rivalsOn)
+            {
+                _gang = new RivalGang(_tuning, _city);
+                _gang.OnThiefSent += slot => OnThiefSent?.Invoke(slot);
+                _gang.OnRammerSent += () => OnRammerSent?.Invoke();
+            }
         }
         float dt = Time.fixedDeltaTime;
         _timeLeft -= dt;
@@ -241,7 +272,12 @@ public class DeliveryRun : DriveRun
         // The delivery is checked first: reaching a zone on the last step of the shift or of a wait still counts
         CheckZones();
         for (int slot = 0; slot < _stops.Length; slot++)
-            if (_stops[slot].WaitLeft <= 0f) LoseOrder(slot);
+            if (_stops[slot].WaitLeft <= 0f) LoseOrder(slot, false);
+        if (_gang != null)
+        {
+            int stolen = _gang.Step(dt, _tuning.shiftSeconds - _timeLeft, this);
+            if (stolen >= 0) LoseOrder(stolen, true);
+        }
         if (_timeLeft <= 0f)
         {
             _timeLeft = 0f;
@@ -268,18 +304,19 @@ public class DeliveryRun : DriveRun
             TooFast = true;
             return;
         }
-        switch (_kitchen.TryDeliver(_stops[ZoneSlot].Order))
+        switch (_kitchen.TryDeliver(_stops[ZoneSlot].Order, out float cold))
         {
             case HandOver.EmptyRack: WaitingForPizza = true; break;
             case HandOver.WrongPizza: WrongPizza = true; break;
-            case HandOver.Delivered: Deliver(ZoneSlot); break;
+            case HandOver.Delivered: Deliver(ZoneSlot, cold); break;
         }
     }
 
-    private void Deliver(int slot)
+    private void Deliver(int slot, float cold)
     {
         Stop stop = _stops[slot];
-        int points = RunStats.DeliveryPoints(stop.WaitLeft, _tuning.patienceSeconds, _tuning.minPoints, _tuning.maxPoints, _tuning.pointStep);
+        int points = RunStats.DeliveryPoints(stop.WaitLeft, _tuning.patienceSeconds, _tuning.minPoints, _tuning.maxPoints, _tuning.pointStep, cold, _tuning.coldLoss);
+        LastDeliveryCold = cold;
         int starsBefore = Stars;
         Score += points;
         Delivered++;
@@ -291,8 +328,10 @@ public class DeliveryRun : DriveRun
         if (Stars > starsBefore) OnStarEarned?.Invoke(Stars);
     }
 
-    private void LoseOrder(int slot)
+    // Given up on (the wait ran out) or stolen by a rival thief: the same loss, told apart for the HUD
+    private void LoseOrder(int slot, bool stolen)
     {
+        LastLossStolen = stolen;
         Stop stop = _stops[slot];
         int before = Score;
         Score = RunStats.AfterLostOrder(Score, _tuning.lostOrderPoints);
@@ -310,6 +349,7 @@ public class DeliveryRun : DriveRun
         ZoneSlot = -1;
         WaitingForPizza = WrongPizza = TooFast = false;
         _city.Truck.ControlLocked = true;
+        _gang?.Clear();
         RaiseEnded(result);
     }
 

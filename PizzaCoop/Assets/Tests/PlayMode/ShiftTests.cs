@@ -14,63 +14,6 @@ using UnityEngine.UIElements;
 /// </summary>
 public class ShiftTests : RunFixture
 {
-    // Boxes a pizza of this recipe, as the cook would at the rack
-    private void Box(Recipe recipe)
-    {
-        KitchenItem pizza = KitchenItem.NewBase();
-        foreach (Ingredient topping in recipe.toppings) pizza.AddTopping(topping);
-        pizza.CookSeconds = Kitchen.Tuning.bakeTime;
-        Vector2 at = Kitchen.Rack.Footprint.center;
-        Kitchen.AddLoose(new LooseItem(pizza, new Vector3(at.x, 0f, at.y), Vector3.zero));
-        Act("Pick up Pizza", at);
-        Act("Box it", at);
-        Assert.IsNull(Kitchen.Held);
-    }
-
-    private Recipe RecipeOf(int slot) => Kitchen.Orders.Orders[Run.OrderOf(slot)].Recipe;
-
-    private void BoxFor(int slot) => Box(RecipeOf(slot));
-
-    private void Act(string prompt, Vector2 cook)
-    {
-        KitchenAction? action = Kitchen.Plan(cook);
-        Assert.AreEqual(prompt, action?.Label);
-        action.Value.Run();
-    }
-
-    private void PutTruckAt(Vector2 spot)
-    {
-        Truck.SetLocalVelocity(0f, 0f);
-        Truck.Shift(new Vector3(spot.x - Truck.Position.x, 0f, spot.y - Truck.Position.z));
-    }
-
-    // Away from every customer's zone
-    private void PutTruckAway()
-    {
-        Vector2 start = new Vector2(Truck.Position.x, Truck.Position.z);
-        for (int tries = 0; tries < 20; tries++)
-        {
-            Vector2 spot = start + new Vector2(tries * 13f, tries * 7f);
-            if (Enumerable.Range(0, Run.CustomerCount).All(s => Vector2.Distance(Run.SpotOf(s), spot) > Run.Tuning.zoneRadius * 2f))
-            {
-                PutTruckAt(spot);
-                return;
-            }
-        }
-        Assert.Fail("no spot away from the customers");
-    }
-
-    // Boxes the customer's pizza (unless one is in the rack already), drives into their zone, waits for the hand-over, and drives away
-    private IEnumerator Deliver(int slot)
-    {
-        int done = Run.Delivered;
-        if (!Run.IsReady(slot)) BoxFor(slot);
-        PutTruckAt(Run.SpotOf(slot));
-        for (int i = 0; i < 10 && Run.Delivered == done; i++) yield return new WaitForFixedUpdate();
-        Assert.AreEqual(done + 1, Run.Delivered, "delivered");
-        PutTruckAway();
-    }
-
     private IEnumerator ToTheEnd()
     {
         float until = Time.realtimeSinceStartup + Run.TimeLeft + 10f;
@@ -79,17 +22,6 @@ public class ShiftTests : RunFixture
         Assert.AreNotEqual(RunState.Running, Run.State, "the shift ended");
         Assert.AreEqual(0f, Run.TimeLeft);
         Assert.IsTrue(Truck.ControlLocked);
-    }
-
-    private static string[] Texts<T>() where T : MonoBehaviour =>
-        Object.FindFirstObjectByType<T>().GetComponent<UIDocument>().rootVisualElement.Query<Label>()
-            .Where(l => l.resolvedStyle.display != DisplayStyle.None && Shown(l)).ToList().Select(l => l.text).ToArray();
-
-    private static bool Shown(VisualElement e)
-    {
-        for (; e != null; e = e.parent)
-            if (e.resolvedStyle.display == DisplayStyle.None) return false;
-        return true;
     }
 
     // Two waiting customers who want different pizzas
@@ -421,16 +353,5 @@ public class ShiftTests : RunFixture
         yield return ToTheEnd();
         yield return new WaitForSeconds(2f);
         yield return Shot(folder, "07-end-with-three-stars");
-    }
-
-    private static IEnumerator Shot(string folder, string name)
-    {
-        string file = System.IO.Path.Combine(folder, name + ".png");
-        System.IO.File.Delete(file);
-        ScreenCapture.CaptureScreenshot(file);
-        // The picture can be taken a few frames late: nothing may change on screen before it is there
-        float until = Time.realtimeSinceStartup + 5f;
-        while (!System.IO.File.Exists(file) && Time.realtimeSinceStartup < until) yield return null;
-        Assert.IsTrue(System.IO.File.Exists(file), name + " was taken");
     }
 }

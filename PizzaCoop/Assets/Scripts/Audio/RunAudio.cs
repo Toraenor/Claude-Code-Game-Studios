@@ -33,13 +33,13 @@ public class RunAudio : MonoBehaviour
     private void OnEnable()
     {
         if (_kitchen != null) { _kitchen.Said += Said; _kitchen.HeldDropped += Dropped; }
-        if (_delivery != null) { _delivery.OnDelivered += Delivered; _delivery.OnOrderLost += OrderLost; _delivery.OnStarEarned += StarEarned; }
+        if (_delivery != null) { _delivery.OnDelivered += Delivered; _delivery.OnOrderLost += OrderLost; _delivery.OnStarEarned += StarEarned; _delivery.OnThiefSent += ThiefSent; _delivery.OnRammerSent += RivalSent; }
     }
 
     private void OnDisable()
     {
         if (_kitchen != null) { _kitchen.Said -= Said; _kitchen.HeldDropped -= Dropped; }
-        if (_delivery != null) { _delivery.OnDelivered -= Delivered; _delivery.OnOrderLost -= OrderLost; _delivery.OnStarEarned -= StarEarned; }
+        if (_delivery != null) { _delivery.OnDelivered -= Delivered; _delivery.OnOrderLost -= OrderLost; _delivery.OnStarEarned -= StarEarned; _delivery.OnThiefSent -= ThiefSent; _delivery.OnRammerSent -= RivalSent; }
     }
 
     private void Update()
@@ -56,6 +56,9 @@ public class RunAudio : MonoBehaviour
     private void Delivered(int slot, int points) => AudioDirector.Play(Sfx.Delivery);
     private void OrderLost(int slot, int points) => AudioDirector.Play(Sfx.Fail, 0.55f, 1.25f);
     private void StarEarned(int stars) => StartCoroutine(StarNotes());
+    // Story 034: a low, sour honk when a rival van sets off
+    private void ThiefSent(int slot) => RivalSent();
+    private void RivalSent() => AudioDirector.Play(Sfx.Honk, 0.8f, 0.7f);
 
     // The same sound as a star on the end screen
     private IEnumerator StarNotes()

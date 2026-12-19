@@ -97,6 +97,7 @@ Rules: focus is always visible (thick tomato-red outline plus a pointer arrow ic
 
 ### 2.7 Run
 - Driver half: timer, score and the three customer arrows (letter and distance on each) largest (existing DriverHud, DeliveryHud). Cook half: order board and held-item prompt largest (existing CookPrompt).
+- Story 034: a rival van has its own arrow in the gang's purple with a "RIVAL  n m" pill; the customer a thief is after shows "A!  n m" on their pill and RIVAL! on their board row; banners "RIVAL AFTER A!", "RIVALS! DON'T PARK!", "ORDER STOLEN!"; a cold delivery's points read "+50 COLD", and the board writes COLD! for a box more than half cold. Each cue has a word, never colour alone.
 - A small Pause hint ("Start / Esc: Pause") appears for the first 10 s of the first run only, then hides.
 - Input: gameplay actions as in game brief. Pause actions are in section 4.
 - States: normal, pressure (timer pill thickens plus tick, respecting reduce effects), paused, ended.

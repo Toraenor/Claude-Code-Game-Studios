@@ -51,6 +51,8 @@ public class Kitchen : MonoBehaviour
     [SerializeField] private Color _rawColor = new Color(0.93f, 0.85f, 0.66f);
     [SerializeField] private Color _bakedColor = new Color(0.85f, 0.58f, 0.25f);
     [SerializeField] private Color _burntColor = new Color(0.16f, 0.11f, 0.08f);
+    [Tooltip("A box's colour once it is fully cold (story 034); its own colour while hot.")]
+    [SerializeField] private Color _coldBoxColor = new Color(0.62f, 0.68f, 0.74f);
     [Tooltip("Height (m) of a carried item above the floor, and how far ahead of the cook it is held.")]
     [SerializeField] private float _carryHeight = 0.85f;
     [SerializeField] private float _carryAhead = 0.35f;
@@ -75,6 +77,12 @@ public class Kitchen : MonoBehaviour
     private readonly Dictionary<KitchenItem, Transform> _visuals = new Dictionary<KitchenItem, Transform>();
     private readonly HashSet<KitchenItem> _live = new HashSet<KitchenItem>();
     private MaterialPropertyBlock _block;
+    private float _hotSeconds = float.PositiveInfinity, _coolingSeconds = 1f;
+    private Color? _boxColor;
+    // Each box visual's body and the cold step it was last tinted at (story 034): tinted only once it starts to cool,
+    // and again only when the shade moves a step, so hot boxes keep no property block and nothing is set every frame
+    private const int ColdSteps = 24;
+    private readonly Dictionary<Transform, (Renderer Body, int Step)> _boxLooks = new Dictionary<Transform, (Renderer, int)>();
 
     /// <summary>The kitchen's tuning values.</summary>
     public KitchenTuning Tuning => _tuning;
@@ -105,6 +113,36 @@ public class Kitchen : MonoBehaviour
 
     /// <summary>True when a box of this pizza stands in the rack.</summary>
     public bool RackHolds(Recipe recipe) => Array.Exists(_rackBoxes, b => b != null && recipe.Matches(b.Toppings));
+
+    /// <summary>
+    /// Lets boxes cool (story 034): hot for <paramref name="hotSeconds"/> after boxing, cold <paramref name="coolingSeconds"/>
+    /// later. Set by the delivery shift; without it boxes never cool.
+    /// </summary>
+    public void SetCooling(float hotSeconds, float coolingSeconds)
+    {
+        _hotSeconds = hotSeconds;
+        _coolingSeconds = coolingSeconds;
+    }
+
+    /// <summary>How cold a box is now: 0 hot, 1 cold.</summary>
+    public float ColdShareOf(KitchenItem box) => RunStats.ColdShare(Time.time - box.BoxedAt, _hotSeconds, _coolingSeconds);
+
+    /// <summary>How cold the box of this pizza the rack would hand over next is (the oldest), or 0 when there is none.</summary>
+    public float ColdShareFor(Recipe recipe)
+    {
+        int slot = OldestInRack(recipe);
+        return slot < 0 ? 0f : ColdShareOf(_rackBoxes[slot]);
+    }
+
+    // The rack slot of the oldest box of this pizza, or -1
+    private int OldestInRack(Recipe recipe)
+    {
+        int best = -1;
+        for (int i = 0; i < _rackBoxes.Length; i++)
+            if (_rackBoxes[i] != null && recipe.Matches(_rackBoxes[i].Toppings) && (best < 0 || _rackBoxes[i].BoxedAt < _rackBoxes[best].BoxedAt))
+                best = i;
+        return best;
+    }
 
     /// <summary>Raised with a short message for the players and whether it is good news.</summary>
     public event Action<string, bool> Said;
@@ -296,6 +334,7 @@ public class Kitchen : MonoBehaviour
             case BoxResult.NobodyOrdered: Said?.Invoke("Nobody ordered that!", false); return;
         }
         _rackBoxes[slot] = KitchenItem.NewBox(order, pizza.Toppings);
+        _rackBoxes[slot].BoxedAt = Time.time;
         Held = null;
         Said?.Invoke(Orders.Orders[order].Recipe.name + " boxed!", true);
     }
@@ -340,15 +379,17 @@ public class Kitchen : MonoBehaviour
     }
 
     /// <summary>
-    /// Hands a customer their pizza (stories 008 and 018): a box of the open order's pizza leaves the rack, from whichever
-    /// slot it stands in, and the order is delivered, which opens a new one in its row. Nothing changes when the rack is
-    /// empty or holds only other pizzas.
+    /// Hands a customer their pizza (stories 008, 018 and 034): the oldest box of the open order's pizza leaves the rack,
+    /// from whichever slot it stands in, and the order is delivered, which opens a new one in its row. <paramref name="cold"/>
+    /// is how cold that box was. Nothing changes when the rack is empty or holds only other pizzas.
     /// </summary>
-    public HandOver TryDeliver(int orderIndex)
+    public HandOver TryDeliver(int orderIndex, out float cold)
     {
+        cold = 0f;
         Recipe recipe = Orders.Orders[orderIndex].Recipe;
-        int slot = Array.FindLastIndex(_rackBoxes, b => b != null && recipe.Matches(b.Toppings));
+        int slot = OldestInRack(recipe);
         if (slot < 0) return BoxesInRack == 0 ? HandOver.EmptyRack : HandOver.WrongPizza;
+        cold = ColdShareOf(_rackBoxes[slot]);
         _rackBoxes[slot] = null;
         Orders.Deliver(orderIndex);
         SyncBoxes();
@@ -458,6 +499,7 @@ public class Kitchen : MonoBehaviour
 
         foreach (KitchenItem gone in _visuals.Keys.Where(k => !_live.Contains(k)).ToList())
         {
+            _boxLooks.Remove(_visuals[gone]);
             Destroy(_visuals[gone].gameObject);
             _visuals.Remove(gone);
         }
@@ -475,6 +517,7 @@ public class Kitchen : MonoBehaviour
         }
         visual.localPosition = localPosition;
         visual.localRotation = Quaternion.identity;
+        if (item.Kind == ItemKind.Box) TintBox(visual, ColdShareOf(item));
         if (item.Kind != ItemKind.Pizza) return visual;
 
         PizzaStage stage = item.StageFor(_tuning.bakeTime, _tuning.burnTime);
@@ -487,6 +530,23 @@ public class Kitchen : MonoBehaviour
             if (part != null) part.gameObject.SetActive(item.HasTopping(topping));
         }
         return visual;
+    }
+
+    // A box turns from its own colour toward the cold colour as it cools (story 034); its label keeps its look
+    private void TintBox(Transform visual, float cold)
+    {
+        if (!_boxLooks.TryGetValue(visual, out (Renderer Body, int Step) look))
+        {
+            Transform body = visual.Find("Box");
+            look = (body != null ? body.GetComponent<Renderer>() : null, 0);
+            _boxLooks[visual] = look;
+        }
+        int step = Mathf.RoundToInt(Mathf.Clamp01(cold) * ColdSteps);
+        if (look.Body == null || step == look.Step) return;
+        if (_boxColor == null) _boxColor = look.Body.sharedMaterial.HasProperty(BaseColor) ? look.Body.sharedMaterial.GetColor(BaseColor) : Color.white;
+        _block.SetColor(BaseColor, Color.Lerp(_boxColor.Value, _coldBoxColor, (float)step / ColdSteps));
+        look.Body.SetPropertyBlock(_block);
+        _boxLooks[visual] = (look.Body, step);
     }
 
     private void Tint(Renderer[] renderers, Color color)

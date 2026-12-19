@@ -83,6 +83,7 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
     private RouteRandom _random;
     private readonly List<Hazard> _hazards = new List<Hazard>();
     private readonly List<TrafficCar> _cars = new List<TrafficCar>();
+    private readonly Stack<TrafficCar> _spareRivals = new Stack<TrafficCar>();
     private readonly List<Rect> _solids = new List<Rect>();
     private readonly List<Mesh> _meshes = new List<Mesh>();
     private float _speedFraction;
@@ -430,6 +431,32 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
             car.Launch(this, spec.Loop, spec.S, 0, spec.Speed, palette[spec.ColorIndex % palette.Length]);
             _cars.Add(car);
         }
+    }
+
+    /// <summary>
+    /// Puts a rival van on the streets (story 034): a van driving <paramref name="rail"/> from its start at
+    /// <paramref name="speed"/>, painted <paramref name="color"/>. It is one of the city's cars, so it crashes like them.
+    /// Vans taken off with <see cref="RemoveCar"/> are reused.
+    /// </summary>
+    public TrafficCar SpawnRival(ICarRail rail, float speed, Color color)
+    {
+        TrafficCar car = _spareRivals.Count > 0 ? _spareRivals.Pop() : Instantiate(_vanPrefab, transform);
+        car.name = "Rival van";
+        car.gameObject.SetActive(true);
+        car.Launch(this, rail, 0f, 0, speed, color);
+        _cars.Add(car);
+        return car;
+    }
+
+    /// <summary>
+    /// Takes a rival van off the streets, keeping it for the next <see cref="SpawnRival"/>. Never call it (nor SpawnRival)
+    /// from inside the truck's step, which runs through the cars.
+    /// </summary>
+    public void RemoveCar(TrafficCar car)
+    {
+        if (car == null || !_cars.Remove(car)) return;
+        car.gameObject.SetActive(false);
+        _spareRivals.Push(car);
     }
 
     // ---- Running ----

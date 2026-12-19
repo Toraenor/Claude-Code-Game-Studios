@@ -25,6 +25,27 @@ MonoBehaviour:
   minPoints: 40
   pointStep: 5
   lostOrderPoints: 30
+  hotSeconds: 20
+  coolingSeconds: 40
+  coldLoss: 0
+  coldShownAbove: 0.5
+  rivalsOn: 0
+  firstRivalSeconds: 45
+  rivalIntervalMin: 35
+  rivalIntervalMax: 55
+  rivalStartDistance: 220
+  rivalStartSlack: 0.25
+  rivalSpeed: 10
+  parkedSpeed: 1.5
+  parkedSeconds: 6
+  rammerStartDistance: 70
+  rammerSpeed: 15
+  rammerGiveUpDistance: 20
+  rivalSpawnClear: 60
+  rivalDriveOnMetres: 30
+  rivalVanishDistance: 90
+  rivalLeaveSeconds: 20
+  rivalColor: {r: 0.36, g: 0.16, b: 0.5, a: 1}
   seed: 11
   minLegDistance: 160
   minCustomerGap: 80

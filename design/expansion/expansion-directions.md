@@ -63,7 +63,7 @@ This is also what separates the game from Overcooked's campaign of kitchens and 
 
 ## Development stories
 
-All the stories are written in `production/epics/pizza-rush-3d/`. 019 and 020 are ready to build; 018 and 033 are built and wait for a playtest; 021 to 032 and 034 are drafts, each with questions to answer first. Sizes are estimates.
+All the stories are written in `production/epics/pizza-rush-3d/`. 019 and 020 are ready to build; 018, 033 and 034 are built and wait for a playtest; 021 to 032, 035 and 036 are drafts, each with questions to answer first. Sizes are estimates.
 
 | Order | Story | Size | Needs |
 |---|---|---|---|
@@ -92,7 +92,9 @@ All the stories are written in `production/epics/pizza-rush-3d/`. 019 and 020 ar
 | 16 | 030: dark kitchen and charging stations | M | 015, 019 |
 | 17 | 031: skins | S-M plus art | 019 |
 | 18 | 032: difficulty and star balancing | M | All cities |
-| 19 | 034: keep the truck moving (rival gang, police) | L | 018, 033 |
+| 19 | 034: keep the truck moving (hot pizzas, rival gang) | L | 018 |
+| 20 | 035: the cook throws things at chasers | M | 033, 034 |
+| 21 | 036: police | M-L | 018, 034 |
 
 **The checkpoint after block C** comes with two cities, two pizzas and stars. If that is not fun to replay, the plan changes before Tokyo, Valencia or online are paid for.
 

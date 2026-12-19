@@ -25,6 +25,8 @@ public class KitchenItem
     public IReadOnlyList<Ingredient> Toppings => _toppings;
     /// <summary>Seconds spent in the oven.</summary>
     public float CookSeconds { get; set; }
+    /// <summary>When the pizza was boxed (game time in seconds, kind Box only), so the box can cool (story 034).</summary>
+    public float BoxedAt { get; set; }
 
     private KitchenItem(ItemKind kind, Ingredient ingredient, int order)
     {

@@ -37,16 +37,26 @@ public struct RunStats
     }
 
     /// <summary>
-    /// Points for a delivery: <c>min + (max - min) * waitLeft / patience</c>, rounded to the nearest <paramref name="step"/>.
-    /// The wait left is clamped to 0..patience, so the result stays between min and max.
+    /// Points for a delivery: <c>(min + (max - min) * waitLeft / patience) * (1 - coldLoss * cold)</c>, rounded to the
+    /// nearest <paramref name="step"/>. The wait left is clamped to 0..patience; <paramref name="cold"/> is how cold the box
+    /// was (0 hot, 1 cold, story 034) and <paramref name="coldLoss"/> the share of the points a cold pizza loses.
     /// </summary>
-    public static int DeliveryPoints(float waitLeft, float patience, int min, int max, int step)
+    public static int DeliveryPoints(float waitLeft, float patience, int min, int max, int step, float cold = 0f, float coldLoss = 0f)
     {
         float share = patience > 0f ? Math.Max(0f, Math.Min(1f, waitLeft / patience)) : 0f;
-        float points = min + (max - min) * share;
+        float points = (min + (max - min) * share) * (1f - Clamp01(coldLoss) * Clamp01(cold));
         int s = Math.Max(1, step);
         return (int)Math.Round(points / s, MidpointRounding.AwayFromZero) * s;
     }
+
+    /// <summary>
+    /// How cold a box is (story 034): 0 while it is younger than <paramref name="hotSeconds"/>, then rising in a straight
+    /// line to 1 over <paramref name="coolingSeconds"/>.
+    /// </summary>
+    public static float ColdShare(float age, float hotSeconds, float coolingSeconds) =>
+        coolingSeconds > 0f ? Clamp01((age - hotSeconds) / coolingSeconds) : age > hotSeconds ? 1f : 0f;
+
+    private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
 
     /// <summary>The score after an order is lost: <paramref name="penalty"/> fewer points, never below 0.</summary>
     public static int AfterLostOrder(int score, int penalty) => Math.Max(0, score - penalty);

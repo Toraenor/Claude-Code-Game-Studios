@@ -53,6 +53,8 @@ Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil sl
 - A delivery is made by entering a customer's zone slowly (under 8 m/s) while a box of their pizza stands in the rack; it is taken from whichever slot it is in. With only other pizzas in the rack the customer waits ("NOT THEIR PIZZA!"). A delivery on the very last moment still counts.
 - A customer waits 120 s. Then the order is lost: the customer walks off. A box made for them stays in the rack and serves the next customer who wants that pizza. Each delivery or loss brings a new customer at least 160 m from the truck.
 - Points: a delivery earns `40 + 60 x (wait left / 120 s)`, rounded to 5: 100 at once, 70 after a minute, 40 at the last second. A lost order costs 30 points; the score never goes below 0, so a lost order can take a star back.
+- Hot pizzas *(story 034)*: a box is hot for 20 s after boxing, then cools over 40 s; a delivery's points are multiplied by `1 - 0.5 x cold` (cold from 0 to 1), so a cold pizza earns half. The rack hands over the oldest box of the pizza first. The board writes COLD! once that box is more than half cold, and the points say "+50 COLD".
+- Rival gang *(story 034, on in today's shift, a setting of each shift)*: from 10 s in, then every 25 to 35 s, a rival van sets off along the streets for the order with the least time left that will still be waiting when it gets there (never the fresh order a theft leaves behind), from about 260 m away at 8 m/s (about 32 s on the way). If it reaches them first, the order is stolen: lost exactly like an expired one (-30), with "ORDER STOLEN!". A truck parked (under 1.5 m/s) for 6 s outside every customer's zone draws a rammer from about 70 m that drives into it at 15 m/s; driving 20 m off makes it give up. Rival vans are traffic cars, painted purple, each with a HUD arrow that says RIVAL.
 - Stars: 300, 450 and 600 points earn 1, 2 and 3 stars, set per level. Nothing else counts: crashes, drops and top speed are shown as statistics only.
 - Win: at least 1 star when the clock reaches 0. Lose: none. Both end screens show the points, how many the next star needed, the deliveries and the lost orders.
 
@@ -63,6 +65,7 @@ Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil sl
 - [x] One 3D city to free-drive: potholes, speed bumps, traffic, cones, oil, ramps; three waiting customers at a time, each shown by a beacon and a HUD arrow in their colour, against a fixed clock
 - [x] Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 3 orders open at a time (one per waiting customer) across 4 recipes
 - [x] Team signals: horn warning for the cook, shout for the driver, an order board both see
+- [x] Pressure to keep driving: pizzas cool in the rack, a rival gang steals orders and rams a parked truck (story 034)
 - [ ] Slapstick feedback: squash and stretch, the cook stumbling, splats, screen shake, sound effects and engine pitch
 - [x] End screen with each player's part (pizzas made, crashes avoided) and stars
 

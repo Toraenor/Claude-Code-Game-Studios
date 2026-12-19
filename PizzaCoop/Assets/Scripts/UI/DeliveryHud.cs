@@ -8,6 +8,8 @@ using UnityEngine.UIElements;
 /// one inked arrow per waiting customer in their colour (at the screen edge when the stop is off screen or behind) with
 /// their letter and distance on a paper pill, bright when their pizza is in the rack and faded otherwise, banners for
 /// "delivered" / "order lost" / "slow down" / "no pizza" / "not their pizza", the how-to card, and the Rush bar.
+/// Story 034: an arrow in the gang's colour with the word RIVAL for each rival van, a "!" on the pill of the customer a
+/// thief is after, banners when a van sets off and when an order is stolen, and "COLD" on the points of a cold pizza.
 /// Built in code with UI Toolkit; it only reads the run, never changes it. The arrow is projected with the
 /// driver's chase camera (a scene link), never Camera.main, because the screen is split.
 /// </summary>
@@ -34,6 +36,16 @@ public class DeliveryHud : MonoBehaviour
     [SerializeField] private string _noPizzaText = "NO PIZZA IN THE RACK!";
     [SerializeField] private string _notTheirsText = "NOT THEIR PIZZA!";
     [SerializeField] private string _slowDownText = "SLOW DOWN!";
+    [Tooltip("{0} = points a cold pizza earned (story 034).")]
+    [SerializeField] private string _coldGainFormat = "+{0} COLD";
+    [SerializeField] private string _stolenText = "ORDER STOLEN!";
+    [Tooltip("{0} = the letter of the customer a rival thief is after.")]
+    [SerializeField] private string _thiefText = "RIVAL AFTER {0}!";
+    [SerializeField] private string _rammerText = "RIVALS! DON'T PARK!";
+    [Tooltip("The pill of a rival van. {0} = metres to it.")]
+    [SerializeField] private string _rivalFormat = "RIVAL  {0} m";
+    [Tooltip("The pill of the customer a rival thief is after. {0} = their letter, {1} = metres to their stop.")]
+    [SerializeField] private string _targetFormat = "{0}!  {1} m";
 
     [Header("Colours")]
     [Tooltip("Opacity of the arrow of a customer whose pizza is not in the rack.")]
@@ -103,9 +115,11 @@ public class DeliveryHud : MonoBehaviour
         public Label Distance;
         public int Metres = int.MinValue;
         public int Ready = -1;   // 1 ready, 0 not, -1 not shown yet
+        public bool Targeted;
     }
 
     private Pointer[] _pointers;
+    private Pointer _thiefPointer, _rammerPointer;
     private VisualElement _flash;
     private RushBarView _rushView;
     private int _shownSpeed = int.MinValue;
@@ -157,26 +171,13 @@ public class DeliveryHud : MonoBehaviour
         Fill(arrowLayer);
         _root.Add(arrowLayer);
         _pointers = new Pointer[_run.CustomerCount];
-        for (int slot = 0; slot < _pointers.Length; slot++)
-        {
-            Pointer pointer = _pointers[slot] = new Pointer { Box = new VisualElement { pickingMode = PickingMode.Ignore } };
-            pointer.Box.style.position = Position.Absolute;
-            pointer.Box.style.width = _arrowSize;
-            pointer.Box.style.height = _arrowSize;
-            pointer.Arrow = MakeArrow(_arrowSize, _run.Tuning.ColorOf(slot));
-            pointer.Box.Add(pointer.Arrow);
-            VisualElement pillBox = new VisualElement { pickingMode = PickingMode.Ignore };
-            pillBox.style.position = Position.Absolute; pillBox.style.left = -_arrowSize; pillBox.style.width = _arrowSize * 3f;
-            pillBox.style.top = _arrowSize * 1.02f; pillBox.style.alignItems = Align.Center;
-            VisualElement pillFace = UiTheme.MakePanel(pillBox, out _, -1f, 18f, 4f);
-            pillFace.style.paddingTop = pillFace.style.paddingBottom = 2f * S;
-            pillFace.style.paddingLeft = pillFace.style.paddingRight = 14f * S;
-            pillFace.style.borderLeftColor = pillFace.style.borderRightColor = pillFace.style.borderTopColor = pillFace.style.borderBottomColor = _run.Tuning.ColorOf(slot);
-            pointer.Distance = UiTheme.Text(pillFace, "", 34, UiTheme.Ink, true, TextAnchor.MiddleCenter);
-            pointer.Distance.style.whiteSpace = WhiteSpace.NoWrap;
-            pointer.Box.Add(pillBox);
-            arrowLayer.Add(pointer.Box);
-        }
+        for (int slot = 0; slot < _pointers.Length; slot++) _pointers[slot] = MakePointer(arrowLayer, _run.Tuning.ColorOf(slot));
+        // The rival vans' arrows (story 034), in the gang's colour, in a layer over the customers' ones (and under the banners)
+        VisualElement rivalLayer = new VisualElement { pickingMode = PickingMode.Ignore };
+        Fill(rivalLayer);
+        _root.Add(rivalLayer);
+        _thiefPointer = MakePointer(rivalLayer, _run.Tuning.rivalColor);
+        _rammerPointer = MakePointer(rivalLayer, _run.Tuning.rivalColor);
 
         // Banner: one paper strip for "delivered" / "order lost" / "slow down" / "no pizza" / "not their pizza"
         _bannerHolder = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -215,6 +216,31 @@ public class DeliveryHud : MonoBehaviour
         _run.OnDelivered += Delivered;
         _run.OnOrderLost += OrderLost;
         _run.OnStarEarned += StarEarned;
+        _run.OnThiefSent += ThiefSent;
+        _run.OnRammerSent += RammerSent;
+    }
+
+    // An arrow in this colour, and under it a paper pill with a border in the same colour for the letter and the distance
+    private Pointer MakePointer(VisualElement layer, Color color)
+    {
+        Pointer pointer = new Pointer { Box = new VisualElement { pickingMode = PickingMode.Ignore } };
+        pointer.Box.style.position = Position.Absolute;
+        pointer.Box.style.width = _arrowSize;
+        pointer.Box.style.height = _arrowSize;
+        pointer.Arrow = MakeArrow(_arrowSize, color);
+        pointer.Box.Add(pointer.Arrow);
+        VisualElement pillBox = new VisualElement { pickingMode = PickingMode.Ignore };
+        pillBox.style.position = Position.Absolute; pillBox.style.left = -_arrowSize; pillBox.style.width = _arrowSize * 3f;
+        pillBox.style.top = _arrowSize * 1.02f; pillBox.style.alignItems = Align.Center;
+        VisualElement pillFace = UiTheme.MakePanel(pillBox, out _, -1f, 18f, 4f);
+        pillFace.style.paddingTop = pillFace.style.paddingBottom = 2f * S;
+        pillFace.style.paddingLeft = pillFace.style.paddingRight = 14f * S;
+        pillFace.style.borderLeftColor = pillFace.style.borderRightColor = pillFace.style.borderTopColor = pillFace.style.borderBottomColor = color;
+        pointer.Distance = UiTheme.Text(pillFace, "", 34, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        pointer.Distance.style.whiteSpace = WhiteSpace.NoWrap;
+        pointer.Box.Add(pillBox);
+        layer.Add(pointer.Box);
+        return pointer;
     }
 
     private static readonly Color _deliveredColorValue = new Color(0.45f, 1f, 0.55f);
@@ -358,6 +384,8 @@ public class DeliveryHud : MonoBehaviour
             _run.OnDelivered -= Delivered;
             _run.OnOrderLost -= OrderLost;
             _run.OnStarEarned -= StarEarned;
+            _run.OnThiefSent -= ThiefSent;
+            _run.OnRammerSent -= RammerSent;
         }
         _rushView?.Dispose();
     }
@@ -366,14 +394,18 @@ public class DeliveryHud : MonoBehaviour
     private void Delivered(int slot, int points)
     {
         ShowSign(_deliveredText, true);
-        PopPoints(string.Format(_gainFormat, points), UiTheme.Ink);
+        PopPoints(string.Format(_run.LastDeliveryCold > _run.Tuning.coldShownAbove ? _coldGainFormat : _gainFormat, points), UiTheme.Ink);
     }
 
     private void OrderLost(int slot, int points)
     {
-        ShowSign(_lostText, false);
+        ShowSign(_run.LastLossStolen ? _stolenText : _lostText, false);
         if (points > 0) PopPoints(string.Format(_lossFormat, points), UiTheme.Danger);
     }
+
+    private void ThiefSent(int slot) => ShowSign(string.Format(_thiefText, _run.Tuning.LetterOf(slot)), false);
+
+    private void RammerSent() => ShowSign(_rammerText, false);
 
     private void ShowSign(string text, bool good)
     {
@@ -488,10 +520,12 @@ public class DeliveryHud : MonoBehaviour
             pointer.Box.style.top = position.y - _arrowSize / 2f;
             pointer.Arrow.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
             int metres = Mathf.RoundToInt(_run.DistanceTo(spot));
-            if (metres != pointer.Metres)
+            bool targeted = _run.ThiefTarget == slot;
+            if (metres != pointer.Metres || targeted != pointer.Targeted)
             {
                 pointer.Metres = metres;
-                pointer.Distance.text = string.Format(_distanceFormat, _run.Tuning.LetterOf(slot), metres);
+                pointer.Targeted = targeted;
+                pointer.Distance.text = string.Format(targeted ? _targetFormat : _distanceFormat, _run.Tuning.LetterOf(slot), metres);
             }
             // Bright and on top when the customer's pizza is in the rack, faded behind the others when it is not
             bool ready = _run.IsReady(slot);
@@ -501,6 +535,25 @@ public class DeliveryHud : MonoBehaviour
                 pointer.Box.style.opacity = ready ? 1f : _notReadyAlpha;
                 if (ready) pointer.Box.BringToFront();
             }
+        }
+        RivalPointer(_thiefPointer, active && laidOut ? _run.Gang?.Thief : null, view);
+        RivalPointer(_rammerPointer, active && laidOut ? _run.Gang?.Rammer : null, view);
+    }
+
+    // A rival van's arrow: shown while it is on its way, at the van
+    private void RivalPointer(Pointer pointer, TrafficCar van, Rect view)
+    {
+        pointer.Box.style.display = van != null ? DisplayStyle.Flex : DisplayStyle.None;
+        if (van == null) return;
+        PointAt(van.WorldPosition, view, out Vector2 position, out float angle, out _);
+        pointer.Box.style.left = position.x - _arrowSize / 2f;
+        pointer.Box.style.top = position.y - _arrowSize / 2f;
+        pointer.Arrow.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+        int metres = Mathf.RoundToInt(_run.DistanceTo(van.WorldPosition));
+        if (metres != pointer.Metres)
+        {
+            pointer.Metres = metres;
+            pointer.Distance.text = string.Format(_rivalFormat, metres);
         }
     }
 

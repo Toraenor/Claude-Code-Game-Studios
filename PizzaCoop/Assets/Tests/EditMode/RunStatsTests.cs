@@ -42,6 +42,39 @@ public class RunStatsTests
         Assert.AreEqual(points, RunStats.DeliveryPoints(waitLeft, Patience, Min, Max, Step));
     }
 
+    // Story 034: a cold pizza loses up to coldLoss of its points
+    [TestCase(120f, 0f, 0.5f, 100)]    // hot
+    [TestCase(120f, 1f, 0.5f, 50)]     // cold: half
+    [TestCase(120f, 0.5f, 0.5f, 75)]   // half cold: a quarter off
+    [TestCase(60f, 1f, 0.5f, 35)]      // 70 points, cold
+    [TestCase(0f, 1f, 0.5f, 20)]       // the last second, cold
+    [TestCase(120f, 1f, 0f, 100)]      // cooling costs nothing
+    [TestCase(120f, 2f, 0.5f, 50)]     // held to cold
+    [TestCase(120f, 1f, 1.5f, 0)]      // the loss is held to all of it
+    public void DeliveryPoints_ACold_PizzaEarnsLess(float waitLeft, float cold, float coldLoss, int points)
+    {
+        Assert.AreEqual(points, RunStats.DeliveryPoints(waitLeft, Patience, Min, Max, Step, cold, coldLoss));
+    }
+
+    [TestCase(0f, 0f)]
+    [TestCase(20f, 0f)]      // still hot at the end of hotSeconds
+    [TestCase(30f, 0.25f)]
+    [TestCase(40f, 0.5f)]
+    [TestCase(60f, 1f)]      // cold
+    [TestCase(500f, 1f)]
+    [TestCase(-3f, 0f)]
+    public void ColdShare_StaysHotThenCoolsInAStraightLine(float age, float cold)
+    {
+        Assert.AreEqual(cold, RunStats.ColdShare(age, 20f, 40f), 0.0001f);
+    }
+
+    [TestCase(19f, 0f)]
+    [TestCase(21f, 1f)]
+    public void ColdShare_WithNoCoolingTime_GoesColdAtOnce(float age, float cold)
+    {
+        Assert.AreEqual(cold, RunStats.ColdShare(age, 20f, 0f));
+    }
+
     [TestCase(100, 30, 70)]
     [TestCase(30, 30, 0)]
     [TestCase(20, 30, 0)]
@@ -66,5 +99,21 @@ public class RunStatsTests
         Assert.GreaterOrEqual(tuning.customerColors.Length, kitchen.openOrders, "a colour per waiting customer");
         Assert.GreaterOrEqual(tuning.customerLetters.Length, kitchen.openOrders, "a letter per waiting customer");
         Assert.AreEqual(kitchen.openOrders, Enumerable.Range(0, kitchen.openOrders).Select(tuning.LetterOf).Distinct().Count());
+    }
+
+    // Story 034: the game's shift has the gang and cooling boxes; the burger prototype keeps its old rules
+    [Test]
+    public void TheGamesTuning_HasTheGangAndCooling_TheBurgerPrototypeNeither()
+    {
+        DeliveryTuning game = AssetDatabase.LoadAssetAtPath<DeliveryTuning>("Assets/Data/DeliveryTuning.asset");
+        DeliveryTuning burger = AssetDatabase.LoadAssetAtPath<DeliveryTuning>("Assets/Prototypes/BurgerGrill/BurgerDeliveryTuning.asset");
+        Assert.IsTrue(game.rivalsOn);
+        Assert.Greater(game.coldLoss, 0f);
+        Assert.AreEqual(6f, game.parkedSeconds, "a rammer after 6 s parked (the user's call)");
+        Assert.LessOrEqual(game.rivalIntervalMin, game.rivalIntervalMax);
+        Assert.Greater(game.rivalSpeed, 0f);
+        Assert.Greater(game.rammerSpeed, 0f);
+        Assert.IsFalse(burger.rivalsOn);
+        Assert.AreEqual(0f, burger.coldLoss);
     }
 }
