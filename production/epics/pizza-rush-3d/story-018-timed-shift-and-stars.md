@@ -1,12 +1,12 @@
 # Story 018: Timed shift, customers who wait, stars by points
 
 > **Epic**: Pizza Rush 3D
-> **Status**: In progress (rebuilt and tested 2026-12-19 for the new rules, waiting for a playtest)
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic + Integration + UI
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-19
+> **Last Updated**: 2026-12-20
 
 ## Context
 
@@ -144,3 +144,12 @@
 - A lost order can take a star back: stars follow the score at every moment · 2026-12-19
 - 6 customers are spawned for the shift; should every one be busy (waiting, cheering, walking off), one more is spawned instead of leaving a stop empty · 2026-12-19
 - With the stops in the same direction, the arrows and their distance pills overlap at the screen's edge (picture 11), and an arrow at the left edge can slip behind the Rush panel (picture 04). Watch it in the playtest · 2026-12-19
+
+- Every call above kept by the user · 2026-12-20
+
+## Completion Notes
+**Completed**: 2026-12-20
+**Criteria**: 23/23 passing (behaviour confirmed by the user's play, 2026-12-20)
+**Deviations**: advisory: the playtest note's numbers (points of a first-time and a practised pair) were not written down; the arrows and distance pills overlap when stops lie the same way, and an arrow can slip behind the Rush panel (pictures 04 and 11), to watch
+**Test Evidence**: production/qa/evidence/story-018-timed-shift-and-stars/ (12 pictures); tests RunStatsTests, OrderListTests, ShiftTests (waived at qa.level minimal, written anyway)
+**Reviewed by**: self, no independent review
