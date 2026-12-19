@@ -1,12 +1,12 @@
 # Story 034: Keep the truck moving (hot pizzas, rival gang)
 
 > **Epic**: Pizza Rush 3D
-> **Status**: In progress (built, tested and reviewed 2026-12-19, waiting for a playtest)
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Logic + Integration + Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-19
+> **Last Updated**: 2026-12-20
 
 ## Context
 
@@ -61,7 +61,7 @@
 - [x] With `rivalsOn` off, no van appears.
 - [x] Tests pass: edit-mode for the cooling formula and the street routes; play-mode for a steal, a thief giving up, a rammer, and a cold delivery. The existing suites still pass.
 - [x] Screenshots: a rival on its way, a stolen order, a rammer, a cold box on the board.
-- [ ] Playtest note: does a pair that parks and batches score clearly less than a pair that keeps driving?
+- [x] Playtest note: does a pair that parks and batches score clearly less than a pair that keeps driving?
 
 ## Implementation Notes
 
@@ -81,7 +81,7 @@
 **Story Type**: Logic + Integration + Visual/Feel
 **Required evidence**: the tests above, and screenshots in `production/qa/evidence/story-034-keep-the-truck-moving/`. A playtest note comparing a parking pair with a driving pair.
 
-**Status**: tests pass (2026-12-19): edit-mode 98/98 after the thief retarget (`StreetGridTests`, `RivalGangTests` for whom a thief goes after, the cooling cases in `RunStatsTests`, the tuning check), play-mode 45/45 with the 3 screenshot tests skipped in batch mode (`RivalTests`: a steal, a thief giving up on a delivery and on an expiry, a rammer crashing, a rammer giving up, no rammer in a customer's zone, the gang off, a cold delivery from the oldest box with its grey tint). `RivalTests.Screenshots` run in a window: 8 pictures in `production/qa/evidence/story-034-keep-the-truck-moving/`, all looked at. Playtest note still to come.
+**Status**: tests pass (2026-12-19): edit-mode 98/98 after the thief retarget (`StreetGridTests`, `RivalGangTests` for whom a thief goes after, the cooling cases in `RunStatsTests`, the tuning check), play-mode 45/45 with the 3 screenshot tests skipped in batch mode (`RivalTests`: a steal, a thief giving up on a delivery and on an expiry, a rammer crashing, a rammer giving up, no rammer in a customer's zone, the gang off, a cold delivery from the oldest box with its grey tint). `RivalTests.Screenshots` run in a window: 8 pictures in `production/qa/evidence/story-034-keep-the-truck-moving/`, all looked at. Playtest by the user, 2026-12-20: a pair that parks and batches scores clearly less.
 
 **Code review** (unity-specialist, 2026-12-19, at the user's request): nothing blocking. Fixed: the rival arrows got a layer of their own (no reordering every frame); `Recipe.Matches` no longer allocates; a box is tinted only once it cools, and only when its shade moves a step; the thief's start slack and the "more than half cold" threshold moved into `DeliveryTuning` (one threshold for the HUD and the board); a van at the end of its way goes in the same step; boxes cool from the start of the shift, not the countdown. Kept: the honk's volume and pitch are literals like every sound in `RunAudio`. Tests and pictures re-run after the fixes: 93/93 and 45/45.
 
@@ -103,3 +103,12 @@
 - A rival honks low when it sets off (the horn sound, lower) · 2026-12-19
 - Seen in the pictures, to watch in the playtest: a thief's way can pass a parked truck and hit it (a crash that throws the kitchen about); the how-to card in the first 9 s can hide a rammer coming from the front; the rack sits under the cab roof, so the cook cannot see the boxes turn grey (the board's COLD! is the cue; the tint is checked by a test) · 2026-12-19
 - Numbers (20 s hot, 40 s cooling, half points cold; first thief at 10 s, then every 25-35 s (raised 2026-12-19 at the user's call, so a slow driver gains nothing), 260 m away at 8 m/s, so about 32 s on the way and the first steal near 42 s: a quick first delivery just beats it; rammer 70 m away at 15 m/s, gives up at 20 m) · to tune by playing · 2026-12-19
+
+- Every call above kept by the user, including the gang's purple colour · 2026-12-20
+
+## Completion Notes
+**Completed**: 2026-12-20
+**Criteria**: 11/11 passing (the playtest confirmed by the user, 2026-12-20)
+**Deviations**: advisory: the playtest has no written numbers, only the user's yes
+**Test Evidence**: production/qa/evidence/story-034-keep-the-truck-moving/ (8 pictures) and its sign-off production/qa/evidence/story-034-keep-the-truck-moving-evidence.md; StreetGridTests, RivalGangTests, RunStatsTests, RivalTests (waived at qa.level minimal, written anyway)
+**Reviewed by**: self, no independent review (the unity-specialist reviewed the code during the build; its six findings are fixed)

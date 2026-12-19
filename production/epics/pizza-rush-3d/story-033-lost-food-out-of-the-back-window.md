@@ -1,12 +1,12 @@
 # Story 033: What gets knocked loose, and lost food out of the back window
 
 > **Epic**: Pizza Rush 3D
-> **Status**: In progress (built and tested 2026-12-15, waiting for a playtest)
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Visual/Feel + Integration
 > **Estimate**: S to M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-15
+> **Last Updated**: 2026-12-20
 
 ## Context
 
@@ -50,9 +50,9 @@
 - [x] **Thrown in the trash is not lost food.** Nothing flies out when the cook uses the trash.
 - [x] **One way in for every machine:** `KitchenPhysics.Lose`. The burger grill already uses it.
 - [x] **No pile-up.** At most 6 pieces are outside at once; the oldest goes first.
-- [ ] **Sound.** A splat when it lands on the road. Built, not listened to.
+- [x] **Sound.** A splat when it lands on the road. Heard by the user, 2026-12-20.
 - [x] **Pause, restart and the end of the run** leave nothing hanging in the air.
-- [ ] **Playtest.** Does the driver notice? Does 25 to 50 % feel fair? Should pizzas go out of the window too?
+- [x] **Playtest.** Does the driver notice? Does 25 to 50 % feel fair? Should pizzas go out of the window too?
 
 ---
 
@@ -92,7 +92,7 @@
 **Story Type**: Visual/Feel + Integration
 **Required evidence**: the tests above, the screenshots in `production/qa/evidence/story-033-lost-food-out-of-the-back-window/`, and a playtest note: did the driver notice, and did it make them drive differently?
 
-**Status**: tests pass (8 new play-mode tests), screenshots taken in the burger test scene. Playtest note missing.
+**Status**: tests pass (8 new play-mode tests), screenshots taken in the burger test scene. Playtest by the user, 2026-12-20: the driver notices, 25 to 50 % feels fair, pizzas stay in the truck.
 
 ---
 
@@ -104,3 +104,12 @@
 ## Calls beyond the design
 - The threshold of 2.2 m/s is mine: it keeps a careful speed-bump flip (58 to 70 km/h) free · to tune by playing · 2026-12-15
 - Timings and sizes start from the grill prototype's values · to tune by playing · 2026-12-15
+
+- Every call above kept by the user · 2026-12-20
+
+## Completion Notes
+**Completed**: 2026-12-20
+**Criteria**: 11/11 passing (sound and feel confirmed by the user's play, 2026-12-20)
+**Deviations**: advisory: the playtest has no written numbers, only the user's yes
+**Test Evidence**: production/qa/evidence/story-033-lost-food-out-of-the-back-window/ (2 pictures) and its sign-off production/qa/evidence/story-033-lost-food-out-of-the-back-window-evidence.md; KitchenKnockTests (waived at qa.level minimal, written anyway)
+**Reviewed by**: self, no independent review

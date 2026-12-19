@@ -48,8 +48,8 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 030 | Dark kitchen and charging stations | Integration + Visual/Feel | Draft | N/A (minimal) |
 | 031 | Chef and truck skins | UI + Visual/Feel | Draft | N/A (minimal) |
 | 032 | Difficulty and star balancing | Design + Config/Data | Draft | N/A (minimal) |
-| 033 | What gets knocked loose, and lost food out of the back window | Visual/Feel + Integration | In progress | N/A (minimal) |
-| 034 | Keep the truck moving (hot pizzas, rival gang) | Logic + Integration + Visual/Feel | In progress | N/A (minimal) |
+| 033 | What gets knocked loose, and lost food out of the back window | Visual/Feel + Integration | Complete | N/A (minimal) |
+| 034 | Keep the truck moving (hot pizzas, rival gang) | Logic + Integration + Visual/Feel | Complete | N/A (minimal) |
 | 035 | The cook throws things at chasers | Logic + Integration + Visual/Feel | Draft | N/A (minimal) |
 | 036 | Police | Logic + Integration + Visual/Feel | Draft | N/A (minimal) |
 
