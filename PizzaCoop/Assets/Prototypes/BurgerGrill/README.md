@@ -47,7 +47,7 @@ Lost patties, off the grill or off a pile, fly out of the open back window and t
 
 ## Tune it
 
-`BurgerGrillTuning.asset` can be changed while playing. The other `Burger*Tuning` assets are copies of the game's values: more speed bumps (19 in the city), more time per delivery, burger recipes.
+`BurgerGrillTuning.asset` can be changed while playing. The other `Burger*Tuning` assets are copies of the game's values: more speed bumps (19 in the city), burger recipes.
 
 ## Shortcuts
 

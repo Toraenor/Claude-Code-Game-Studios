@@ -19,6 +19,9 @@ public readonly struct KitchenAction
     }
 }
 
+/// <summary>What happened when the rack was asked for a customer's pizza (story 018).</summary>
+public enum HandOver { Delivered, EmptyRack, WrongPizza }
+
 /// <summary>
 /// The truck kitchen: its stations, what is on the counter, in the oven, in the rack and in the cook's
 /// hands, and the orders. Lives under the truck body, so everything in it is placed in kitchen-local
@@ -75,7 +78,7 @@ public class Kitchen : MonoBehaviour
 
     /// <summary>The kitchen's tuning values.</summary>
     public KitchenTuning Tuning => _tuning;
-    /// <summary>The orders of this run, fixed at the start.</summary>
+    /// <summary>The orders of this shift.</summary>
     public OrderList Orders { get; private set; }
     /// <summary>The oven's slot and timing.</summary>
     public OvenSlot Oven { get; private set; }
@@ -97,8 +100,11 @@ public class Kitchen : MonoBehaviour
     public Rect Floor => _floor;
     /// <summary>Boxes standing in the rack right now.</summary>
     public int BoxesInRack => _rackBoxes.Count(b => b != null);
-    /// <summary>True when every order's box stands in the rack (not in the cook's hands, not on the floor).</summary>
-    public bool AllBoxedInRack => Orders.AllBoxed && BoxesInRack == Orders.Orders.Count;
+    /// <summary>True when every open order is covered by a box standing in the rack (not in the cook's hands, not on the floor).</summary>
+    public bool AllBoxedInRack => Orders.CoveredBy(RackToppings()) == Orders.Open.Count;
+
+    /// <summary>True when a box of this pizza stands in the rack.</summary>
+    public bool RackHolds(Recipe recipe) => Array.Exists(_rackBoxes, b => b != null && recipe.Matches(b.Toppings));
 
     /// <summary>Raised with a short message for the players and whether it is good news.</summary>
     public event Action<string, bool> Said;
@@ -125,7 +131,7 @@ public class Kitchen : MonoBehaviour
             enabled = false;
             return;
         }
-        Orders = new OrderList(_tuning.recipes, _tuning.orderCount, _tuning.orderSeed);
+        Orders = new OrderList(_tuning.recipes, _tuning.openOrders, _tuning.maxSameRecipe, _tuning.orderSeed);
         Oven = new OvenSlot(_tuning.bakeTime, _tuning.burnTime);
         _rackBoxes = new KitchenItem[_rack.Slots.Length];
         _block = new MaterialPropertyBlock();
@@ -136,7 +142,22 @@ public class Kitchen : MonoBehaviour
     private void LateUpdate()
     {
         _physics.TickLost(Time.deltaTime);
+        SyncBoxes();
         SyncVisuals();
+    }
+
+    private IEnumerable<IReadOnlyList<Ingredient>> RackToppings() => _rackBoxes.Where(b => b != null).Select(b => b.Toppings);
+
+    /// <summary>
+    /// Tells the orders where the boxes are, so the board shows BOXED (in the rack or the cook's hands) and FLOOR! (lying
+    /// about) for the right orders (story 018). Run every frame and after anything that moves a box.
+    /// </summary>
+    public void SyncBoxes()
+    {
+        if (Orders == null) return;
+        IEnumerable<IReadOnlyList<Ingredient>> kept = RackToppings();
+        if (Held != null && Held.Kind == ItemKind.Box) kept = kept.Append(Held.Toppings);
+        Orders.SyncBoxes(kept, _loose.Where(l => l.Item.Kind == ItemKind.Box).Select(l => l.Item.Toppings));
     }
 
     /// <summary>Moves a circle of the given radius out of every station and back inside the floor.</summary>
@@ -201,8 +222,8 @@ public class Kitchen : MonoBehaviour
         if (Near(cook, _trash))
             return new KitchenAction("Throw away", () =>
             {
-                if (h.Kind == ItemKind.Box) Orders.Unbox(h.Order);
                 Held = null;
+                SyncBoxes();
             });
 
         if (h.Kind == ItemKind.Box)
@@ -213,8 +234,7 @@ public class Kitchen : MonoBehaviour
                 {
                     _rackBoxes[free] = h;
                     Held = null;
-                    // A box that fell out counts as boxed again
-                    if (Orders.Orders[h.Order].Status == OrderStatus.Spilled) Orders.Rebox(h.Order);
+                    SyncBoxes();
                 });
             return new KitchenAction("Take it to the rack or the trash");
         }
@@ -268,6 +288,7 @@ public class Kitchen : MonoBehaviour
             Said?.Invoke("The rack is full", false);
             return;
         }
+        SyncBoxes();
         switch (Orders.TryBox(pizza, _tuning.bakeTime, _tuning.burnTime, out int order))
         {
             case BoxResult.Raw: Said?.Invoke("Raw! Bake it first", false); return;
@@ -315,23 +336,23 @@ public class Kitchen : MonoBehaviour
         box = _rackBoxes[last];
         _rackBoxes[last] = null;
         slot = transform.InverseTransformPoint(_rack.Slots[last].position);
-        Orders.Spill(box.Order);
         return true;
     }
 
     /// <summary>
-    /// Delivers one boxed pizza from the rack (the last box, as when a box falls): it leaves the kitchen and its order
-    /// shows as delivered (story 008). Returns false when the rack is empty; otherwise the order's index.
+    /// Hands a customer their pizza (stories 008 and 018): a box of the open order's pizza leaves the rack, from whichever
+    /// slot it stands in, and the order is delivered, which opens a new one in its row. Nothing changes when the rack is
+    /// empty or holds only other pizzas.
     /// </summary>
-    public bool TryDeliverFromRack(out int orderIndex)
+    public HandOver TryDeliver(int orderIndex)
     {
-        int last = Array.FindLastIndex(_rackBoxes, b => b != null);
-        orderIndex = -1;
-        if (last < 0) return false;
-        orderIndex = _rackBoxes[last].Order;
-        _rackBoxes[last] = null;
+        Recipe recipe = Orders.Orders[orderIndex].Recipe;
+        int slot = Array.FindLastIndex(_rackBoxes, b => b != null && recipe.Matches(b.Toppings));
+        if (slot < 0) return BoxesInRack == 0 ? HandOver.EmptyRack : HandOver.WrongPizza;
+        _rackBoxes[slot] = null;
         Orders.Deliver(orderIndex);
-        return true;
+        SyncBoxes();
+        return HandOver.Delivered;
     }
 
     /// <summary>Knocks what the cook holds out of their hands: it flies ahead of the cook as a loose item.</summary>

@@ -5,17 +5,17 @@ using UnityEngine.UIElements;
 /// <summary>How a run ended.</summary>
 public enum RunOutcome
 {
-    /// <summary>Crossed the finish before the deadline with every order boxed in the rack.</summary>
+    /// <summary>The shift ended with at least one star; on a route, crossed the finish with every order boxed in the rack.</summary>
     Won,
     /// <summary>Crossed the finish with orders missing from the rack.</summary>
     LostOrdersMissing,
-    /// <summary>The deadline ran out before the finish.</summary>
+    /// <summary>The time ran out: a shift without a star, or a route's deadline.</summary>
     LostTimeUp,
 }
 
 /// <summary>
 /// The end screen (design/ux/alpha-player-flow.md section 6, design/art/alpha-ui-style.md section 5): result heading with
-/// an icon, 0-3 stars, one line saying why, a Driver and a Cook column of stats, and Retry (default, same seats and devices),
+/// an icon, the stars with the points each needs, the points and the deliveries, a Driver and a Cook column of stats, and Retry (default, same seats and devices),
 /// Change Seats and Main Menu. Buttons ignore input for the first <c>_inputGuard</c> seconds so a mashed button does not skip the
 /// results. Built in code with UI Toolkit; navigation comes from <see cref="MenuInput"/>. Lives on the EndScreen prefab.
 /// </summary>
@@ -33,6 +33,13 @@ public class EndScreen : MonoBehaviour
     [SerializeField] private string _timeUpHeading = "TIME'S UP!";
     [SerializeField] private string _missingHeading = "MISSING PIZZAS!";
     [SerializeField] private string _winLine = "Every pizza delivered!";
+    [Tooltip("{0} = points scored in the shift.")]
+    [SerializeField] private string _pointsLine = "{0} points";
+    [Tooltip("Added to the line above. {0} = points the next star needs.")]
+    [SerializeField] private string _nextStarText = "   -   next star at {0}";
+    [SerializeField] private string _allStarsText = "   -   every star!";
+    [Tooltip("{0} = pizzas delivered, {1} = orders lost.")]
+    [SerializeField] private string _deliveredLine = "Pizzas delivered: {0}   -   orders lost: {1}";
     [Tooltip("{0} = pizzas boxed in the rack, {1} = pizzas ordered.")]
     [SerializeField] private string _missingLine = "Arrived with only {0} of {1} pizzas boxed";
     [SerializeField] private string _timeUpLine = "Too late! The customers gave up";
@@ -91,20 +98,32 @@ public class EndScreen : MonoBehaviour
         UiTheme.OutlinedText(head, title, UiTheme.H1Size + 8, won ? UiTheme.Accent : UiTheme.Danger, true, 3f, TextAnchor.MiddleCenter);
         face.Add(head);
 
-        // Stars
-        int stars = stats.Stars();
-        VisualElement starRow = new VisualElement { pickingMode = PickingMode.Ignore };
-        starRow.style.flexDirection = FlexDirection.Row;
-        starRow.style.marginTop = 6f * UiTheme.Scale;
-        for (int i = 0; i < RunStats.MaxStars; i++)
+        // Stars, each over the points it needs; only a delivery shift has them
+        bool shift = stats.StarPoints != null;
+        if (shift)
         {
-            VisualElement star = UiParts.Star(starRow, 86f, i < stars);
-            star.style.marginLeft = star.style.marginRight = 8f * UiTheme.Scale;
-            if (i < stars && !GameSettings.ReduceEffects) PopStar(star, i);
+            int stars = RunStats.StarsFor(stats.Score, stats.StarPoints);
+            VisualElement starRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            starRow.style.flexDirection = FlexDirection.Row;
+            starRow.style.marginTop = 6f * UiTheme.Scale;
+            for (int i = 0; i < stats.StarPoints.Count; i++)
+            {
+                VisualElement column = new VisualElement { pickingMode = PickingMode.Ignore };
+                column.style.alignItems = Align.Center;
+                column.style.marginLeft = column.style.marginRight = 8f * UiTheme.Scale;
+                VisualElement star = UiParts.Star(column, 86f, i < stars);
+                UiTheme.Text(column, stats.StarPoints[i].ToString(), UiTheme.BodySize, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+                starRow.Add(column);
+                if (i < stars && !GameSettings.ReduceEffects) PopStar(star, i);
+            }
+            face.Add(starRow);
+            UiTheme.Text(face, stars + " / " + stats.StarPoints.Count + " stars", UiTheme.SmallSize, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+            int? next = RunStats.NextStarAt(stats.Score, stats.StarPoints);
+            Label points = UiTheme.Text(face, string.Format(_pointsLine, stats.Score) + (next.HasValue ? string.Format(_nextStarText, next.Value) : _allStarsText),
+                UiTheme.BodySize, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+            points.style.marginTop = 4f * UiTheme.Scale;
         }
-        face.Add(starRow);
-        UiTheme.Text(face, stars + " / " + RunStats.MaxStars + " stars", UiTheme.SmallSize, UiTheme.Ink, true, TextAnchor.MiddleCenter);
-        string why = stats.Outcome == RunOutcome.Won ? _winLine : stats.Outcome == RunOutcome.LostTimeUp ? _timeUpLine : string.Format(_missingLine, stats.Boxed, stats.Ordered);
+        string why = shift ? string.Format(_deliveredLine, stats.Delivered, stats.Lost) : stats.Outcome == RunOutcome.Won ? _winLine : stats.Outcome == RunOutcome.LostTimeUp ? _timeUpLine : string.Format(_missingLine, stats.Boxed, stats.Ordered);
         Label line = UiTheme.Text(face, why, UiTheme.BodySize - 2, UiTheme.Ink, false, TextAnchor.MiddleCenter);
         line.style.marginTop = 4f * UiTheme.Scale; line.style.marginBottom = 10f * UiTheme.Scale;
 
@@ -113,13 +132,9 @@ public class EndScreen : MonoBehaviour
         table.style.flexDirection = FlexDirection.Row;
         table.style.alignSelf = Align.Stretch;
         Column(table, "DRIVER", UiTheme.Accent, ("Crashes", stats.Crashes.ToString()), ("Top speed", Mathf.RoundToInt(stats.TopSpeedKmh) + " km/h"));
-        Column(table, "COOK", UiTheme.Nav, ("Dropped", stats.Dropped.ToString()), ("Pizzas boxed", stats.Boxed + " / " + stats.Ordered));
+        Column(table, "COOK", UiTheme.Nav, ("Dropped", stats.Dropped.ToString()), ("Pizzas boxed", shift ? stats.Boxed.ToString() : stats.Boxed + " / " + stats.Ordered));
+        table.style.marginBottom = 18f * UiTheme.Scale;
         face.Add(table);
-        if (stats.Total > 0)
-        {
-            VisualElement totals = UiTheme.Text(face, "Deliveries " + stats.Delivered + " / " + stats.Total + "     Time left " + Mathf.CeilToInt(stats.TimeLeft) + " s", UiTheme.BodySize - 2, UiTheme.Ink, true, TextAnchor.MiddleCenter);
-            totals.style.marginTop = 8f * UiTheme.Scale; totals.style.marginBottom = 12f * UiTheme.Scale;
-        }
 
         VisualElement buttons = new VisualElement { pickingMode = PickingMode.Ignore };
         buttons.style.flexDirection = FlexDirection.Row;
@@ -193,7 +208,7 @@ public class EndScreen : MonoBehaviour
     {
         if (screen != "win" && screen != "fail") return;
         bool win = screen == "win";
-        Show(new RunStats { Outcome = win ? RunOutcome.Won : RunOutcome.LostTimeUp, Delivered = win ? 6 : 4, Total = 6, Boxed = 3, Ordered = 6, Crashes = win ? 2 : 7, Dropped = 1, TimeLeft = win ? 34f : 0f, TopSpeedKmh = 96f });
+        Show(new RunStats { Outcome = win ? RunOutcome.Won : RunOutcome.LostTimeUp, Score = win ? 640 : 190, Delivered = win ? 9 : 4, Lost = win ? 1 : 3, StarPoints = new[] { 300, 450, 600 }, Boxed = win ? 10 : 5, Crashes = win ? 2 : 7, Dropped = 1, TopSpeedKmh = 96f });
     }
 
     private void Update()

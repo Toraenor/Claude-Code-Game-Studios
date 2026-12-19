@@ -214,36 +214,35 @@ public static class UiParts
         return c;
     }
 
-    /// <summary>A star made of two rotated squares; filled = butter yellow, empty = pale with the same outline (shape and fill differ, not colour alone).</summary>
+    /// <summary>A chunky five-pointed star; filled = butter yellow with a hard shadow, empty = pale and flat with the same outline (not colour alone).</summary>
     public static VisualElement Star(VisualElement parent, float size, bool filled)
     {
-        float s = size * UiTheme.Scale;
-        VisualElement holder = new VisualElement { pickingMode = PickingMode.Ignore };
-        holder.style.width = s; holder.style.height = s;
-        for (int i = 0; i < 2; i++)
+        float S = size * UiTheme.Scale;
+        VisualElement art = new VisualElement { pickingMode = PickingMode.Ignore };
+        art.style.width = S; art.style.height = S;
+        art.generateVisualContent += ctx =>
         {
-            VisualElement sq = new VisualElement { pickingMode = PickingMode.Ignore };
-            float side = s * 0.68f;
-            sq.style.position = Position.Absolute;
-            sq.style.width = side; sq.style.height = side;
-            sq.style.left = (s - side) * 0.5f; sq.style.top = (s - side) * 0.5f;
-            sq.style.backgroundColor = filled ? UiTheme.Success : UiTheme.PanelAlt;
-            UiTheme.Border(sq, 3f, UiTheme.Ink);
-            UiTheme.Radius(sq, 6f);
-            sq.style.rotate = new Rotate(new Angle(i * 45f, AngleUnit.Degree));
-            holder.Add(sq);
-        }
-        // Hide the inner outline where the squares overlap: a fill-coloured square on top
-        VisualElement core = new VisualElement { pickingMode = PickingMode.Ignore };
-        float c = s * 0.5f;
-        core.style.position = Position.Absolute;
-        core.style.width = c; core.style.height = c;
-        core.style.left = (s - c) * 0.5f; core.style.top = (s - c) * 0.5f;
-        core.style.backgroundColor = filled ? UiTheme.Success : UiTheme.PanelAlt;
-        UiTheme.Radius(core, 4f);
-        holder.Add(core);
-        parent?.Add(holder);
-        return holder;
+            Painter2D p = ctx.painter2D;
+            p.lineJoin = LineJoin.Round;
+            float line = Mathf.Max(2f, S * 0.06f);
+            Vector2 centre = new Vector2(S * 0.5f, S * 0.53f);
+            for (int pass = filled ? 0 : 1; pass < 2; pass++)
+            {
+                Vector2 c = pass == 0 ? centre + new Vector2(S * 0.05f, S * 0.06f) : centre;
+                p.BeginPath();
+                for (int k = 0; k < 10; k++)
+                {
+                    Vector2 point = Polar(c, S * (k % 2 == 0 ? 0.46f : 0.25f), k * 36f - 90f);
+                    if (k == 0) p.MoveTo(point); else p.LineTo(point);
+                }
+                p.ClosePath();
+                p.fillColor = pass == 0 ? UiTheme.Ink : filled ? UiTheme.Success : UiTheme.PanelAlt;
+                p.Fill();
+                p.lineWidth = line; p.strokeColor = UiTheme.Ink; p.Stroke();
+            }
+        };
+        parent?.Add(art);
+        return art;
     }
 
     /// <summary>A pill with an ink border (a tag such as "READY").</summary>

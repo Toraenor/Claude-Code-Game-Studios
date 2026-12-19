@@ -36,9 +36,9 @@ public class JoinScreen : MonoBehaviour
     [SerializeField] private string _cookControls = "WASD walk  -  E / Space / click to act\n(pad: stick + A)";
     [SerializeField] private string[] _howToLines =
     {
-        "Deliver 6 pizzas before the clock runs out",
-        "Driver: follow the arrow to the blue beacon, slow down in its circle",
-        "Cook: box pizzas into the rack - no boxed pizza, no delivery",
+        "Serve the customers before they give up: faster means more points",
+        "Driver: follow an arrow to a customer's beacon, slow down in its circle",
+        "Cook: box what they ordered - their pizza must be in the rack",
     };
     [SerializeField] private string _seatHint = "Tab / Y swaps seats  -  Backspace / B leaves  -  Esc: main menu";
     [SerializeField] private string _waitingText = "Waiting for players...";

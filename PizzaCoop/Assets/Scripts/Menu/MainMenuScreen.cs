@@ -27,11 +27,11 @@ public class MainMenuScreen : MonoBehaviour
     private UiItem _next;
     private VisualElement[] _dots;
 
-    private static readonly string[] CardTitles = { "Two seats, one truck", "Driver: reach the flag", "Cook: bake and box" };
+    private static readonly string[] CardTitles = { "Two seats, one truck", "Driver: serve the customers", "Cook: bake and box" };
     private static readonly string[][] CardLines =
     {
-        new[] { "The Driver steers the truck. The Cook works in the back.", "One screen, two roles, no peeking." },
-        new[] { "Follow the arrow to the blue beacon and slow down inside the circle.", "A boxed pizza must be in the rack. Bumps throw the kitchen about!" },
+        new[] { "The Driver steers the truck. The Cook works in the back.", "Serve them fast for more points. Points earn the stars!" },
+        new[] { "Follow an arrow to a customer's beacon, slow down inside the circle.", "A bright arrow: their pizza is in the rack. Bumps throw the kitchen about!" },
         new[] { "Dough, sauce, toppings, oven, then box it into the rack.", "Burned or dropped pizzas are lost. Shout when it gets wild." },
     };
 
@@ -243,10 +243,10 @@ public class MainMenuScreen : MonoBehaviour
         }
         else if (card == 1)
         {
-            VisualElement beacon = UiParts.Circle(art, 150f * UiTheme.Scale, UiTheme.Nav, 4f);
+            VisualElement beacon = UiParts.Circle(art, 150f * UiTheme.Scale, UiTheme.Beacon, 4f);
             beacon.style.marginRight = 28f * UiTheme.Scale;
             beacon.style.alignItems = Align.Center; beacon.style.justifyContent = Justify.Center;
-            UiTheme.OutlinedText(beacon, "FLAG", UiTheme.BodySize, UiTheme.TextInverse, true, 2f, TextAnchor.MiddleCenter);
+            UiTheme.OutlinedText(beacon, "SLOW", UiTheme.BodySize, UiTheme.TextInverse, true, 2f, TextAnchor.MiddleCenter);
             UiTheme.OutlinedText(art, ">>>", 90, UiTheme.Success, true, 4f, TextAnchor.MiddleCenter);
         }
         else

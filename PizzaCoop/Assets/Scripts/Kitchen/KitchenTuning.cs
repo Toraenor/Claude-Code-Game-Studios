@@ -18,9 +18,11 @@ public class KitchenTuning : ScriptableObject
     public float toppingCookLimit = 0.3f;
 
     [Header("Orders")]
-    [Tooltip("Pizzas to box. The first recipes are each used once, the rest are random.")]
-    [Min(1)] public int orderCount = 6;
-    [Tooltip("Seed of the order draw: the same seed gives the same board.")]
+    [Tooltip("Orders open at any time, one per row of the board and, in the city, one per waiting customer. A delivered or lost order is replaced at once. Keep it at or under the rack's slots.")]
+    [Min(1)] public int openOrders = 3;
+    [Tooltip("At most this many open orders are the same recipe. Ignored when the menu is too short for it.")]
+    [Min(1)] public int maxSameRecipe = 2;
+    [Tooltip("Seed of the order draw: the same seed gives the same orders.")]
     public int orderSeed = 1;
     [Tooltip("The recipes orders are drawn from.")]
     public List<Recipe> recipes = new List<Recipe>

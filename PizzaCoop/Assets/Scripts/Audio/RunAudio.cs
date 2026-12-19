@@ -1,8 +1,9 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
 /// The run's sound cues that belong to the whole scene rather than to one object: the music bed for the
-/// menu or the run, kitchen feedback and delivery jingles. One instance per scene from the RunAudio prefab; its
+/// menu or the run, kitchen feedback, delivery and star jingles, a lost order's sting, and the ticks of a shift's last seconds. One instance per scene from the RunAudio prefab; its
 /// links are scene overrides. Leave a link empty to skip that cue.
 /// </summary>
 public class RunAudio : MonoBehaviour
@@ -13,8 +14,16 @@ public class RunAudio : MonoBehaviour
     [SerializeField] private Bed _bed = Bed.Drive;
     [Tooltip("Scene link (optional): kitchen feedback sounds.")]
     [SerializeField] private Kitchen _kitchen;
-    [Tooltip("Scene link (optional): the delivery jingle.")]
+    [Tooltip("Scene link (optional): the delivery and star jingles, the lost order sting and the clock's last ticks.")]
     [SerializeField] private DeliveryRun _delivery;
+    [Tooltip("The clock ticks once a second for this many last seconds of the shift.")]
+    [SerializeField] private int _tickSeconds = 10;
+    [Range(0f, 1f)] [SerializeField] private float _tickVolume = 0.8f;
+    [Tooltip("A star plays three rising notes: the wait after the delivery jingle starts, and between the notes (s).")]
+    [SerializeField] private float _starDelay = 0.45f;
+    [SerializeField] private float _starNoteGap = 0.13f;
+
+    private int _lastTick;
 
     private void Start()
     {
@@ -24,16 +33,38 @@ public class RunAudio : MonoBehaviour
     private void OnEnable()
     {
         if (_kitchen != null) { _kitchen.Said += Said; _kitchen.HeldDropped += Dropped; }
-        if (_delivery != null) _delivery.OnDelivered += Delivered;
+        if (_delivery != null) { _delivery.OnDelivered += Delivered; _delivery.OnOrderLost += OrderLost; _delivery.OnStarEarned += StarEarned; }
     }
 
     private void OnDisable()
     {
         if (_kitchen != null) { _kitchen.Said -= Said; _kitchen.HeldDropped -= Dropped; }
-        if (_delivery != null) _delivery.OnDelivered -= Delivered;
+        if (_delivery != null) { _delivery.OnDelivered -= Delivered; _delivery.OnOrderLost -= OrderLost; _delivery.OnStarEarned -= StarEarned; }
+    }
+
+    private void Update()
+    {
+        if (_delivery == null || !_delivery.enabled || _delivery.State != RunState.Running) return;
+        int second = Mathf.CeilToInt(_delivery.TimeLeft);
+        if (second > _tickSeconds || second < 1 || second == _lastTick) return;
+        _lastTick = second;
+        AudioDirector.Play(Sfx.Tick, _tickVolume);
     }
 
     private void Said(string text, bool good) => AudioDirector.Play(good ? Sfx.Pickup : Sfx.Splat, 0.7f, Random.Range(0.95f, 1.08f));
     private void Dropped() => AudioDirector.Play(Sfx.Splat, 0.9f);
-    private void Delivered(int index, float bonus) => AudioDirector.Play(Sfx.Delivery);
+    private void Delivered(int slot, int points) => AudioDirector.Play(Sfx.Delivery);
+    private void OrderLost(int slot, int points) => AudioDirector.Play(Sfx.Fail, 0.55f, 1.25f);
+    private void StarEarned(int stars) => StartCoroutine(StarNotes());
+
+    // The same sound as a star on the end screen
+    private IEnumerator StarNotes()
+    {
+        yield return new WaitForSeconds(_starDelay);
+        for (int note = 0; note < 3; note++)
+        {
+            AudioDirector.Play(Sfx.Pickup, 0.8f, 1f + note * 0.25f);
+            yield return new WaitForSeconds(_starNoteGap);
+        }
+    }
 }

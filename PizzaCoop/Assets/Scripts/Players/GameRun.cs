@@ -94,7 +94,7 @@ public class GameRun : MonoBehaviour
     }
 
     // The route: win across the finish before the deadline with every order boxed in the rack, anything else loses.
-    // The delivery run (story 008): its Finished means every delivery was made, so it wins; the timer running out loses.
+    // The delivery shift (story 018): Finished means the clock ran out with at least one star, TimedOut with none.
     private void EndRun(RunState result)
     {
         _phase = Phase.Ended;
@@ -105,10 +105,12 @@ public class GameRun : MonoBehaviour
             : delivery != null || _kitchen.AllBoxedInRack ? RunOutcome.Won : RunOutcome.LostOrdersMissing;
         RunStats stats = new RunStats
         {
-            Outcome = outcome, Boxed = _kitchen.BoxesInRack, Ordered = ordered, Crashes = _crashes, Dropped = _dropped,
+            Outcome = outcome, Boxed = delivery != null ? _kitchen.Orders.BoxedCount : _kitchen.BoxesInRack, Ordered = ordered, Crashes = _crashes, Dropped = _dropped,
             TopSpeedKmh = _topSpeed * 3.6f,
-            Delivered = delivery != null ? delivery.Delivered : 0, Total = delivery != null ? delivery.Total : 0,
-            TimeLeft = delivery != null ? delivery.TimeLeft : 0f,
+            Delivered = delivery != null ? delivery.Delivered : 0,
+            Lost = delivery != null ? delivery.Lost : 0,
+            Score = delivery != null ? delivery.Score : 0,
+            StarPoints = delivery != null ? delivery.Tuning.starPoints : null,
         };
         _endScreen.Show(stats);
     }

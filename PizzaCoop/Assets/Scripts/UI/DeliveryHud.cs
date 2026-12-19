@@ -2,11 +2,12 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// The driver's HUD in the city (story-008, design/game-brief.md MVP feature 4), in the alpha paper style
+/// The driver's HUD in the city (stories 008 and 018, design/game-brief.md MVP feature 4), in the alpha paper style
 /// (design/art/alpha-ui-style.md): a speed chip with a speed bar, a clock chip that turns red and pulses when time is short,
-/// a deliveries chip (one pip per order, the next destination's distance under it), an inked arrow to the active destination
-/// (at the screen edge when it is off screen or behind) with its distance on a paper pill, banners for "delivered" /
-/// "slow down" / "no pizza", the how-to card, and the Rush bar.
+/// a score chip (the points, the stars with the points each needs, a "+85" / "-30" pop for each delivery or lost order),
+/// one inked arrow per waiting customer in their colour (at the screen edge when the stop is off screen or behind) with
+/// their letter and distance on a paper pill, bright when their pizza is in the rack and faded otherwise, banners for
+/// "delivered" / "order lost" / "slow down" / "no pizza" / "not their pizza", the how-to card, and the Rush bar.
 /// Built in code with UI Toolkit; it only reads the run, never changes it. The arrow is projected with the
 /// driver's chase camera (a scene link), never Camera.main, because the screen is split.
 /// </summary>
@@ -21,22 +22,27 @@ public class DeliveryHud : MonoBehaviour
 
     [Header("Text")]
     [SerializeField] private string _timeFormat = "{0}:{1:00}";
-    [SerializeField] private string _distanceFormat = "{0} m";
-    [SerializeField] private string _nextFormat = "NEXT {0} m";
-    [Tooltip("{0} = seconds added for the next trip.")]
-    [SerializeField] private string _deliveredFormat = "DELIVERED!  +{0}s";
-    [SerializeField] private string _deliveredLastText = "ALL DELIVERED!";
+    [Tooltip("{0} = the customer's letter, {1} = metres to their stop.")]
+    [SerializeField] private string _distanceFormat = "{0}  {1} m";
+    [SerializeField] private string _scoreTitle = "SCORE";
+    [Tooltip("{0} = points a delivery earned.")]
+    [SerializeField] private string _gainFormat = "+{0}";
+    [Tooltip("{0} = points a lost order cost.")]
+    [SerializeField] private string _lossFormat = "-{0}";
+    [SerializeField] private string _deliveredText = "DELIVERED!";
+    [SerializeField] private string _lostText = "ORDER LOST!";
     [SerializeField] private string _noPizzaText = "NO PIZZA IN THE RACK!";
+    [SerializeField] private string _notTheirsText = "NOT THEIR PIZZA!";
     [SerializeField] private string _slowDownText = "SLOW DOWN!";
 
     [Header("Colours")]
-    [SerializeField] private Color _arrowColor = new Color(1f, 0.85f, 0.15f);
+    [Tooltip("Opacity of the arrow of a customer whose pizza is not in the rack.")]
+    [Range(0f, 1f)] [SerializeField] private float _notReadyAlpha = 0.4f;
     [Tooltip("Time left (s) at or below which the clock chip turns red and pulses.")]
     [SerializeField] private float _warningSeconds = 20f;
 
     [Header("Arrow")]
     [SerializeField] private float _arrowSize = 64f;
-    [SerializeField] private float _nextArrowSize = 28f;
     [Tooltip("Distance (px) kept between the arrow and the view's edge; room for the distance text below it.")]
     [SerializeField] private float _edgeMargin = 80f;
     [Tooltip("Height above the destination's ground point the arrow aims at (m).")]
@@ -48,18 +54,24 @@ public class DeliveryHud : MonoBehaviour
     [Tooltip("Lines shown over the road at the start of the run, explaining the deliveries.")]
     [SerializeField] private string[] _howToLines =
     {
-        "DELIVER PIZZAS BEFORE TIME RUNS OUT",
-        "Follow the arrow to the pink beacon",
-        "Slow down inside the circle to hand over a boxed pizza",
+        "SERVE THE CUSTOMERS BEFORE THEY GIVE UP",
+        "Follow the arrows to the beacons",
+        "A bright arrow: their pizza is in the rack",
+        "Slow down inside the circle to hand it over",
     };
     [Tooltip("Seconds the how-to lines stay after the run starts (they go early at the first delivery).")]
     [SerializeField] private float _howToSeconds = 9f;
 
     [Header("Signs")]
-    [Tooltip("Seconds the delivered message and flash stay.")]
+    [Tooltip("Seconds the delivered / order lost message and the flash stay.")]
     [SerializeField] private float _deliveredSeconds = 1.6f;
     [SerializeField] private float _flashSeconds = 0.6f;
     [Range(0f, 1f)] [SerializeField] private float _flashAlpha = 0.35f;
+    [Tooltip("How long a star that was just earned bounces in the score chip (s), and how big it gets.")]
+    [SerializeField] private float _starSeconds = 0.9f;
+    [SerializeField] private float _starPop = 1.7f;
+    [Tooltip("How long the '+85' / '-30' of a delivery or a lost order floats up beside the score (s).")]
+    [SerializeField] private float _pointsPopSeconds = 1.4f;
 
     [Header("Rush meter (story 009)")]
     [SerializeField] private RushBarStyle _rushStyle = new RushBarStyle();
@@ -74,29 +86,39 @@ public class DeliveryHud : MonoBehaviour
     private VisualElement _speedFill;
     private VisualElement _timeHolder, _timeFace;
     private Label _timeValue;
-    private VisualElement[] _pips = new VisualElement[0];
-    private VisualElement _pipRow;
-    private Label _nextLabel;
-    private VisualElement _nextArrow;
-    private VisualElement _nextRow;
+    private Label _scoreValue;
+    private Label _pointsPop;
+    private float _pointsPopAt = float.NegativeInfinity;
+    private VisualElement[] _starSlots;
+    private VisualElement _starRow;
     private VisualElement _bannerHolder, _bannerFace;
     private Label _bannerLabel;
     private VisualElement _howTo;
     private float _runStartedAt = -1f;
-    private VisualElement _arrowBox;
-    private VisualElement _arrow;
-    private Label _distanceLabel;
+
+    // One per waiting customer: the arrow, and their letter and distance on a pill under it
+    private class Pointer
+    {
+        public VisualElement Box, Arrow;
+        public Label Distance;
+        public int Metres = int.MinValue;
+        public int Ready = -1;   // 1 ready, 0 not, -1 not shown yet
+    }
+
+    private Pointer[] _pointers;
     private VisualElement _flash;
     private RushBarView _rushView;
     private int _shownSpeed = int.MinValue;
     private int _shownSeconds = int.MinValue;
-    private int _shownMetres = int.MinValue;
-    private int _shownNextMetres = int.MinValue;
-    private int _shownDelivered = -1;
+    private int _shownScore = -1;
+    private int _shownStars = -1;
     private string _shownBanner;
     private float _signUntil = -1f;
     private float _signSeconds;
-    private string _signText = "";
+    private string _signText;
+    private bool _signGood;
+    private float _starAt = float.NegativeInfinity;
+    private int _starPopped;
 
     private static float S => UiTheme.Scale;
 
@@ -127,30 +149,41 @@ public class DeliveryHud : MonoBehaviour
         column.style.alignItems = Align.FlexEnd;
         _root.Add(column);
         BuildTimeChip(column);
-        BuildDeliveriesChip(column);
+        BuildScoreChip(column);
 
-        // The destination arrow: a box holding the arrow and, under it, the distance on a paper pill
-        _arrowBox = new VisualElement { pickingMode = PickingMode.Ignore };
-        _arrowBox.style.position = Position.Absolute;
-        _arrowBox.style.width = _arrowSize;
-        _arrowBox.style.height = _arrowSize;
-        _arrow = MakeArrow(_arrowSize, _arrowColor);
-        _arrowBox.Add(_arrow);
-        VisualElement pillBox = new VisualElement { pickingMode = PickingMode.Ignore };
-        pillBox.style.position = Position.Absolute; pillBox.style.left = -_arrowSize; pillBox.style.width = _arrowSize * 3f;
-        pillBox.style.top = _arrowSize * 1.02f; pillBox.style.alignItems = Align.Center;
-        VisualElement pillFace2 = UiTheme.MakePanel(pillBox, out VisualElement pillHolder, -1f, 18f, 4f);
-        pillFace2.style.paddingTop = pillFace2.style.paddingBottom = 2f * S;
-        pillFace2.style.paddingLeft = pillFace2.style.paddingRight = 14f * S;
-        _distanceLabel = UiTheme.Text(pillFace2, "", 34, UiTheme.Ink, true, TextAnchor.MiddleCenter);
-        _arrowBox.Add(pillBox);
-        _root.Add(_arrowBox);
+        // One arrow per waiting customer, in their colour: a box holding the arrow and, under it, their letter and distance on a paper pill
+        // In a layer of their own under the banners, so a ready arrow brought to the front never covers a banner
+        VisualElement arrowLayer = new VisualElement { pickingMode = PickingMode.Ignore };
+        Fill(arrowLayer);
+        _root.Add(arrowLayer);
+        _pointers = new Pointer[_run.CustomerCount];
+        for (int slot = 0; slot < _pointers.Length; slot++)
+        {
+            Pointer pointer = _pointers[slot] = new Pointer { Box = new VisualElement { pickingMode = PickingMode.Ignore } };
+            pointer.Box.style.position = Position.Absolute;
+            pointer.Box.style.width = _arrowSize;
+            pointer.Box.style.height = _arrowSize;
+            pointer.Arrow = MakeArrow(_arrowSize, _run.Tuning.ColorOf(slot));
+            pointer.Box.Add(pointer.Arrow);
+            VisualElement pillBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            pillBox.style.position = Position.Absolute; pillBox.style.left = -_arrowSize; pillBox.style.width = _arrowSize * 3f;
+            pillBox.style.top = _arrowSize * 1.02f; pillBox.style.alignItems = Align.Center;
+            VisualElement pillFace = UiTheme.MakePanel(pillBox, out _, -1f, 18f, 4f);
+            pillFace.style.paddingTop = pillFace.style.paddingBottom = 2f * S;
+            pillFace.style.paddingLeft = pillFace.style.paddingRight = 14f * S;
+            pillFace.style.borderLeftColor = pillFace.style.borderRightColor = pillFace.style.borderTopColor = pillFace.style.borderBottomColor = _run.Tuning.ColorOf(slot);
+            pointer.Distance = UiTheme.Text(pillFace, "", 34, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+            pointer.Distance.style.whiteSpace = WhiteSpace.NoWrap;
+            pointer.Box.Add(pillBox);
+            arrowLayer.Add(pointer.Box);
+        }
 
-        // Banner: one paper strip for "delivered" / "slow down" / "no pizza"
+        // Banner: one paper strip for "delivered" / "order lost" / "slow down" / "no pizza" / "not their pizza"
         _bannerHolder = new VisualElement { pickingMode = PickingMode.Ignore };
         _bannerHolder.style.position = Position.Absolute;
         _bannerHolder.style.left = 0f; _bannerHolder.style.right = 0f;
-        _bannerHolder.style.top = new Length(26f, LengthUnit.Percent);
+        // Right under the score chip, whatever the screen's shape, so it never covers the clock or the stars
+        column.RegisterCallback<GeometryChangedEvent>(_ => _bannerHolder.style.top = column.layout.yMax + 10f * S);
         _bannerHolder.style.alignItems = Align.Center;
         _bannerHolder.style.display = DisplayStyle.None;
         _bannerFace = UiTheme.MakePanel(_bannerHolder, out VisualElement bannerBox, -1f, 30f, 8f);
@@ -172,7 +205,7 @@ public class DeliveryHud : MonoBehaviour
         howFace.style.alignItems = Align.Center;
         for (int i = 0; i < _howToLines.Length; i++)
         {
-            Label line = UiTheme.Text(howFace, _howToLines[i], i == 0 ? 38 : 26, i == 0 ? UiTheme.Accent : UiTheme.Ink, i == 0, TextAnchor.MiddleCenter);
+            Label line = UiTheme.Text(howFace, _howToLines[i], i == 0 ? 36 : 26, i == 0 ? UiTheme.Accent : UiTheme.Ink, i == 0, TextAnchor.MiddleCenter);
             line.style.marginBottom = i == 0 ? 8f * S : 2f * S;
         }
         _root.Add(_howTo);
@@ -180,6 +213,8 @@ public class DeliveryHud : MonoBehaviour
         TruckController truck = _run.Truck;
         _rushView = new RushBarView(_root, _rushStyle, truck.GetComponent<RushMeter>(), truck);
         _run.OnDelivered += Delivered;
+        _run.OnOrderLost += OrderLost;
+        _run.OnStarEarned += StarEarned;
     }
 
     private static readonly Color _deliveredColorValue = new Color(0.45f, 1f, 0.55f);
@@ -237,54 +272,113 @@ public class DeliveryHud : MonoBehaviour
         _timeValue = UiTheme.Text(_timeFace, "0:00", 70, UiTheme.Ink, true, TextAnchor.MiddleCenter);
     }
 
-    // Right, under the clock: one pip per order (filled when delivered), and under it the next destination's distance
-    private void BuildDeliveriesChip(VisualElement parent)
+    // Right, under the clock: the points, a "+85" / "-30" that floats up beside them, and one star per target with the points it needs
+    private void BuildScoreChip(VisualElement parent)
     {
         VisualElement face = UiTheme.MakePanel(parent, out VisualElement holder, -1f, 22f, 5f);
         face.style.alignItems = Align.Center;
         face.style.paddingTop = 8f * S; face.style.paddingBottom = 8f * S;
         face.style.paddingLeft = face.style.paddingRight = 18f * S;
-        UiTheme.Text(face, "DELIVERED", 20, UiTheme.AccentDark, true, TextAnchor.MiddleCenter);
-        _pipRow = new VisualElement { pickingMode = PickingMode.Ignore };
-        _pipRow.style.flexDirection = FlexDirection.Row;
-        _pipRow.style.marginTop = 2f * S;
-        face.Add(_pipRow);
-        _nextRow = new VisualElement { pickingMode = PickingMode.Ignore };
-        _nextRow.style.flexDirection = FlexDirection.Row; _nextRow.style.alignItems = Align.Center; _nextRow.style.marginTop = 4f * S;
-        _nextArrow = MakeArrow(_nextArrowSize * S * 1.2f, UiTheme.Nav);
-        _nextArrow.style.marginRight = 8f * S;
-        _nextRow.Add(_nextArrow);
-        _nextLabel = UiTheme.Text(_nextRow, "", 24, UiTheme.Ink, true, TextAnchor.MiddleLeft);
-        face.Add(_nextRow);
+        VisualElement count = new VisualElement { pickingMode = PickingMode.Ignore };
+        count.style.flexDirection = FlexDirection.Row; count.style.alignItems = Align.Center;
+        UiTheme.Text(count, _scoreTitle, 20, UiTheme.AccentDark, true, TextAnchor.MiddleCenter).style.marginRight = 8f * S;
+        _scoreValue = UiTheme.Text(count, "0", 56, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        _scoreValue.style.whiteSpace = WhiteSpace.NoWrap;
+        face.Add(count);
+        // The pop sits left of the chip, over the road's sky, so it hides nothing the driver needs
+        _pointsPop = UiTheme.Text(holder, "", 44, UiTheme.Ink, true, TextAnchor.MiddleRight);
+        _pointsPop.style.position = Position.Absolute;
+        _pointsPop.style.right = new Length(100f, LengthUnit.Percent);
+        _pointsPop.style.top = 6f * S;
+        _pointsPop.style.marginRight = 10f * S;
+        _pointsPop.style.whiteSpace = WhiteSpace.NoWrap;
+        _pointsPop.style.display = DisplayStyle.None;
+        _starRow = new VisualElement { pickingMode = PickingMode.Ignore };
+        _starRow.style.flexDirection = FlexDirection.Row;
+        _starRow.style.marginTop = 2f * S;
+        _starSlots = new VisualElement[_run.Tuning.starPoints.Length];
+        for (int i = 0; i < _starSlots.Length; i++)
+        {
+            VisualElement column = new VisualElement { pickingMode = PickingMode.Ignore };
+            column.style.alignItems = Align.Center;
+            column.style.marginLeft = column.style.marginRight = 6f * S;
+            _starSlots[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+            column.Add(_starSlots[i]);
+            UiTheme.Text(column, _run.Tuning.starPoints[i].ToString(), 24, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+            _starRow.Add(column);
+        }
+        face.Add(_starRow);
     }
 
-    private void RebuildPips(int total, int done)
+    private void ShowStars(int stars)
     {
-        _pipRow.Clear();
-        _pips = new VisualElement[total];
-        for (int i = 0; i < total; i++)
+        for (int i = 0; i < _starSlots.Length; i++)
         {
-            bool isDone = i < done;
-            bool current = i == done;
-            VisualElement pip = UiParts.Circle(_pipRow, 30f * S, isDone ? UiTheme.Success : UiTheme.PanelAlt, 3f);
-            pip.style.marginLeft = pip.style.marginRight = 4f * S;
-            pip.style.alignItems = Align.Center; pip.style.justifyContent = Justify.Center;
-            if (isDone) UiTheme.Text(pip, "\u2713", 22, UiTheme.Ink, true, TextAnchor.MiddleCenter);
-            else if (current) UiTheme.Border(pip, 4f, UiTheme.Nav);   // shape and a blue ring, not colour alone
-            _pips[i] = pip;
+            _starSlots[i].Clear();
+            UiParts.Star(_starSlots[i], 44f, i < stars);
         }
+    }
+
+    // The "+85" or "-30" rises and fades beside the score
+    private void PopPoints(string text, Color color)
+    {
+        _pointsPop.text = text;
+        _pointsPop.style.color = color;
+        _pointsPopAt = Time.unscaledTime;
+    }
+
+    private void UpdatePointsPop()
+    {
+        float t = (Time.unscaledTime - _pointsPopAt) / _pointsPopSeconds;
+        _pointsPop.style.display = t >= 0f && t < 1f ? DisplayStyle.Flex : DisplayStyle.None;
+        if (t < 0f || t >= 1f) return;
+        float rise = GameSettings.ReduceEffects ? 0f : -30f * S * t;
+        _pointsPop.style.translate = new Translate(0f, rise);
+        _pointsPop.style.opacity = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+    }
+
+    private void StarEarned(int stars)
+    {
+        _starAt = Time.unscaledTime;
+        _starPopped = stars - 1;
+    }
+
+    // The star just earned swells and settles in its place in the chip, so it covers nothing on the road (not with reduced effects)
+    private void UpdateStarPop()
+    {
+        float t = (Time.unscaledTime - _starAt) / _starSeconds;
+        float scale = t >= 1f || GameSettings.ReduceEffects ? 1f : Mathf.Lerp(1f, _starPop, Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI));
+        _starSlots[_starPopped].style.scale = new Scale(new Vector3(scale, scale, 1f));
     }
 
     private void OnDestroy()
     {
-        if (_run != null) _run.OnDelivered -= Delivered;
+        if (_run != null)
+        {
+            _run.OnDelivered -= Delivered;
+            _run.OnOrderLost -= OrderLost;
+            _run.OnStarEarned -= StarEarned;
+        }
         _rushView?.Dispose();
     }
 
-    // The sign: a banner with the time won, and a green flash over the view that fades
-    private void Delivered(int done, float bonus)
+    // The sign: a banner, and for a delivery a flash over the view that fades
+    private void Delivered(int slot, int points)
     {
-        _signText = bonus > 0f ? string.Format(_deliveredFormat, Mathf.RoundToInt(bonus)) : _deliveredLastText;
+        ShowSign(_deliveredText, true);
+        PopPoints(string.Format(_gainFormat, points), UiTheme.Ink);
+    }
+
+    private void OrderLost(int slot, int points)
+    {
+        ShowSign(_lostText, false);
+        if (points > 0) PopPoints(string.Format(_lossFormat, points), UiTheme.Danger);
+    }
+
+    private void ShowSign(string text, bool good)
+    {
+        _signText = text;
+        _signGood = good;
         _signSeconds = _deliveredSeconds;
         _signUntil = Time.unscaledTime + _signSeconds;
     }
@@ -308,11 +402,18 @@ public class DeliveryHud : MonoBehaviour
             _shownSeconds = whole;
             _timeValue.text = string.Format(_timeFormat, whole / 60, whole % 60);
         }
-        if (_run.Delivered != _shownDelivered || _pips.Length != _run.Total)
+        if (_run.Score != _shownScore)
         {
-            _shownDelivered = _run.Delivered;
-            RebuildPips(_run.Total, _run.Delivered);
+            _shownScore = _run.Score;
+            _scoreValue.text = _run.Score.ToString();
         }
+        if (_run.Stars != _shownStars)
+        {
+            _shownStars = _run.Stars;
+            ShowStars(_run.Stars);
+        }
+        UpdateStarPop();
+        UpdatePointsPop();
         bool urgent = left <= _warningSeconds && _run.State == RunState.Running;
         _timeFace.style.backgroundColor = urgent ? UiTheme.Accent : UiTheme.Panel;
         _timeValue.style.color = urgent ? UiTheme.TextInverse : UiTheme.Ink;
@@ -337,21 +438,20 @@ public class DeliveryHud : MonoBehaviour
         float now = Time.unscaledTime;
         string text = null;
         Color fill = UiTheme.Panel, ink = UiTheme.Ink;
+        _flash.style.backgroundColor = new Color(0f, 0f, 0f, 0f);
         if (now < _signUntil)
         {
             text = _signText;
-            fill = UiTheme.Success;
+            fill = _signGood ? UiTheme.Success : UiTheme.Accent;
+            if (!_signGood) ink = UiTheme.TextInverse;
             float fade = (_signUntil - now) / _flashSeconds;
-            _flash.style.backgroundColor = new Color(_deliveredColorValue.r, _deliveredColorValue.g, _deliveredColorValue.b, _flashAlpha * Mathf.Clamp01(fade - (_signSeconds - _flashSeconds) / _flashSeconds));
+            if (_signGood)
+                _flash.style.backgroundColor = new Color(_deliveredColorValue.r, _deliveredColorValue.g, _deliveredColorValue.b, _flashAlpha * Mathf.Clamp01(fade - (_signSeconds - _flashSeconds) / _flashSeconds));
         }
-        else
+        else if (_run.State == RunState.Running && (_run.WaitingForPizza || _run.WrongPizza || _run.TooFast))
         {
-            _flash.style.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            if (_run.State == RunState.Running && (_run.WaitingForPizza || _run.TooFast))
-            {
-                text = _run.WaitingForPizza ? _noPizzaText : _slowDownText;
-                fill = UiTheme.Accent; ink = UiTheme.TextInverse;
-            }
+            text = _run.TooFast ? _slowDownText : _run.WrongPizza ? _notTheirsText : _noPizzaText;
+            fill = UiTheme.Accent; ink = UiTheme.TextInverse;
         }
         _bannerHolder.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
         if (text == null) { _shownBanner = null; return; }
@@ -374,33 +474,33 @@ public class DeliveryHud : MonoBehaviour
     // After the chase camera has moved
     private void LateUpdate()
     {
-        bool active = _run.HasCurrent && _run.State == RunState.Running;
-        _arrowBox.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
-        bool hasNext = active && _run.HasNext;
-        _nextRow.style.display = hasNext ? DisplayStyle.Flex : DisplayStyle.None;
+        bool active = _run.HasDestinations && _run.State == RunState.Running;
         Rect view = _root.contentRect;
-        if (!active || float.IsNaN(view.width) || view.width < 1f) return;
-
-        PointAt(_run.Current, view, out Vector2 position, out float angle, out bool onScreen);
-        _arrowBox.style.left = position.x - _arrowSize / 2f;
-        _arrowBox.style.top = position.y - _arrowSize / 2f;
-        _arrow.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
-        int metres = Mathf.RoundToInt(_run.DistanceTo(_run.Current));
-        if (metres != _shownMetres)
+        bool laidOut = !float.IsNaN(view.width) && view.width >= 1f;
+        for (int slot = 0; slot < _pointers.Length; slot++)
         {
-            _shownMetres = metres;
-            _distanceLabel.text = string.Format(_distanceFormat, metres);
-        }
-
-        if (!hasNext) return;
-        // The preview only turns toward the next destination, seen from the screen's centre
-        PointAt(_run.Next, view, out _, out float nextAngle, out _);
-        _nextArrow.style.rotate = new Rotate(new Angle(nextAngle, AngleUnit.Degree));
-        int nextMetres = Mathf.RoundToInt(_run.DistanceTo(_run.Next));
-        if (nextMetres != _shownNextMetres)
-        {
-            _shownNextMetres = nextMetres;
-            _nextLabel.text = string.Format(_nextFormat, nextMetres);
+            Pointer pointer = _pointers[slot];
+            pointer.Box.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!active || !laidOut) continue;
+            Vector2 spot = _run.SpotOf(slot);
+            PointAt(spot, view, out Vector2 position, out float angle, out _);
+            pointer.Box.style.left = position.x - _arrowSize / 2f;
+            pointer.Box.style.top = position.y - _arrowSize / 2f;
+            pointer.Arrow.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+            int metres = Mathf.RoundToInt(_run.DistanceTo(spot));
+            if (metres != pointer.Metres)
+            {
+                pointer.Metres = metres;
+                pointer.Distance.text = string.Format(_distanceFormat, _run.Tuning.LetterOf(slot), metres);
+            }
+            // Bright and on top when the customer's pizza is in the rack, faded behind the others when it is not
+            bool ready = _run.IsReady(slot);
+            if ((ready ? 1 : 0) != pointer.Ready)
+            {
+                pointer.Ready = ready ? 1 : 0;
+                pointer.Box.style.opacity = ready ? 1f : _notReadyAlpha;
+                if (ready) pointer.Box.BringToFront();
+            }
         }
     }
 

@@ -15,7 +15,8 @@ MonoBehaviour:
   bakeTime: 6
   burnTime: 13
   toppingCookLimit: 0.3
-  orderCount: 6
+  openOrders: 3
+  maxSameRecipe: 2
   orderSeed: 1
   recipes:
   - name: Margherita

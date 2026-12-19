@@ -79,7 +79,7 @@ public static class BurgerGrillSceneBuilder
     private static void EnsureTuning()
     {
         Copy<CityTuning>("CityTuning", "BurgerCityTuning", t => { t.hazardChance = 0.7f; t.speedBumpWeight = 6f; });
-        Copy<DeliveryTuning>("DeliveryTuning", "BurgerDeliveryTuning", t => t.marginSeconds = 22f);
+        Copy<DeliveryTuning>("DeliveryTuning", "BurgerDeliveryTuning", t => { });
         Copy<KitchenTuning>("KitchenTuning", "BurgerKitchenTuning", t => t.recipes = new List<Recipe>
         {
             new Recipe { name = "Pizzaburger", toppings = new[] { Ingredient.Sauce, Ingredient.Cheese, Ingredient.Pepperoni } },

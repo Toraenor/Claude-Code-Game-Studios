@@ -73,13 +73,16 @@ MonoBehaviour:
   _camera: {fileID: 0}
   _speedFormat: '{0} km/h'
   _timeFormat: '{0}:{1:00}'
-  _counterFormat: DELIVERED {0} / {1}
-  _distanceFormat: '{0} m'
-  _nextFormat: NEXT {0} m
-  _deliveredFormat: DELIVERED!  +{0}s
-  _deliveredLastText: ALL DELIVERED!
+  _distanceFormat: '{0}  {1} m'
+  _scoreTitle: SCORE
+  _gainFormat: +{0}
+  _lossFormat: -{0}
+  _deliveredText: DELIVERED!
+  _lostText: ORDER LOST!
   _noPizzaText: NO PIZZA IN THE RACK!
+  _notTheirsText: NOT THEIR PIZZA!
   _slowDownText: SLOW DOWN!
+  _notReadyAlpha: 0.4
   _readoutSize: 36
   _messageSize: 56
   _distanceSize: 30
@@ -95,9 +98,15 @@ MonoBehaviour:
   _edgeMargin: 80
   _aimHeight: 12
   _hoverOffset: 70
+  _howToLines:
+  - SERVE THE CUSTOMERS BEFORE THEY GIVE UP
+  - Follow the arrows to the beacons
+  - 'A bright arrow: their pizza is in the rack'
+  - Slow down inside the circle to hand it over
   _deliveredSeconds: 1.6
   _flashSeconds: 0.6
   _flashAlpha: 0.35
+  _pointsPopSeconds: 1.4
   _rushStyle:
     title: RUSH
     readyLabel: BOOST!

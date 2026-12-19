@@ -87,9 +87,9 @@ MonoBehaviour:
 
     (pad: stick + A)'
   _howToLines:
-  - Deliver 6 pizzas before the clock runs out
-  - 'Driver: follow the arrow to the blue beacon, slow down in its circle'
-  - 'Cook: box pizzas into the rack - no boxed pizza, no delivery'
+  - 'Serve the customers before they give up: faster means more points'
+  - 'Driver: follow an arrow to a customer''s beacon, slow down in its circle'
+  - 'Cook: box what they ordered - their pizza must be in the rack'
   _seatHint: Tab / Y swaps seats  -  Backspace / B leaves
   _waitingText: Waiting for players...
   _oneSeatText: One more player needed to start

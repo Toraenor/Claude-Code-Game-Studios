@@ -96,7 +96,7 @@ Rules: focus is always visible (thick tomato-red outline plus a pointer arrow ic
 - States: counting, paused, released.
 
 ### 2.7 Run
-- Driver half: timer and destination arrow largest (existing DriverHud, DeliveryHud). Cook half: order board and held-item prompt largest (existing CookPrompt).
+- Driver half: timer, score and the three customer arrows (letter and distance on each) largest (existing DriverHud, DeliveryHud). Cook half: order board and held-item prompt largest (existing CookPrompt).
 - A small Pause hint ("Start / Esc: Pause") appears for the first 10 s of the first run only, then hides.
 - Input: gameplay actions as in game brief. Pause actions are in section 4.
 - States: normal, pressure (timer pill thickens plus tick, respecting reduce effects), paused, ended.
@@ -140,22 +140,21 @@ Slider display: numeric percentage beside the bar (so value is readable without 
 
 Each card: a title, one illustration (the in-world model drawn flat, per art bible 7), and at most 2 short lines (18 px minimum, see section 7). Illustrations carry icons plus words, not colour alone.
 
-1. "Two seats, one truck": Driver steers the truck, Cook works in the back. Both share one screen. (Shows both device glyph sets.)
-2. "Driver: reach the flag": Follow the arrow to the blue beacon. Slow down inside the circle to deliver. A boxed pizza must be in the rack. Bumps throw the kitchen about.
+1. "Two seats, one truck": Driver steers the truck, Cook works in the back. Serve them fast for more points. Points earn the stars! (Shows both device glyph sets.)
+2. "Driver: serve the customers": Follow an arrow to a customer's beacon, slow down inside the circle. A bright arrow: their pizza is in the rack. Bumps throw the kitchen about.
 3. "Cook: bake and box": Dough, sauce, toppings, oven, then box it into the rack. Burned or dropped pizzas are lost. Shout to the driver when it gets wild.
 
 Controls summary is not shown on cards (the Lobby already lists each role's controls) to avoid duplication.
 
 ## 6. End screen
 
-Existing EndScreen is extended; the logic of Win vs Fail is unchanged.
+Existing EndScreen is extended; Win is at least one star, Fail is none (story 018).
 
 - Header: "Delivered!" (Win) or "Time's up!" (Fail), with an icon (flag for win, clock for fail) so it is not colour-only.
-- Stars: 0-3 shown as filled/empty star icons with a count text "2 / 3 stars". Stars are awarded by the game rule in the brief (time left, pizzas not wasted); on Fail the count is 0. A line under the stars states why ("12 s left, 1 pizza wasted"). Empty stars use an outline shape so filled vs empty is not only a colour difference.
+- Stars: 0-3 shown as filled/empty star icons with a count text "2 / 3 stars". Stars are awarded by the game rule in the brief (points scored, story 018); each star stands over the points it needs. A line under the stars gives the points and what the next star needed ("340 points - next star at 450"), and a line under it the deliveries and lost orders ("Pizzas delivered: 5 - orders lost: 1"). Empty stars use an outline shape so filled vs empty is not only a colour difference.
 - Per-player stats, two columns labelled Driver and Cook with the device glyph:
   - Driver: crashes avoided, hardest bump count (optional), top speed or time on target (pick one, see Open question).
   - Cook: pizzas made, pizzas dropped or burned, deliveries boxed.
-  - Totals row: Deliveries 4 / 6, Time left.
 - Buttons and focus order: Retry (default), Change Seats, Main Menu. Retry has initial focus both on Win and on Fail, because the brief's loop is "they retry".
 - Input guard: End buttons ignore input for the first 0.7 s so a button mashed in the final seconds does not skip the results.
 - Input: any joined device navigates; Enter/A confirms; Esc/B does nothing (no accidental exit).
@@ -206,8 +205,8 @@ Settings
 End screen
 - AC14 (T): On both Win and Fail the focused element is Retry; Retry restarts with the same seats and devices (no Lobby visit); Change Seats opens Lobby; Main Menu loads Main Menu.
 - AC15 (T): Confirm pressed within 0.7 s of the End screen opening does nothing.
-- AC16 (S): End screenshot shows stars as filled/empty shapes with a "n / 3" text, two stat columns labelled with device glyphs, and the Deliveries total.
-- AC17 (T): Star count shown equals the value computed by the existing star rule for the same run data (unit test with 3 fixed input sets).
+- AC16 (S): End screenshot shows stars as filled/empty shapes with a "n / 3" text, two stat columns labelled with device glyphs, the points line and the deliveries line.
+- AC17 (T): Star count shown equals the value computed by the existing star rule for the same run data (unit test below, on and above each target, in points).
 
 Accessibility
 - AC18 (S): Every screenshot in AC4 has no text below 18 px at 1080p (check by script on computed style) and no body text below 24 px on menus.

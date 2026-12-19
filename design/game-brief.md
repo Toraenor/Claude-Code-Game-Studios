@@ -36,27 +36,32 @@ I want to create an asymetrical coop game : 1 player drives a pizza truck and ha
 - References: Overcooked (chunky busy-kitchen props, slapstick readability), Cuphead (1930s rubber-hose cartoon, ink lines, film grain): their mood only, never their characters, art or interface. Every figure drawn as a 3D model, no emoji, no plain shapes.
 
 ## First minute
-Both players join on the title screen by pressing a button on their device and pick Driver or Cook. The truck waits at the start line; the order board shows 6 pizzas to bake before the finish. The driver accelerates onto a gentle country road; the cook grabs dough, slaps it on the counter, adds sauce and cheese and slides it into the oven. Around 20 seconds in, the first pothole bounces the pizza off the counter: the cook yells, the driver laughs, and the road gets worse.
+Both players join on the title screen by pressing a button on their device and pick Driver or Cook. The truck waits at the start line; the order board shows the 3 waiting customers' orders. The driver accelerates onto a gentle country road; the cook grabs dough, slaps it on the counter, adds sauce and cheese and slides it into the oven. Around 20 seconds in, the first pothole bounces the pizza off the counter: the cook yells, the driver laughs, and the road gets worse.
 
 ## Challenge
-Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil slicks and tighter bends by the middle; ramps and jumps in the last third. Crashes and bumps send things flying, and a pizza on the floor is ruined. A finished pizza must reach the delivery rack, which can spill too. There is a deadline at the finish, so the driver cannot just crawl.
+Potholes, slow cars and cone lines arrive within 20 seconds; speed bumps, oil slicks and tighter bends by the middle; ramps and jumps in the last third. Crashes and bumps send things flying, and a pizza on the floor is ruined. A finished pizza must reach the delivery rack, which can spill too. The shift has a fixed clock, so the driver cannot just crawl.
 
 ## Core loop
-- The driver races the road and dodges hazards, trading speed (the deadline) against smoothness (the kitchen).
+- The driver races the road and dodges hazards, trading speed (the clock) against smoothness (the kitchen).
 - The cook builds pizzas from the orders: dough, toppings, oven, boxed in the delivery rack, while the floor moves.
-- They honk and shout warnings; each finished order is ticked off the board.
-- At each destination: slow down in the zone to hand over a boxed pizza from the rack and get time for the next trip; all 6 delivered before the timer ends is a win, otherwise a fail, and they retry.
+- They honk and shout warnings; a delivered or lost order leaves the board and a new customer's order takes its place.
+- Three customers wait at once, each at their own stop. The driver picks whom to serve next (the arrows of customers whose pizza is boxed are bright), slows down in their zone to hand it over, and heads for the next. The faster a customer is served, the more points; the points earn the stars, and they retry for a better score.
 
 ## Goal & fail state
-- Win: make all 6 deliveries before the timer runs out. The first destination sets the starting time and each delivery adds the time for the next trip (about 14 m/s plus a margin). A delivery is made by entering the active destination's zone slowly (under 8 m/s) while a boxed pizza stands in the rack, and takes that pizza.
-- Lose: the timer reaches 0 first. Stars for time left and pizzas not wasted.
+- A run is a shift: a fixed clock of 5 minutes. Deliveries add no time. *(changed by story 018; the numbers are starting values to tune by playing)*
+- Every order belongs to a customer waiting at a stop in the city. 3 customers wait at once, each with one pizza, a letter and a colour (A pink, B teal, C orange) on their beacon, their HUD arrow and their board row. At most 2 of the 3 want the same pizza. *(changed 2026-12-19)*
+- A delivery is made by entering a customer's zone slowly (under 8 m/s) while a box of their pizza stands in the rack; it is taken from whichever slot it is in. With only other pizzas in the rack the customer waits ("NOT THEIR PIZZA!"). A delivery on the very last moment still counts.
+- A customer waits 120 s. Then the order is lost: the customer walks off. A box made for them stays in the rack and serves the next customer who wants that pizza. Each delivery or loss brings a new customer at least 160 m from the truck.
+- Points: a delivery earns `40 + 60 x (wait left / 120 s)`, rounded to 5: 100 at once, 70 after a minute, 40 at the last second. A lost order costs 30 points; the score never goes below 0, so a lost order can take a star back.
+- Stars: 300, 450 and 600 points earn 1, 2 and 3 stars, set per level. Nothing else counts: crashes, drops and top speed are shown as statistics only.
+- Win: at least 1 star when the clock reaches 0. Lose: none. Both end screens show the points, how many the next star needed, the deliveries and the lost orders.
 
 ## Features
 - [x] Two players, split screen, each on a gamepad or the keyboard (and mouse), with a join screen
 - [x] 3D truck with arcade racing handling: accelerate, brake to turn, slide, reset onto the road
 - [x] A kitchen that rides the truck: real inertia from braking, steering, bumps, jumps and crashes on the cook, ingredients and pizzas
-- [x] One 3D city to free-drive: potholes, speed bumps, traffic, cones, oil, ramps; six delivery destinations shown by a beacon and a HUD arrow, each with a deadline
-- [x] Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 6 orders across 4 recipes
+- [x] One 3D city to free-drive: potholes, speed bumps, traffic, cones, oil, ramps; three waiting customers at a time, each shown by a beacon and a HUD arrow in their colour, against a fixed clock
+- [x] Cooking: dough, sauce, cheese, pepperoni, mushrooms; counter, oven that cooks and burns, trash, delivery rack; 3 orders open at a time (one per waiting customer) across 4 recipes
 - [x] Team signals: horn warning for the cook, shout for the driver, an order board both see
 - [ ] Slapstick feedback: squash and stretch, the cook stumbling, splats, screen shake, sound effects and engine pitch
 - [x] End screen with each player's part (pizzas made, crashes avoided) and stars

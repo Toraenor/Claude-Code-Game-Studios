@@ -73,6 +73,9 @@ MonoBehaviour:
   _title: ORDERS
   _todoText: TO DO
   _boxedText: BOXED
+  _spilledText: FLOOR!
+  _newText: NEW!
+  _scoreFormat: SCORE {0}
   _titleSize: 26
   _nameSize: 22
   _detailSize: 15

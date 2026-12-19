@@ -2,16 +2,18 @@ using UnityEngine;
 
 /// <summary>
 /// A customer who waits on the sidewalk at one delivery stop. Implements story-012 (design/game-brief.md, MVP feature 4,
-/// delivery step). <see cref="DeliveryRun"/> spawns one per stop from the Customer prefab and calls <see cref="Bind"/>; the
-/// customer reads the run (<see cref="DeliveryRun.WaitingForPizza"/>, <see cref="DeliveryRun.TooFast"/>,
-/// <see cref="DeliveryRun.TimeLeft"/>, <see cref="DeliveryRun.State"/>, <see cref="DeliveryRun.OnDelivered"/>) and never changes it.
-/// Only the active stop's customer is shown. It is not a crash solid (crashes use layout rectangles) and has no collider.
+/// delivery step). <see cref="DeliveryRun"/> spawns a few from the Customer prefab, calls <see cref="Bind"/> once, then
+/// <see cref="GoTo"/> for each order the customer stands for (they are reused, story 018), and <see cref="Serve"/> or
+/// <see cref="GiveUp"/> when it is delivered or lost. The customer reads the run (<see cref="DeliveryRun.ZoneSlot"/>,
+/// <see cref="DeliveryRun.WaitingForPizza"/>, <see cref="DeliveryRun.WrongPizza"/>, <see cref="DeliveryRun.TooFast"/>,
+/// <see cref="DeliveryRun.WaitLeft"/>, <see cref="DeliveryRun.TimeLeft"/>, <see cref="DeliveryRun.State"/>) and never changes it.
+/// It is not a crash solid (crashes use layout rectangles) and has no collider.
 /// Animation is procedural: the named parts of the model (Head, Arm_L, Arm_R, Leg_L, Leg_R) are turned about their own joints
 /// (each part's origin is its joint), no skeleton or clips. All values are in <see cref="CustomerTuning"/>.
-/// <para>States: Hidden (a later stop) -> Waiting (its stop is active; reactions below) -> Catching (box in flight)
-/// -> Celebrating -> Leaving -> Gone. After the last delivery the customer keeps celebrating.</para>
-/// <para>Reactions while Waiting, highest first: run lost (slump), too fast (step back, wave down), empty rack (shrug),
-/// timer low (hurry), truck near (wave), idle.</para>
+/// <para>States: Hidden (free) -> Waiting (reactions below) -> Catching (box in flight) -> Celebrating -> Leaving -> Gone;
+/// or Waiting -> Leaving when the customer gives up. When the shift ends meanwhile with a star, the customer keeps celebrating.</para>
+/// <para>Reactions while Waiting, highest first: run lost (slump), truck in this zone too fast (step back, wave down), truck
+/// in this zone with an empty rack or only other pizzas (shrug), own wait or the shift nearly over (hurry), truck near (wave), idle.</para>
 /// </summary>
 public class Customer : MonoBehaviour
 {
@@ -45,13 +47,21 @@ public class Customer : MonoBehaviour
         public float outward = 1f;   // +1 when the part is on the root's +x side, -1 on the other
     }
 
+    private class Rig
+    {
+        public Part head, armL, armR, legL, legR;
+    }
+
     private DeliveryRun _run;
-    private int _index;
+    private CityBuilder _city;
+    private Rig[] _rigs;   // one per model
+    private int _index = -1;
+    private int _slot = -1;
     private Vector2 _spot;
     private State _state = State.Hidden;
     private float _stateTime;
     private Pose _pose;
-    private Part _head, _armL, _armR, _legL, _legR;
+    private Rig _rig;
     private Vector3 _basePosition;
     private Quaternion _baseRotation;
     private Vector3 _forward;   // towards the street, on the ground
@@ -64,11 +74,20 @@ public class Customer : MonoBehaviour
     /// <summary>True once <see cref="Bind"/> has set the customer up.</summary>
     public bool Ready => _ready;
 
-    /// <summary>
-    /// Sets the customer up for stop <paramref name="index"/> of the run: picks the model, stands it on the sidewalk beside the
-    /// stop facing the street, and shows it only while that stop is active. Called by <see cref="DeliveryRun"/> after the spots are chosen.
-    /// </summary>
-    public void Bind(DeliveryRun run, CityBuilder city, int index, Vector2 spot)
+    /// <summary>Which customer of the shift this is (0 = the first), or -1 before the first <see cref="GoTo"/>.</summary>
+    public int Stop => _index;
+
+    /// <summary>The waiting slot this customer stands for (0 = A), or -1 before the first <see cref="GoTo"/>.</summary>
+    public int Slot => _slot;
+
+    /// <summary>True while the customer is waiting for their pizza.</summary>
+    public bool IsWaiting => _state == State.Waiting;
+
+    /// <summary>True when the customer can be sent to a new stop: not waiting, cheering or walking off.</summary>
+    public bool Free => _ready && (_state == State.Hidden || _state == State.Gone);
+
+    /// <summary>Sets the customer up for a run, hidden. Called once by <see cref="DeliveryRun"/>, before <see cref="GoTo"/>.</summary>
+    public void Bind(DeliveryRun run, CityBuilder city)
     {
         if (_tuning == null || _boxPrefab == null || _models == null || _models.Length == 0)
         {
@@ -77,31 +96,58 @@ public class Customer : MonoBehaviour
             return;
         }
         _run = run;
+        _city = city;
+        // The rest pose is read here, once: later the parts are posed
+        _rigs = new Rig[_models.Length];
+        for (int i = 0; i < _models.Length; i++)
+        {
+            _rigs[i] = FindParts(_models[i].transform);
+            if (_rigs[i] == null) { enabled = false; return; }
+        }
+        _ready = true;
+        SetState(State.Hidden);
+    }
+
+    /// <summary>
+    /// Sends the customer to a stop as the shift's customer number <paramref name="index"/>, standing for waiting slot
+    /// <paramref name="slot"/>: picks the model, stands it on the sidewalk beside the stop facing the street, and shows it waiting.
+    /// </summary>
+    public void GoTo(int index, Vector2 spot, int slot)
+    {
+        if (!_ready) return;
+        if (_box != null) Destroy(_box.gameObject);
+        _box = null;
         _index = index;
+        _slot = slot;
         _spot = spot;
         _phase = index * 1.7f;   // so the customers do not move in step
 
         // Model by seed: a start from the seed, then one step per stop, so a run looks the same every time
-        int start = new RouteRandom(run.Tuning.seed + 7919).Index(_models.Length);
+        int start = new RouteRandom(_run.Tuning.seed + 7919).Index(_models.Length);
         int model = (start + index) % _models.Length;
-        GameObject chosen = _models[model];
         for (int i = 0; i < _models.Length; i++) _models[i].SetActive(i == model);
-        if (!FindParts(chosen.transform)) { enabled = false; return; }
+        _rig = _rigs[model];
 
-        Place(city);
-        _run.OnDelivered += OnDelivered;
-        _ready = true;
-        SetState(_run.Delivered == index ? State.Waiting : State.Hidden);
+        Place(_city);
+        _pose = new Pose();
+        SetState(State.Waiting);
         ApplyPose(_pose);
     }
 
-    private void OnDestroy()
+    /// <summary>The pizza was handed over: the box flies to the customer, who cheers and walks off.</summary>
+    public void Serve()
     {
-        if (_run != null) _run.OnDelivered -= OnDelivered;
+        if (_state == State.Waiting) SetState(State.Catching);
     }
 
-    // Finds the named parts and records their rest turns (relative to this root) and sides
-    private bool FindParts(Transform model)
+    /// <summary>The customer waited too long: they turn and walk off without a pizza.</summary>
+    public void GiveUp()
+    {
+        if (_state == State.Waiting) SetState(State.Leaving);
+    }
+
+    // Finds the named parts and records their rest turns (relative to this root) and sides; null when one is missing
+    private Rig FindParts(Transform model)
     {
         Part Find(string partName)
         {
@@ -115,17 +161,13 @@ public class Customer : MonoBehaviour
                     };
             return null;
         }
-        _head = Find("Head");
-        _armL = Find("Arm_L");
-        _armR = Find("Arm_R");
-        _legL = Find("Leg_L");
-        _legR = Find("Leg_R");
-        if (_head == null || _armL == null || _armR == null || _legL == null || _legR == null)
+        Rig rig = new Rig { head = Find("Head"), armL = Find("Arm_L"), armR = Find("Arm_R"), legL = Find("Leg_L"), legR = Find("Leg_R") };
+        if (rig.head == null || rig.armL == null || rig.armR == null || rig.legL == null || rig.legR == null)
         {
             Debug.LogError("Customer: model '" + model.name + "' lacks one of the parts Head, Arm_L, Arm_R, Leg_L, Leg_R.", this);
-            return false;
+            return null;
         }
-        return true;
+        return rig;
     }
 
     // Stands on the sidewalk beside the stop, perpendicular to its street, facing it. The side comes from the seed; the side that
@@ -150,13 +192,6 @@ public class Customer : MonoBehaviour
         _basePosition = new Vector3(point.x, layout.HeightAt(point), point.y);
         _baseRotation = Quaternion.LookRotation(_forward, Vector3.up);
         transform.SetPositionAndRotation(_basePosition, _baseRotation);
-    }
-
-    private void OnDelivered(int done, float bonus)
-    {
-        if (!_ready) return;
-        if (done == _index) SetState(State.Waiting);                 // the stop before this one was delivered: this one is active now
-        else if (done == _index + 1 && _state == State.Waiting) SetState(State.Catching);
     }
 
     private void SetState(State next)
@@ -213,7 +248,7 @@ public class Customer : MonoBehaviour
                 }
                 break;
             case State.Celebrating:
-                // After the last delivery the customer keeps cheering; otherwise they walk off
+                // When the shift ended with a star the customer keeps cheering; otherwise they walk off
                 if (_stateTime >= _tuning.cheerSeconds && _run.State != RunState.Finished) SetState(State.Leaving);
                 break;
             case State.Leaving:
@@ -273,17 +308,18 @@ public class Customer : MonoBehaviour
             return;
         }
         bool running = _run.State == RunState.Running;
+        bool here = running && _run.ZoneSlot == _slot;
         bool near = _run.DistanceTo(_spot) <= _tuning.waveDistance;
         if (near) LookAtTruck(ref p);
 
-        if (running && _run.TooFast)
+        if (here && _run.TooFast)
         {
             // Steps back and waves both arms down at the truck
             p.stepBack = _tuning.stepBackDistance;
             p.armLPitch = p.armRPitch = -(_tuning.slowDownArmAngle + _tuning.slowDownSwing * Wave(_tuning.slowDownSpeed));
             p.armLRoll = p.armRRoll = 10f;
         }
-        else if (running && _run.WaitingForPizza)
+        else if (here && (_run.WaitingForPizza || _run.WrongPizza))
         {
             // Shrug and shake the head
             p.armLPitch = p.armRPitch = -_tuning.shrugArmForward;
@@ -291,7 +327,7 @@ public class Customer : MonoBehaviour
             p.headYaw = _tuning.shakeAngle * Wave(_tuning.shakeSpeed);
             p.lift = 0.04f;
         }
-        else if (running && _run.TimeLeft <= _tuning.hurrySeconds)
+        else if (running && (_run.WaitLeft(_slot) <= _tuning.hurrySeconds || _run.TimeLeft <= _tuning.hurrySeconds))
         {
             // Impatient: both arms up and shaking, a foot tapping
             float shake = _tuning.hurrySwing * Wave(_tuning.hurrySpeed);
@@ -334,11 +370,11 @@ public class Customer : MonoBehaviour
         transform.SetPositionAndRotation(position, rotation);
         transform.localScale = Vector3.one * scale;
 
-        Swing(_armL, p.armLPitch, p.armLRoll);
-        Swing(_armR, p.armRPitch, p.armRRoll);
-        Swing(_legL, p.legL, 0f);
-        Swing(_legR, p.legR, 0f);
-        _head.transform.rotation = transform.rotation * Quaternion.AngleAxis(p.headYaw, Vector3.up) * Quaternion.AngleAxis(p.headPitch, Vector3.right) * _head.rest;
+        Swing(_rig.armL, p.armLPitch, p.armLRoll);
+        Swing(_rig.armR, p.armRPitch, p.armRRoll);
+        Swing(_rig.legL, p.legL, 0f);
+        Swing(_rig.legR, p.legR, 0f);
+        _rig.head.transform.rotation = transform.rotation * Quaternion.AngleAxis(p.headYaw, Vector3.up) * Quaternion.AngleAxis(p.headPitch, Vector3.right) * _rig.head.rest;
     }
 
     // Pitch swings the part forward (negative) or back about its joint; roll raises it out to the side of the body

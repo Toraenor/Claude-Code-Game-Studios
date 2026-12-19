@@ -17,6 +17,7 @@ public static class UiTheme
     public static readonly Color Accent = Hex("D8402E");
     public static readonly Color AccentDark = Hex("A82E20");
     public static readonly Color Nav = Hex("2E9BE0");
+    public static readonly Color Beacon = Hex("FF408C");   // the colour of the marker in the world (BeaconBeam.mat)
     public static readonly Color Success = Hex("FFD23F");
     public static readonly Color Danger = Hex("B3261A");
     public static readonly Color DisabledFill = Hex("D9CCAE");
