@@ -1,7 +1,7 @@
 # Story 020: Multi-step recipes and swappable machines
 
 > **Epic**: Pizza Rush 3D
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic + Integration
 > **Estimate**: L
@@ -112,3 +112,17 @@
 - A prepared ingredient is its own ingredient, instead of one ingredient with states · 2026-12-15
 - The cutting board is built here to prove the system and enters the game with Tokyo (story 023) · 2026-12-15
 - Slicing takes 3 presses · to tune by playing · 2026-12-15
+- Ingredient ids and names are the old enum names; dough is marked as the base and never shown on a ticket · kept 2026-12-20
+- The oven is no longer required (counter, trash and rack are); the nearest machine with something to offer wins; `StationKind.Oven` is renamed `Machine`, same saved value (`Scripts/Kitchen/Kitchen.cs`, `KitchenStation.cs`) · kept 2026-12-20
+- Cutting board: 3 presses; a hard turn (push above 6) slides it 0.08 m per m/s and blocks slicing 0.6 s while keeping the presses; a hit sends it out of the window and loses the progress; a half-sliced mushroom cannot be taken back (`Data/CuttingBoardTuning.asset`) · kept 2026-12-20
+- Wording: "Put it on the board", "Slice", "Take Sliced mushrooms", "The board is busy", "Wait, it slid", "It slid on the board!"; test recipe "Funghi Tagliati" (`Scripts/Kitchen/CuttingBoard.cs`, `Data/CuttingTestKitchenTuning.asset`) · kept 2026-12-20
+- Sliced mushrooms are light brown, 3 slices loose and 6 on a pizza; icons: red drop, cheese wedge with holes, pepperoni disc with dots, mushroom with cap and stem, two cream slices for sliced mushrooms; icons are 2x the name text (`Data/Ingredients/`, `Scripts/UI/OrderBoard.cs`) · kept 2026-12-20
+- The grill test kitchen keeps the Naples layout with 2 crates swapped; the machine test scene is not in the build (`Prototypes/BurgerGrill/`, `Scenes/MachineTest.unity`) · kept 2026-12-20
+- Added the same day at the user's request: the act button uses what is nearest a point 0.2 m ahead of the cook; a soft warm glow marks it instead of the text prompt (bubble off by default); crate lids are cream with the ingredient's ticket icon (`Data/KitchenTuning.asset`, `Scripts/Kitchen/GlowHighlight.cs`, `Materials/BinLid.mat`) · kept 2026-12-20
+
+## Completion Notes
+**Completed**: 2026-12-20
+**Criteria**: 11/11 passing (the order board criterion was changed by the user on 2026-12-20 from a chain to tickets)
+**Deviations**: Advisory: today's aim, glow and crate-lid work (GlowHighlight.cs, KitchenAimTests.cs, GlowHighlightTests.cs, BinLid.mat, BinLidIcon.mat, the deleted coloured-top materials) is in the same commit and not in the file list; the Naples play-through has no retained image and rests on the user's answer; the screenshots predate the glow and crate icons
+**Test Evidence**: edit mode 172/172, play mode 52 passed, 7 screenshot tests skipped; screenshots in `production/qa/evidence/story-020-recipe-steps-and-swappable-machines/` and `production/qa/evidence/kitchen-aim-fix-2026-12-20/`
+**Reviewed by**: self, no independent review
