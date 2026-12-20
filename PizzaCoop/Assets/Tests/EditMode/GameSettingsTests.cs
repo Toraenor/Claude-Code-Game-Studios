@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>Settings persistence (design/ux/alpha-player-flow.md, AC11).</summary>
 public class GameSettingsTests
 {
-    private static readonly string[] Keys = { "pr.volume.master", "pr.volume.music", "pr.volume.sfx", "pr.reduceEffects", "pr.fullscreen", "pr.seenHowTo" };
+    private static readonly string[] Keys = { "pr.volume.master", "pr.volume.music", "pr.volume.sfx", "pr.reduceEffects", "pr.fullscreen", "pr.seenHowTo", "pr.lastSlot" };
     private float[] _saved;
 
     [SetUp]
@@ -33,7 +33,8 @@ public class GameSettingsTests
         Assert.AreEqual(GameSettings.DefaultMusic, GameSettings.Music, 1e-5f);
         Assert.AreEqual(GameSettings.DefaultSfx, GameSettings.Sfx, 1e-5f);
         Assert.IsFalse(GameSettings.ReduceEffects);
-        Assert.IsFalse(GameSettings.SeenHowTo);
+        Assert.IsFalse(GameSettings.OldSeenHowTo);
+        Assert.AreEqual(1, GameSettings.LastSlot, "slot 1 until a slot is picked");
     }
 
     [Test]

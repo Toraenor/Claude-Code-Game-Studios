@@ -5,13 +5,12 @@ using UnityEngine.UIElements;
 /// <summary>
 /// The Settings screen (design/ux/alpha-player-flow.md section 3), shared by the main menu and the pause menu:
 /// master, music and SFX volume, reduce effects, fullscreen, and Back. Changes apply and save immediately through
-/// <see cref="GameSettings"/>.
+/// <see cref="GameSettings"/>. Progress is deleted per save slot on the slot picker (story 037), not here.
 /// </summary>
 public static class SettingsPanel
 {
     /// <summary>Builds the panel inside <paramref name="parent"/> (centred) and fills <paramref name="nav"/> with its rows.</summary>
-    /// <param name="onResetProgress">When set, a RESET PROGRESS row is added (story 019); it should ask for a confirmation.</param>
-    public static VisualElement Build(VisualElement parent, UiNav nav, Action onBack, Action onResetProgress = null)
+    public static VisualElement Build(VisualElement parent, UiNav nav, Action onBack)
     {
         VisualElement face = UiTheme.MakePanel(parent, out VisualElement holder, 900f);
         holder.style.alignSelf = Align.Center;
@@ -26,7 +25,6 @@ public static class SettingsPanel
         nav.AddToggle(face, "Reduce effects", () => GameSettings.ReduceEffects, v => GameSettings.ReduceEffects = v);
         if (Application.platform != RuntimePlatform.WebGLPlayer)
             nav.AddToggle(face, "Fullscreen", () => GameSettings.Fullscreen, v => GameSettings.Fullscreen = v);
-        if (onResetProgress != null) nav.AddButton(face, "RESET PROGRESS", onResetProgress, false, 520f);
         UiItem back = nav.AddButton(face, "BACK", onBack, true, 420f);
         Label hint = UiTheme.Text(face, "Reduce effects turns off screen shake, hit-stop and bouncing menus.", UiTheme.SmallSize, UiTheme.DisabledText, false, TextAnchor.MiddleCenter);
         hint.style.marginTop = 4f * UiTheme.Scale;

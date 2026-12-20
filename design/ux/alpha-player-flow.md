@@ -25,7 +25,10 @@ Main Menu --+--> How to Play (3 cards) --> back to Main Menu
   |         |
   |         +--> Play
   |               v
-  |            City select (story 019)  --Back--> Main Menu
+  |            Slot picker (story 037)  --Back--> Main Menu
+  |               |  a slot (How to Play first, the first time in that slot)
+  |               v
+  |            City select (story 019)  --Back--> Slot picker
   |               |  an open shift
   |               v
   |            Lobby / Join (existing)  --Back--> Main Menu
@@ -44,12 +47,12 @@ Main Menu --+--> How to Play (3 cards) --> back to Main Menu
   |               +--> Next shift (default when it is open) --> Countdown of the next shift, same seats
   |               +--> Retry (default otherwise) --> Countdown, same shift, same seats and devices
   |               +--> Change Seats    --> Lobby, same shift
-  +---------------+--> Cities          --> City select (Back from there: Main Menu)
+  +---------------+--> Cities          --> City select, same slot (Back from there: Slot picker)
 ```
 
-First-run rule: the first time the player picks Play, How to Play opens automatically between Main Menu and the city select (shown once; flag `firstRunHowToPlaySeen` in PlayerPrefs). It stays reachable from the menu afterwards.
+First-run rule (story 037: per save slot): the first time a slot is picked, How to Play opens automatically between the slot picker and the city select (shown once per slot; `seenHowTo` in the slot's file, so a new pair in another slot sees it once). It stays reachable from the menu afterwards; viewing it from the menu marks no slot. An old PC-wide flag from story 019 (PlayerPrefs `pr.seenHowTo`) moves into slot 1 once.
 
-Step accounting (kept short on purpose): Boot to Lobby is 2 inputs for a returning player (Play, then Enter on the focused shift, which is the next one to play). Retry from End is 1 input. Nothing from the earlier flow was removed; the old "End then Join screen" return is now an explicit Change Seats option so players who want to swap roles still can.
+Step accounting (kept short on purpose): Boot to Lobby is 3 inputs for a returning player (Play, Enter on the focused slot, which is the last one used on this PC, then Enter on the focused shift, which is the next one to play). Retry from End is 1 input. Nothing from the earlier flow was removed; the old "End then Join screen" return is now an explicit Change Seats option so players who want to swap roles still can.
 
 ## 2. Screens
 
@@ -72,15 +75,24 @@ Rules: focus is always visible (thick tomato-red outline plus a pointer arrow ic
 ### 2.2 Main Menu
 - Content: game title, buttons in order: Play, How to Play, Settings, Quit. Footer: version string and prompt glyph legend ("A / Enter: choose").
 - Focus order: Play (default), How to Play, Settings, Quit. Down moves forward.
-- States: default; first-run (Play shows a small "New!" ticket on How to Play until seen); Quit hidden on web/console builds.
+- States: default; first-run (a small "New!" ticket on How to Play while the slot used last on this PC has not seen it); Quit hidden on web/console builds.
 - Esc/B on the menu does nothing (no accidental quit).
+
+### 2.2a Slot picker (story 037)
+- Purpose: several pairs of players on one PC each keep their own stars.
+- Content: title "PICK A SAVE", then one card per save slot side by side (the number of slots is `slotCount` in `Assets/Data/SaveSlots.asset`, 3). A card: "SLOT n"; with progress, a star icon and "<held> / <tour total> stars", then "Furthest open shift:" and "<city> - Shift <n>: <name>" (the last open shift in tour order); without, "Empty — new game". Under it a PLAY button and, on a card with progress, a DELETE button. Footer: "Arrows / D-pad: move | Enter / A: choose | Esc / B: back".
+- Focus: up/down move between a card's PLAY and DELETE, left/right go to the next card. Default focus: PLAY of the slot used last on this PC (PlayerPrefs `pr.lastSlot`, slot 1 at first). Mouse: hover focuses, click chooses, right click goes back.
+- Input: PLAY picks the slot (remembered as the last one used) and opens the city select with that slot's stars (How to Play first, the first time in that slot). DELETE asks "Delete slot n? Its 4 stars and records are lost. The other slots stay." with Cancel (default) and Delete; Esc/B cancels; Delete removes only that slot's file and the card shows "Empty — new game". Esc/B on the picker returns to the Main Menu.
+- Files: each slot is `progress-n.json` in the save folder (an `Editor` folder inside it in the editor). A story 019 `progress.json` with no `progress-1.json` beside it becomes slot 1 on start. A damaged slot file is kept aside as `progress-n.broken-<date>.json` and that slot shows as empty; the others load normally.
+- The end screen's Next shift, Retry and Cities stay in the picked slot; the slot picker is only reached from the Main Menu.
+- States: all empty; some with stars; delete confirmation.
 
 ### 2.2b City select (story 019)
 - Content: title "PICK A SHIFT", the stars held on the tour ("3 / 9 stars", with a star icon), then one card per city side by side. A card: the city's name, "Pizza of the city: <pizza>", and one row per shift: "<number>. <name>" with its earned stars (filled/empty star shapes). Footer: "Arrows / D-pad: move | Enter / A: play | Esc / B: back".
 - Locked: a locked shift's row is greyed, shows a padlock instead of stars, and the line under it says what opens it ("Get 1 star in Busy Afternoon to open"). A locked city's card is greyed with a padlock and "Collect 9 stars on the tour to open - you have 3"; its shifts show padlocks. Locks are a shape and words, never colour alone.
 - Rules: the first shift of the first city is open from the start; a shift opens when the one before it has at least 1 star (`TourDefinition.starsToOpenNextShift`); a city opens when the tour holds its `starsToOpen` (starting value: one star per shift of the cities before it).
 - Focus: up/down move within a card (wrapping, skipping locked shifts), left/right go to the nearest open shift of the next card. Default focus: the shift picked last if open, else the first open shift without a star, else the first open shift. Mouse: hover focuses, click plays, right click goes back.
-- Input: Enter/A on a shift loads the lobby with that shift; Esc/B returns to the Main Menu.
+- Input: Enter/A on a shift loads the lobby with that shift; Esc/B returns to the slot picker (story 037).
 - States: fresh save (one open shift), with stars, locked city.
 
 ### 2.3 How to Play
@@ -91,8 +103,8 @@ Rules: focus is always visible (thick tomato-red outline plus a pointer arrow ic
 
 ### 2.4 Settings (also used as Pause overlay)
 - Content and behaviour in section 3.
-- Focus order: Master volume, Music volume, SFX volume, Reduce effects, Fullscreen, Reset progress (main menu only), Back.
-- Reset progress (story 019) asks first: "Reset progress? Every star and record is lost. Settings stay." with Cancel (default) and Reset; Esc/B cancels.
+- Focus order: Master volume, Music volume, SFX volume, Reduce effects, Fullscreen, Back.
+- Progress is not reset here: story 037 moved deleting progress to the slot picker, one slot at a time (section 2.2a). Settings belong to the PC and stay in PlayerPrefs.
 - States: default; changed values apply immediately (no Apply button); Fullscreen hidden on web/console.
 - Back always returns to the screen that opened it (Main Menu or Pause).
 
@@ -199,7 +211,7 @@ Checks are marked S (screenshot saved in production/qa/evidence/) or T (script o
 Flow
 - AC1 (T): Starting from Boot with no input, the Main Menu is reached within 2.5 s and the focused element is Play.
 - AC2 (T): From Main Menu a scripted path Play, join two devices, Start reaches Run through Countdown with both seats kept; Esc in Lobby returns to Main Menu with seats cleared.
-- AC3 (T): With `firstRunHowToPlaySeen` unset, Play opens How to Play, then Lobby after Done, and sets the key to 1; a second Play goes straight to Lobby.
+- AC3 (T): In a slot that has not seen it (story 037: `seenHowTo` in the slot's file), Play and the slot open How to Play, then the city select after Done, and mark the slot; a second Play in that slot goes straight to the city select.
 - AC4 (S): Evidence screenshots exist for Boot, Main Menu, How to Play card 1-3, Settings, Lobby, Countdown, Pause, both confirm dialogs, End (Win and Fail).
 
 Input
@@ -218,7 +230,8 @@ Settings
 - AC13 (T): Master at 0% makes the master mixer output at the minimum floor; at 100% it equals the SFX/music setting.
 
 End screen
-- AC22 (T, story 019): Play opens the city select; an open shift loads the lobby with it; a shift's end saves its result and, when the next shift is open, Next shift is focused and starts it with the same seats; Back on the city select returns to the Main Menu.
+- AC22 (T, story 019): Play opens the city select (through the slot picker since story 037); an open shift loads the lobby with it; a shift's end saves its result and, when the next shift is open, Next shift is focused and starts it with the same seats; Back on the city select returns to the slot picker.
+- AC23 (T, story 037): Play opens the slot picker, focused on the slot used last; a slot opens the city select with its stars; a run's stars land in the picked slot only; Delete asks first (Cancel default) and removes only that slot's file; Back returns to the Main Menu.
 - AC14 (T): On both Win and Fail the focused element is Retry (Next shift after a tour shift whose next shift is open); Retry restarts with the same seats and devices (no Lobby visit); Change Seats opens Lobby; Main Menu loads Main Menu.
 - AC15 (T): Confirm pressed within 0.7 s of the End screen opening does nothing.
 - AC16 (S): End screenshot shows stars as filled/empty shapes with a "n / 3" text, two stat columns labelled with device glyphs, the points line and the deliveries line.

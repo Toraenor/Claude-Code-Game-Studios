@@ -101,7 +101,7 @@ public class ProgressTests
     [Test]
     public void SaveAndLoad_GivesTheSameProgress()
     {
-        ProgressFile file = new ProgressFile(_folder);
+        ProgressFile file = new ProgressFile(_folder, ProgressFile.SlotFileName(1));
         TourProgress p = new TourProgress();
         p.Record("a-1", 3, 8);
         p.Record("a-2", 1, 4);
@@ -122,27 +122,27 @@ public class ProgressTests
         string json = p.ToJson();
         StringAssert.Contains("\"version\": " + TourProgress.Version, json);
         StringAssert.Contains("\"id\": \"a-1\"", json);
-        CollectionAssert.AreEquivalent(new[] { "version", "shifts", "id", "stars", "deliveries" },
+        CollectionAssert.AreEquivalent(new[] { "version", "seenHowTo", "shifts", "id", "stars", "deliveries" },
             System.Text.RegularExpressions.Regex.Matches(json, "\"(\\w+)\":").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).Distinct());
     }
 
     [Test]
     public void ASecondSave_ReplacesTheFirst_AndLeavesNoTemporaryFile()
     {
-        ProgressFile file = new ProgressFile(_folder);
+        ProgressFile file = new ProgressFile(_folder, ProgressFile.SlotFileName(1));
         TourProgress p = new TourProgress();
         p.Record("a-1", 1, 1);
         file.Write(p.ToJson());
         p.Record("a-1", 3, 6);
         file.Write(p.ToJson());
         Assert.AreEqual(3, SavedProgress.Load(file).StarsOf("a-1"));
-        CollectionAssert.AreEquivalent(new[] { ProgressFile.FileName }, Directory.GetFiles(_folder).Select(Path.GetFileName));
+        CollectionAssert.AreEquivalent(new[] { ProgressFile.SlotFileName(1) }, Directory.GetFiles(_folder).Select(Path.GetFileName));
     }
 
     [Test]
     public void AMissingFile_StartsFresh()
     {
-        ProgressFile file = new ProgressFile(Path.Combine(_folder, "nothing here"));
+        ProgressFile file = new ProgressFile(Path.Combine(_folder, "nothing here"), ProgressFile.SlotFileName(1));
         TourProgress p = SavedProgress.Load(file);
         Assert.AreEqual(0, p.Ids.Count());
     }
@@ -150,12 +150,12 @@ public class ProgressTests
     [Test]
     public void ADamagedFile_IsKeptAside_AndTheGameStartsFresh()
     {
-        File.WriteAllText(Path.Combine(_folder, ProgressFile.FileName), "{ \"version\": 1, \"shifts\": [ { \"id\": \"a-1\", \"sta");
+        File.WriteAllText(Path.Combine(_folder, ProgressFile.SlotFileName(1)), "{ \"version\": 1, \"shifts\": [ { \"id\": \"a-1\", \"sta");
         TourProgress p = null;
-        Assert.DoesNotThrow(() => p = SavedProgress.Load(new ProgressFile(_folder)));
+        Assert.DoesNotThrow(() => p = SavedProgress.Load(new ProgressFile(_folder, ProgressFile.SlotFileName(1))));
         Assert.AreEqual(0, p.Ids.Count());
-        Assert.IsFalse(File.Exists(Path.Combine(_folder, ProgressFile.FileName)), "the damaged file left its place");
-        string[] aside = Directory.GetFiles(_folder, "progress.broken-*.json");
+        Assert.IsFalse(File.Exists(Path.Combine(_folder, ProgressFile.SlotFileName(1))), "the damaged file left its place");
+        string[] aside = Directory.GetFiles(_folder, "progress-1.broken-*.json");
         Assert.AreEqual(1, aside.Length, "it was kept under another name");
         StringAssert.StartsWith("{ \"version\": 1", File.ReadAllText(aside[0]));
     }
@@ -192,21 +192,6 @@ public class ProgressTests
         Assert.AreEqual(2, again.StarsOf("old-city-9"));
         Assert.AreEqual(1, again.StarsOf("a-1"));
         Assert.AreEqual(1, _tour.StarsHeld(again), "unknown ids do not count towards the tour");
-    }
-
-    [Test]
-    public void ResetProgress_ForgetsEverything_AndSaves()
-    {
-        MemoryProgressFile file = new MemoryProgressFile();
-        SavedProgress.Use(file);
-        try
-        {
-            SavedProgress.Current.Record("a-1", 3, 4);
-            SavedProgress.Save();
-            SavedProgress.Reset();
-            Assert.AreEqual(0, SavedProgress.Load(file).StarsOf("a-1"));
-        }
-        finally { SavedProgress.Use(null); }
     }
 
     // ---- Unlocking ----

@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -5,8 +6,10 @@ using UnityEngine.UIElements;
 /// <summary>
 /// The main menu (design/ux/alpha-player-flow.md sections 2.2-2.4 and 5): title lockup, Play / How to Play / Settings /
 /// Quit, the three How to Play cards (shown automatically the first time Play is chosen) and the settings screen.
-/// Play opens the city select (story 019, its own prefab in the scene), whose shift loads the game scene on the join screen.
-/// Settings has Reset progress, with a confirmation. Built in code with UI Toolkit; navigation comes from
+/// Play opens the slot picker (story 037), then How to Play when that slot has not seen it, then the city select
+/// (story 019); each is its own prefab in the scene, and a shift loads the game scene on the join screen. Back on the
+/// city select returns to the slot picker. Progress is deleted per slot on the slot picker. Built in code with UI
+/// Toolkit; navigation comes from
 /// <see cref="MenuInput"/>. Lives on the MainMenu prefab.
 /// </summary>
 [RequireComponent(typeof(UIDocument))]
@@ -20,12 +23,13 @@ public class MainMenuScreen : MonoBehaviour
     [SerializeField] private string _tagline = "Drive. Cook. Deliver.";
     [Tooltip("Scene link: the city select opened by Play (Assets/Prefabs/CitySelect.prefab).")]
     [SerializeField] private CitySelectScreen _citySelect;
-    [SerializeField] private string _resetQuestion = "Reset progress? Every star and record is lost. Settings stay.";
-    [SerializeField] private string _resetYes = "RESET";
+    [Tooltip("Scene link: the slot picker opened by Play (Assets/Prefabs/SlotPicker.prefab).")]
+    [SerializeField] private SlotPickerScreen _slotPicker;
 
     private MenuInput _input;
-    private VisualElement _main, _how, _settings, _confirm;
-    private UiNav _mainNav, _howNav, _settingsNav, _confirmNav;
+    private VisualElement _main, _how, _settings;
+    private VisualElement _newBadge;
+    private UiNav _mainNav, _howNav, _settingsNav;
     private int _card;
     private bool _firstRun;
     private VisualElement _cardFace;
@@ -53,11 +57,12 @@ public class MainMenuScreen : MonoBehaviour
         BuildMain(root);
         BuildHow(root);
         BuildSettings(root);
-        BuildConfirm(root);
         Show(_main, _mainNav);
         GameSettings.Changed += OnSettingsChanged;
         if (_citySelect != null) _citySelect.Closed += OnCitiesClosed;
         else Debug.LogError("MainMenuScreen: the city select is not linked. Build the menu scene with PizzaRush/Build Alpha; Play loads the first shift meanwhile.", this);
+        if (_slotPicker != null) { _slotPicker.Closed += OnSlotsClosed; _slotPicker.Picked += OnSlotPicked; }
+        else Debug.LogError("MainMenuScreen: the slot picker is not linked. Build the menu scene with PizzaRush/Build Alpha; Play uses the last slot meanwhile.", this);
         // The end screen's way back to the city select
         if (ShiftChoice.OpenCitySelect)
         {
@@ -70,16 +75,44 @@ public class MainMenuScreen : MonoBehaviour
     {
         GameSettings.Changed -= OnSettingsChanged;
         if (_citySelect != null) _citySelect.Closed -= OnCitiesClosed;
+        if (_slotPicker != null) { _slotPicker.Closed -= OnSlotsClosed; _slotPicker.Picked -= OnSlotPicked; }
     }
 
-    private void OnCitiesClosed() => Show(_main, _mainNav);
+    // Back on the city select: one step back, to the slot picker
+    private void OnCitiesClosed()
+    {
+        if (_slotPicker != null && _slotPicker.isActiveAndEnabled) OpenSlots();
+        else Show(_main, _mainNav);
+    }
+
+    private void OnSlotsClosed() => Show(_main, _mainNav);
+
+    // Play: the slot picker, whose slot leads on to the city select
+    private void OpenSlots()
+    {
+        if (_slotPicker == null || !_slotPicker.isActiveAndEnabled) { OnSlotPicked(); return; }   // never an empty screen
+        HideAll();
+        _slotPicker.Open();
+    }
+
+    // A slot was picked: its first visit shows How to Play first (story 037: seen per slot)
+    private void OnSlotPicked()
+    {
+        if (!SavedProgress.Current.SeenHowTo) OpenHow(true);
+        else OpenCities();
+    }
+
+    private void HideAll()
+    {
+        foreach (VisualElement l in new[] { _main, _how, _settings }) l.style.display = DisplayStyle.None;
+        _input.Nav = null;
+    }
 
     // Play: the city select, whose shift loads the game
     private void OpenCities()
     {
         if (_citySelect == null || !_citySelect.isActiveAndEnabled) { LoadGame(); return; }   // never an empty screen
-        foreach (VisualElement l in new[] { _main, _how, _settings, _confirm }) l.style.display = DisplayStyle.None;
-        _input.Nav = null;
+        HideAll();
         _citySelect.Open();
     }
 
@@ -91,18 +124,28 @@ public class MainMenuScreen : MonoBehaviour
         else if (screen == "how3") { OpenHow(false); SetCard(2); }
         else if (screen == "settings") Show(_settings, _settingsNav);
         else if (screen == "cities") OpenCities();
+        else if (screen == "slots") OpenSlots();
+        else if (screen == "slot-delete")
+        {
+            // The delete confirmation of the first slot with progress
+            OpenSlots();
+            for (int n = 1; _slotPicker != null && n <= _slotPicker.SlotCount; n++)
+                if (SavedProgress.Load(SavedProgress.FileOf(n)).Ids.Any()) { _slotPicker.AskDelete(n); break; }
+        }
     }
 
     private void OnSettingsChanged()
     {
         // Reduce effects changes the focus look; refresh the visible rows
-        foreach (UiNav nav in new[] { _mainNav, _howNav, _settingsNav, _confirmNav })
+        foreach (UiNav nav in new[] { _mainNav, _howNav, _settingsNav })
             if (nav != null) foreach (UiItem item in nav.Items) item.Refresh();
     }
 
     private void Show(VisualElement layer, UiNav nav)
     {
-        foreach (VisualElement l in new[] { _main, _how, _settings, _confirm }) l.style.display = l == layer ? DisplayStyle.Flex : DisplayStyle.None;
+        foreach (VisualElement l in new[] { _main, _how, _settings }) l.style.display = l == layer ? DisplayStyle.Flex : DisplayStyle.None;
+        // The slot used last may have changed (picked, deleted) since the badge was made
+        if (layer == _main && _newBadge != null) _newBadge.style.display = SavedProgress.Current.SeenHowTo ? DisplayStyle.None : DisplayStyle.Flex;
         _input.Nav = nav;
         if (!GameSettings.ReduceEffects) PopIn(layer);
     }
@@ -146,24 +189,19 @@ public class MainMenuScreen : MonoBehaviour
         if (Application.platform != RuntimePlatform.WebGLPlayer && !Application.isConsolePlatform)
             _mainNav.AddButton(column, "QUIT", OnQuit);
         _mainNav.FocusFirst();
-        if (!GameSettings.SeenHowTo)
-        {
-            VisualElement badge = UiParts.Pill(how.Holder, "NEW!", UiTheme.Success, UiTheme.Ink, 20);
-            badge.style.position = Position.Absolute;
-            badge.style.right = 24f * UiTheme.Scale; badge.style.top = -16f * UiTheme.Scale;
-            badge.style.rotate = new Rotate(new Angle(6f, AngleUnit.Degree));
-        }
+        // Shown while the slot used last on this PC has not seen the how-to; refreshed each time the main menu shows
+        _newBadge = UiParts.Pill(how.Holder, "NEW!", UiTheme.Success, UiTheme.Ink, 20);
+        _newBadge.style.position = Position.Absolute;
+        _newBadge.style.right = 24f * UiTheme.Scale; _newBadge.style.top = -16f * UiTheme.Scale;
+        _newBadge.style.rotate = new Rotate(new Angle(6f, AngleUnit.Degree));
+        _newBadge.style.display = SavedProgress.Current.SeenHowTo ? DisplayStyle.None : DisplayStyle.Flex;
 
         VisualElement foot = UiTheme.OutlinedText(_main, "v" + Application.version + " alpha   |   Arrows / D-pad: move   |   Enter / A: choose", UiTheme.SmallSize, UiTheme.TextInverse, false, 2f);
         foot.style.position = Position.Absolute;
         foot.style.left = 96f * UiTheme.Scale; foot.style.bottom = 24f * UiTheme.Scale;
     }
 
-    private void OnPlay()
-    {
-        if (!GameSettings.SeenHowTo) OpenHow(true);
-        else OpenCities();
-    }
+    private void OnPlay() => OpenSlots();
 
     private void LoadGame() => SceneManager.LoadScene(_gameScene);
 
@@ -225,14 +263,21 @@ public class MainMenuScreen : MonoBehaviour
 
     private void FinishHow()
     {
-        GameSettings.SeenHowTo = true;
-        if (_firstRun) OpenCities(); else CloseHow();
+        if (_firstRun) { MarkHowToSeen(); OpenCities(); }
+        else CloseHow();
     }
 
     private void CloseHow()
     {
-        if (_firstRun) GameSettings.SeenHowTo = true;
+        if (_firstRun) MarkHowToSeen();
         Show(_main, _mainNav);
+    }
+
+    // Only the first-run showing marks the picked slot: How to Play from the main menu has no slot picked yet
+    private static void MarkHowToSeen()
+    {
+        SavedProgress.Current.SeenHowTo = true;
+        SavedProgress.Save();
     }
 
     private void SetCard(int index)
@@ -295,29 +340,6 @@ public class MainMenuScreen : MonoBehaviour
         _settings.style.alignItems = Align.Center;
         _settings.style.justifyContent = Justify.Center;
         _settingsNav = new UiNav();
-        SettingsPanel.Build(_settings, _settingsNav, () => Show(_main, _mainNav), () => { Show(_confirm, _confirmNav); _confirmNav.SetIndex(0, false); });
-    }
-
-    // Reset progress asks first; Cancel is the default
-    private void BuildConfirm(VisualElement root)
-    {
-        _confirm = UiTheme.Layer(root, UiTheme.Scrim);
-        _confirm.style.alignItems = Align.Center;
-        _confirm.style.justifyContent = Justify.Center;
-        _confirmNav = new UiNav();
-        VisualElement face = UiTheme.MakePanel(_confirm, out VisualElement holder, 860f);
-        face.style.alignItems = Align.Center;
-        Label question = UiTheme.Text(face, _resetQuestion, UiTheme.BodySize + 4, UiTheme.Ink, true, TextAnchor.MiddleCenter);
-        question.style.whiteSpace = WhiteSpace.Normal;
-        question.style.marginBottom = 28f * UiTheme.Scale;
-        _confirmNav.AddButton(face, "CANCEL", () => Show(_settings, _settingsNav), true, 420f);
-        UiItem yes = _confirmNav.AddButton(face, _resetYes, () =>
-        {
-            SavedProgress.Reset();
-            Show(_settings, _settingsNav);
-        }, false, 420f);
-        yes.Label.name = "confirm-yes";
-        _confirmNav.Back = () => Show(_settings, _settingsNav);
-        _confirmNav.FocusFirst();
+        SettingsPanel.Build(_settings, _settingsNav, () => Show(_main, _mainNav));
     }
 }

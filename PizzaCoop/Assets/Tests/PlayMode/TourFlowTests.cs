@@ -6,31 +6,34 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// Story 019 played with a simulated keyboard: main menu, city select, lobby, a short run, the end screen and Next shift;
-/// the city select's locks, stars and Back. The save is kept in memory (never the player's file). The first shift's
-/// delivery values are shortened for the run and put back after the test.
+/// Stories 019 and 037 played with a simulated keyboard: main menu, slot picker, city select, lobby, a short run, the end
+/// screen and Next shift; the stars land in the picked slot; the slot picker's cards and delete; the city select's locks,
+/// stars and Back. The saves are kept in memory (never the player's files); every slot has seen How to Play. The first
+/// shift's delivery values are shortened for the run and put back after the test.
 /// </summary>
 public class TourFlowTests : RunFixture
 {
-    private MemoryProgressFile _save;
     private DeliveryTuning _tuning;
     private string _tuningBefore;
-    private bool _seenHowTo;
 
     public override void Setup()
     {
         base.Setup();
-        _save = new MemoryProgressFile();
-        SavedProgress.Use(_save);
-        _seenHowTo = GameSettings.SeenHowTo;
-        GameSettings.SeenHowTo = true;
+        for (int n = 1; n <= 3; n++) Slots.File(n).Text = new TourProgress { SeenHowTo = true }.ToJson();
+    }
+
+    // A slot's file holding these results (and How to Play seen)
+    private void Fill(int slot, params (string id, int stars)[] results)
+    {
+        TourProgress p = new TourProgress { SeenHowTo = true };
+        foreach ((string id, int stars) in results) p.Record(id, stars, stars + 2);
+        Slots.File(slot).Text = p.ToJson();
     }
 
     public override void TearDown()
     {
         if (_tuning != null) JsonUtility.FromJsonOverwrite(_tuningBefore, _tuning);
         _tuning = null;
-        GameSettings.SeenHowTo = _seenHowTo;
         SeatMemory.Clear();
         base.TearDown();
     }
@@ -51,6 +54,8 @@ public class TourFlowTests : RunFixture
     }
 
     private static CitySelectScreen Cities => Object.FindFirstObjectByType<CitySelectScreen>();
+
+    private static SlotPickerScreen Picker => Object.FindFirstObjectByType<SlotPickerScreen>();
 
     private static ShiftLoader Loader => Object.FindFirstObjectByType<ShiftLoader>();
 
@@ -77,12 +82,16 @@ public class TourFlowTests : RunFixture
         yield return Until(() => !Truck.ControlLocked, 10f, "the run to start");
     }
 
-    // Menu -> city select -> first shift -> lobby -> run -> one delivery -> the end screen
-    private IEnumerator PlayFirstShiftToTheEnd()
+    // Menu -> slot picker -> city select -> first shift -> lobby -> run -> one delivery -> the end screen.
+    // rights = how many cards to the right of slot 1 the picked slot is.
+    private IEnumerator PlayFirstShiftToTheEnd(int rights = 0)
     {
         yield return Menu();
         yield return Tap(Kb.enterKey);   // PLAY
-        Assert.IsTrue(Cities.IsOpen, "Play opens the city select");
+        Assert.IsTrue(Picker.IsOpen, "Play opens the slot picker");
+        for (int i = 0; i < rights; i++) yield return Tap(Kb.rightArrowKey);
+        yield return Tap(Kb.enterKey);   // the slot's PLAY
+        Assert.IsTrue(Cities.IsOpen, "a slot opens the city select");
         Assert.AreEqual("MainMenu", Scene);
         yield return Tap(Kb.enterKey);   // the focused shift: the first, on a fresh save
         yield return InGame(true);
@@ -103,7 +112,7 @@ public class TourFlowTests : RunFixture
         // Saved as soon as the shift ended
         Assert.AreEqual(1, SavedProgress.Current.StarsOf(first.id));
         Assert.AreEqual(1, SavedProgress.Current.DeliveriesOf(first.id));
-        StringAssert.Contains(first.id, _save.Text, "written to the save file");
+        StringAssert.Contains(first.id, Slots.File(1).Text, "written to slot 1's file");
 
         string[] texts = Texts<EndScreen>();
         Assert.That(texts, Has.Member("NEW BEST!"));
@@ -152,8 +161,9 @@ public class TourFlowTests : RunFixture
         yield return Menu();
         TourDefinition tour = Cities.Tour;
         CityDefinition city = tour.cities[0];
-        SavedProgress.Current.Record(city.shifts[0].id, 2, 5);
+        Fill(1, (city.shifts[0].id, 2));
         yield return Tap(Kb.enterKey);   // PLAY
+        yield return Tap(Kb.enterKey);   // slot 1
         Assert.IsTrue(Cities.IsOpen);
 
         UiNav nav = Cities.Nav;
@@ -171,8 +181,109 @@ public class TourFlowTests : RunFixture
         Assert.AreEqual(0, nav.Index);
         yield return Tap(Kb.escapeKey);
         Assert.IsFalse(Cities.IsOpen, "Back closes the city select");
+        Assert.IsTrue(Picker.IsOpen, "one step back: the slot picker");
+        yield return Tap(Kb.escapeKey);
+        Assert.IsFalse(Picker.IsOpen, "Back closes the slot picker");
         Assert.AreEqual("MainMenu", Scene);
         Assert.That(Texts<MainMenuScreen>(), Has.Member("PLAY"), "the main menu shows again");
+    }
+
+    [UnityTest]
+    public IEnumerator PickedSlot_GetsTheStars_AndTheOthersStayEmpty()
+    {
+        yield return PlayFirstShiftToTheEnd(1);   // slot 2
+        ShiftDefinition first = Loader.Tour.FirstShift;
+        Assert.AreEqual(2, SavedProgress.Slot);
+        Assert.AreEqual(2, GameSettings.LastSlot, "remembered on this PC");
+        StringAssert.Contains(first.id, Slots.File(2).Text, "the stars land in slot 2");
+        StringAssert.DoesNotContain(first.id, Slots.File(1).Text);
+        StringAssert.DoesNotContain(first.id, Slots.File(3).Text);
+
+        // CITIES stays in the picked slot
+        yield return new WaitForSecondsRealtime(1f);
+        yield return Tap(Kb.leftArrowKey);   // CITIES
+        yield return Tap(Kb.enterKey);
+        yield return Until(() => Scene == "MainMenu" && Cities != null && Cities.IsOpen, 10f, "the city select");
+        Assert.AreEqual(2, SavedProgress.Slot);
+        Assert.AreEqual(1, SavedProgress.Current.StarsOf(first.id));
+    }
+
+    [UnityTest]
+    public IEnumerator SlotPicker_ShowsTheSlots_FocusesTheLastOne_AndDeletesOnlyOneAfterAsking()
+    {
+        // Up/down go straight to the active menu: in the full play-mode suite a simulated arrow key here trips the Input
+        // System's own read-value cache check ("Cached unprocessed value unexpectedly became outdated"); alone it passes.
+        // Arrow keys on menus are covered by CitySelect_ShowsStarsAndLocks; Enter and Esc stay real key presses.
+        void Down() => Picker.GetComponent<MenuInput>().Nav.Move(1);
+        GameSettings.LastSlot = 2;
+        yield return Menu();
+        TourDefinition tour = Cities.Tour;
+        CityDefinition city = tour.cities[0];
+        Fill(1, (city.shifts[0].id, 1));
+        Fill(2, (city.shifts[0].id, 3), (city.shifts[1].id, 1));
+        yield return Tap(Kb.enterKey);   // PLAY
+        Assert.IsTrue(Picker.IsOpen);
+        Assert.AreEqual(3, Picker.SlotCount);
+        string[] texts = Texts<SlotPickerScreen>();
+        Assert.That(texts, Has.Member("SLOT 1"));
+        Assert.That(texts, Has.Member("SLOT 3"));
+        Assert.That(texts, Has.Member("4 / " + tour.StarsAvailable + " stars"), "slot 2's stars out of the tour's");
+        Assert.That(texts, Has.Member(city.displayName + " - Shift 3: " + city.shifts[2].displayName), "slot 2's furthest open shift");
+        Assert.That(texts, Has.Member("Empty \u2014 new game"), "slot 3");
+        UiNav nav = Picker.Nav;
+        Assert.AreEqual("PLAY", nav.Focused.Text);
+        Assert.AreEqual(1, nav.Focused.Column, "the last slot used is focused");
+
+        Down();   // DELETE of slot 2
+        Assert.AreEqual("DELETE", nav.Focused.Text);
+        yield return Tap(Kb.enterKey);
+        Assert.IsTrue(Picker.Confirming, "delete asks first");
+        yield return Tap(Kb.enterKey);       // CANCEL is the default
+        Assert.IsFalse(Picker.Confirming);
+        StringAssert.Contains(city.shifts[1].id, Slots.File(2).Text, "cancel keeps the slot");
+
+        Down();
+        yield return Tap(Kb.enterKey);
+        Assert.IsTrue(Picker.Confirming);
+        Down();   // DELETE
+        yield return Tap(Kb.enterKey);
+        Assert.IsFalse(Picker.Confirming);
+        Assert.IsNull(Slots.File(2).Text, "slot 2's file is removed");
+        StringAssert.Contains(city.shifts[0].id, Slots.File(1).Text, "slot 1 is untouched");
+        Assert.IsNotNull(Slots.File(3).Text, "slot 3 is untouched");
+        Assert.That(Texts<SlotPickerScreen>().Count(t => t == "Empty \u2014 new game"), Is.EqualTo(2));
+        Assert.AreEqual(1, Picker.Nav.Focused.Column, "the focus stays on the slot");
+
+        yield return Tap(Kb.escapeKey);
+        Assert.IsFalse(Picker.IsOpen);
+        Assert.That(Texts<MainMenuScreen>(), Has.Member("PLAY"), "Back returns to the main menu");
+    }
+
+    // Needs a game view: run without -batchmode. Writes to the folder in SLOT_SHOTS, else skipped.
+    [UnityTest]
+    public IEnumerator SlotScreenshots()
+    {
+        string folder = System.Environment.GetEnvironmentVariable("SLOT_SHOTS");
+        if (string.IsNullOrEmpty(folder) || Application.isBatchMode) Assert.Ignore("no game view or no SLOT_SHOTS folder");
+        System.IO.Directory.CreateDirectory(folder);
+        for (int n = 1; n <= 3; n++) Slots.File(n).Text = null;
+
+        yield return Menu();
+        yield return Tap(Kb.enterKey);
+        yield return new WaitForSecondsRealtime(0.5f);
+        yield return Shot(folder, "01-slot-picker-all-empty");
+
+        CityDefinition city = Cities.Tour.cities[0];
+        Fill(1, (city.shifts[0].id, 3), (city.shifts[1].id, 2));
+        yield return Tap(Kb.escapeKey);
+        yield return Tap(Kb.enterKey);
+        yield return new WaitForSecondsRealtime(0.5f);
+        yield return Shot(folder, "02-slot-picker-one-slot-with-stars");
+
+        yield return Tap(Kb.downArrowKey);   // DELETE of slot 1
+        yield return Tap(Kb.enterKey);
+        yield return new WaitForSecondsRealtime(0.5f);
+        yield return Shot(folder, "03-delete-confirmation");
     }
 
     // Needs a game view: run without -batchmode. Writes to the folder in CITY_SHOTS, else skipped.
@@ -184,6 +295,7 @@ public class TourFlowTests : RunFixture
         System.IO.Directory.CreateDirectory(folder);
 
         yield return Menu();
+        yield return Tap(Kb.enterKey);
         yield return Tap(Kb.enterKey);
         yield return new WaitForSecondsRealtime(0.5f);
         yield return Shot(folder, "01-city-select-fresh-save");
@@ -205,8 +317,9 @@ public class TourFlowTests : RunFixture
         CityDefinition city = Cities.Tour.cities[0];
         SavedProgress.Current.Record(city.shifts[0].id, 3, 9);
         SavedProgress.Current.Record(city.shifts[1].id, 2, 7);
-        yield return Tap(Kb.escapeKey);
-        yield return Tap(Kb.enterKey);
+        SavedProgress.Save();
+        yield return Tap(Kb.escapeKey);   // the slot picker
+        yield return Tap(Kb.enterKey);    // the same slot again, read from its file
         yield return new WaitForSecondsRealtime(0.5f);
         yield return Shot(folder, "04-city-select-with-stars");
     }

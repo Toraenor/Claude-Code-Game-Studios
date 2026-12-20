@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Player settings that outlive a run, stored in PlayerPrefs (design/ux/alpha-player-flow.md, Settings).
+/// Settings of this PC that outlive a run, stored in PlayerPrefs (design/ux/alpha-player-flow.md, Settings), and the
+/// save slot used last (story 037). What belongs to the players (stars, "seen the how-to") is in their save slot.
 /// Everything that reads a setting reads it here; everything that changes one calls a setter, which saves it,
 /// applies it (fullscreen) and raises <see cref="Changed"/>. Defaults are the values in the constants below.
 /// </summary>
@@ -13,7 +14,8 @@ public static class GameSettings
     private const string SfxKey = "pr.volume.sfx";
     private const string ReduceKey = "pr.reduceEffects";
     private const string FullscreenKey = "pr.fullscreen";
-    private const string SeenHowToKey = "pr.seenHowTo";
+    private const string SeenHowToKey = "pr.seenHowTo";   // story 019; moved into save slot 1 by story 037
+    private const string LastSlotKey = "pr.lastSlot";
 
     /// <summary>Default master, music and sfx volume (0..1).</summary>
     public const float DefaultMaster = 0.8f, DefaultMusic = 0.6f, DefaultSfx = 0.9f;
@@ -40,8 +42,23 @@ public static class GameSettings
         set { SetInt(FullscreenKey, value ? 1 : 0); ApplyFullscreen(); }
     }
 
-    /// <summary>True once the first-run How to Play cards were shown.</summary>
-    public static bool SeenHowTo { get => PlayerPrefs.GetInt(SeenHowToKey, 0) == 1; set => SetInt(SeenHowToKey, value ? 1 : 0); }
+    /// <summary>The save slot used last on this PC (story 037, 1-based): the slot picker's default focus.</summary>
+    public static int LastSlot
+    {
+        get => PlayerPrefs.GetInt(LastSlotKey, 1);
+        set { PlayerPrefs.SetInt(LastSlotKey, value); PlayerPrefs.Save(); }
+    }
+
+    /// <summary>Story 019 kept "seen the how-to" on the PC; true when that old flag is set and not yet moved into slot 1.</summary>
+    public static bool OldSeenHowTo => PlayerPrefs.GetInt(SeenHowToKey, 0) == 1;
+
+    /// <summary>Removes the old "seen the how-to" flag once save slot 1 holds it (story 037).</summary>
+    public static void ForgetOldSeenHowTo()
+    {
+        if (!PlayerPrefs.HasKey(SeenHowToKey)) return;
+        PlayerPrefs.DeleteKey(SeenHowToKey);
+        PlayerPrefs.Save();
+    }
 
     /// <summary>Applies the saved settings that need pushing into Unity (call once at startup).</summary>
     public static void ApplyAll()

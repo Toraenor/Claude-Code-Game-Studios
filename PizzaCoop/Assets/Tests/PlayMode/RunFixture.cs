@@ -17,8 +17,12 @@ public abstract class RunFixture : InputTestFixture
     /// <summary>Crashes since the run started.</summary>
     protected int Crashes;
 
+    /// <summary>The save slots of the test, in memory (story 037): never the player's files.</summary>
+    protected MemorySaveSlots Slots;
+
     private DeliveryTuning _tuning;
     private string _tuningBefore;
+    private int _lastSlotBefore;
 
     public override void Setup()
     {
@@ -37,15 +41,21 @@ public abstract class RunFixture : InputTestFixture
                 if (on) map.Enable();
             }
         Time.timeScale = 1f;
-        // Story 019: a shift's end saves its result; tests keep it in memory and start on the tour's first shift
-        SavedProgress.Use(new MemoryProgressFile());
+        // Story 019: a shift's end saves its result; tests keep it in memory and start on the tour's first shift.
+        // Story 037: slot 1 is the default slot (the PC's last slot is put back after the test)
+        Slots = new MemorySaveSlots();
+        SavedProgress.UseFiles(Slots.File);
         ShiftChoice.Clear();
+        _lastSlotBefore = PlayerPrefs.GetInt("pr.lastSlot", 0);
+        PlayerPrefs.DeleteKey("pr.lastSlot");
     }
 
     public override void TearDown()
     {
-        SavedProgress.Use(null);
+        SavedProgress.UseFiles(null);
         ShiftChoice.Clear();
+        if (_lastSlotBefore > 0) PlayerPrefs.SetInt("pr.lastSlot", _lastSlotBefore); else PlayerPrefs.DeleteKey("pr.lastSlot");
+        PlayerPrefs.Save();
         if (_tuning != null) JsonUtility.FromJsonOverwrite(_tuningBefore, _tuning);   // the asset outlives the scene
         _tuning = null;
         Time.timeScale = 1f;

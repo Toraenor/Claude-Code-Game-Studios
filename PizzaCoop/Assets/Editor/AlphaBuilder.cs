@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Builds the alpha's flow pieces: the AudioDirector, RunAudio, PauseMenu, MainMenu, CitySelect (story 019) and MenuBackdrop prefabs, the
+/// Builds the alpha's flow pieces: the AudioDirector, RunAudio, PauseMenu, MainMenu, CitySelect (story 019), SlotPicker (story 037) and MenuBackdrop prefabs, the save-slot settings, the
 /// MainMenu scene, and the small migrations of existing prefabs (EndScreen and JoinScreen get their Menu-map actions,
 /// GameTruck gets its engine sound). Menu: PizzaRush/Build Alpha; batch: -executeMethod AlphaBuilder.BuildAll.
 /// Prefabs are created only when missing (the user's edits stay); the migrations only add what is absent.
@@ -19,6 +19,7 @@ public static class AlphaBuilder
     private const string HudPanelPath = "Assets/Data/HudPanelSettings.asset";
     private const string MenuPanelPath = "Assets/Data/MenuPanelSettings.asset";
     private const string MenuScenePath = "Assets/Scenes/MainMenu.unity";
+    private const string SaveSlotsPath = "Assets/Data/SaveSlots.asset";
 
     /// <summary>Builds everything the alpha needs and the two scenes.</summary>
     [MenuItem("PizzaRush/Build Alpha")]
@@ -97,10 +98,40 @@ public static class AlphaBuilder
             }
             else Save(go, "CitySelect");
         }
+        if (!Exists("SlotPicker"))
+        {
+            // Story 037: the slot picker between Play and the city select
+            TourDefinition tour = TourBuilder.EnsureTour();
+            SaveSlotSettings slots = EnsureSaveSlots();
+            GameObject go = new GameObject("SlotPicker");
+            UIDocument doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = menuPanel; doc.sortingOrder = 6;
+            go.AddComponent<MenuInput>();
+            SlotPickerScreen screen = go.AddComponent<SlotPickerScreen>();
+            WireMenuInput(go.GetComponent<MenuInput>());
+            DrivingTestSceneBuilder.SetReference(screen, "_tour", tour);
+            DrivingTestSceneBuilder.SetReference(screen, "_slots", slots);
+            if (tour == null || slots == null || menuPanel == null || new SerializedObject(go.GetComponent<MenuInput>()).FindProperty("_navigate").objectReferenceValue == null)
+            {
+                Object.DestroyImmediate(go);
+                Debug.LogError("AlphaBuilder: the SlotPicker prefab needs the tour, the save-slot settings, the menu panel settings and the Menu-map actions; not created.");
+            }
+            else Save(go, "SlotPicker");
+        }
         if (!Exists("MenuBackdrop")) BuildBackdrop();
         MigrateEndScreen(menuPanel);
         MigrateJoinScreen();
         MigrateTruck();
+    }
+
+    // Story 037: the number of save slots, made with its default when missing (the user's value stays)
+    private static SaveSlotSettings EnsureSaveSlots()
+    {
+        SaveSlotSettings slots = AssetDatabase.LoadAssetAtPath<SaveSlotSettings>(SaveSlotsPath);
+        if (slots != null) return slots;
+        AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<SaveSlotSettings>(), SaveSlotsPath);
+        AssetDatabase.SaveAssets();
+        return AssetDatabase.LoadAssetAtPath<SaveSlotSettings>(SaveSlotsPath);
     }
 
     private static void WireMenuInput(MenuInput input)
@@ -246,6 +277,8 @@ public static class AlphaBuilder
         GameObject menu = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "MainMenu.prefab", scene);
         GameObject cities = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "CitySelect.prefab", scene);
         DrivingTestSceneBuilder.SetReference(menu.GetComponent<MainMenuScreen>(), "_citySelect", cities.GetComponent<CitySelectScreen>());
+        GameObject slots = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "SlotPicker.prefab", scene);
+        DrivingTestSceneBuilder.SetReference(menu.GetComponent<MainMenuScreen>(), "_slotPicker", slots.GetComponent<SlotPickerScreen>());
 
         AtmospherePreset preset = AssetDatabase.LoadAssetAtPath<AtmospherePreset>("Assets/Data/Atmosphere/Menu.asset");
         DrivingTestSceneBuilder.SetReference(atmosphere.GetComponent<Atmosphere>(), "_preset", preset);
@@ -255,9 +288,12 @@ public static class AlphaBuilder
 
         if (preset == null || !backdrop.GetComponentInChildren<MenuCameraOrbit>() || menu.GetComponent<MainMenuScreen>() == null
             || new SerializedObject(menu.GetComponent<MainMenuScreen>()).FindProperty("_citySelect").objectReferenceValue == null
-            || new SerializedObject(cities.GetComponent<CitySelectScreen>()).FindProperty("_tour").objectReferenceValue == null)
+            || new SerializedObject(cities.GetComponent<CitySelectScreen>()).FindProperty("_tour").objectReferenceValue == null
+            || new SerializedObject(menu.GetComponent<MainMenuScreen>()).FindProperty("_slotPicker").objectReferenceValue == null
+            || new SerializedObject(slots.GetComponent<SlotPickerScreen>()).FindProperty("_slots").objectReferenceValue == null
+            || new SerializedObject(slots.GetComponent<SlotPickerScreen>()).FindProperty("_tour").objectReferenceValue == null)
         {
-            Debug.LogError("AlphaBuilder: the menu scene is missing its Menu atmosphere preset, backdrop camera, menu or city select (with its tour); scene not saved.");
+            Debug.LogError("AlphaBuilder: the menu scene is missing its Menu atmosphere preset, backdrop camera, menu, city select (with its tour) or slot picker (with its slot settings); scene not saved.");
             return;
         }
         EditorSceneManager.SaveScene(scene, MenuScenePath);

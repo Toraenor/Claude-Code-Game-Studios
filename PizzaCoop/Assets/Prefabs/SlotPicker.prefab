@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4004954160433447307
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5216981977267544351}
+  - component: {fileID: 2738543823112276427}
+  - component: {fileID: 8747306846891951697}
+  - component: {fileID: 5360365518371503199}
+  m_Layer: 0
+  m_Name: SlotPicker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5216981977267544351
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4004954160433447307}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2738543823112276427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4004954160433447307}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 046210f9141df4749bea234bc8c3c8f9, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 6
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+  m_GenerateAccessibilityHierarchy: 1
+--- !u!114 &8747306846891951697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4004954160433447307}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25c0a9bf127a3844e9e5a4a0ec89446f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PizzaRush.Game::MenuInput
+  _navigate: {fileID: 4583956447655854565, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _submit: {fileID: -1254054972038355998, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _cancel: {fileID: -8327278012963667069, guid: c6b4be68ed644b94abd479642dcf6b7a, type: 3}
+  _repeatDelay: 0.4
+  _repeatRate: 0.12
+  _deadZone: 0.55
+--- !u!114 &5360365518371503199
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4004954160433447307}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2feb55747b5d64c43a28c4e4a2453ba2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PizzaRush.Game::SlotPickerScreen
+  _tour: {fileID: 11400000, guid: 36b3948154646cb448146e1daca27eda, type: 2}
+  _slots: {fileID: 11400000, guid: 061fe4e3ec5f85144be7a8b8fd63622b, type: 2}
+  _title: PICK A SAVE
+  _slotName: SLOT {0}
+  _starsLine: '{0} / {1} stars'
+  _furthestTitle: 'Furthest open shift:'
+  _furthestLine: '{0} - Shift {1}: {2}'
+  _emptyLine: "Empty \u2014 new game"
+  _play: PLAY
+  _delete: DELETE
+  _deleteQuestion: Delete slot {0}? Its {1} and records are lost. The other slots stay.
+  _deleteCancel: CANCEL
+  _deleteYes: DELETE
+  _footer: 'Arrows / D-pad: move   |   Enter / A: choose   |   Esc / B: back'
+  _cardWidth: 520

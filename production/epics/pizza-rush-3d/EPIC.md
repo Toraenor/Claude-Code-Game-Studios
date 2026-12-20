@@ -52,6 +52,6 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 034 | Keep the truck moving (hot pizzas, rival gang) | Logic + Integration + Visual/Feel | Complete | N/A (minimal) |
 | 035 | The cook throws things at chasers | Logic + Integration + Visual/Feel | Draft | N/A (minimal) |
 | 036 | Police | Logic + Integration + Visual/Feel | Draft | N/A (minimal) |
-| 037 | Save slots | Logic + Integration + UI | Ready | N/A (minimal) |
+| 037 | Save slots | Logic + Integration + UI | Complete | N/A (minimal) |
 
 **Ready** can be built as written. **Draft** records the idea: its open questions are answered with the person first. Build order and sizes: `design/expansion/expansion-directions.md`.

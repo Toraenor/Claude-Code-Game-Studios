@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The player's progress on the tour (story 019): for each shift id, the best stars and the most deliveries. A worse
 /// result never overwrites a better one. Ids the game no longer knows are kept. Written as JSON with a version number;
-/// ids, stars and counts only. Plain data: <see cref="SavedProgress"/> reads and writes it.
+/// ids, stars and counts only, plus whether the players of this save slot saw the how-to (story 037). Plain data: <see cref="SavedProgress"/> reads and writes it.
 /// </summary>
 public class TourProgress
 {
@@ -33,10 +33,14 @@ public class TourProgress
     private class SaveData
     {
         public int version;
+        public bool seenHowTo;
         public List<ShiftRecord> shifts;
     }
 
     private readonly Dictionary<string, ShiftRecord> _records = new Dictionary<string, ShiftRecord>();
+
+    /// <summary>True once the players of this slot saw the first-run How to Play cards (story 037: per slot, not per PC).</summary>
+    public bool SeenHowTo;
 
     /// <summary>Best stars of the shift (0 when never played).</summary>
     public int StarsOf(string id) => id != null && _records.TryGetValue(id, out ShiftRecord r) ? r.stars : 0;
@@ -61,13 +65,10 @@ public class TourProgress
         return result;
     }
 
-    /// <summary>Forgets every result (Settings, Reset progress).</summary>
-    public void Clear() => _records.Clear();
-
     /// <summary>A copy, to compare what a result opened.</summary>
     public TourProgress Clone()
     {
-        TourProgress copy = new TourProgress();
+        TourProgress copy = new TourProgress { SeenHowTo = SeenHowTo };
         foreach (ShiftRecord r in _records.Values) copy._records[r.id] = new ShiftRecord { id = r.id, stars = r.stars, deliveries = r.deliveries };
         return copy;
     }
@@ -75,7 +76,7 @@ public class TourProgress
     /// <summary>The save file's text.</summary>
     public string ToJson()
     {
-        SaveData data = new SaveData { version = Version, shifts = new List<ShiftRecord>(_records.Values) };
+        SaveData data = new SaveData { version = Version, seenHowTo = SeenHowTo, shifts = new List<ShiftRecord>(_records.Values) };
         data.shifts.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
         return JsonUtility.ToJson(data, true);
     }
@@ -92,7 +93,7 @@ public class TourProgress
         try { data = JsonUtility.FromJson<SaveData>(json); }
         catch (Exception) { return false; }
         if (data == null || data.version < 1 || data.shifts == null) return false;
-        progress = new TourProgress();
+        progress = new TourProgress { SeenHowTo = data.seenHowTo };
         foreach (ShiftRecord r in data.shifts)
             if (r != null && !string.IsNullOrEmpty(r.id)) progress.Record(r.id, Math.Max(0, r.stars), Math.Max(0, r.deliveries));
         return true;

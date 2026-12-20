@@ -7,11 +7,13 @@ using UnityEngine.TestTools;
 
 /// <summary>
 /// The alpha flow played with a simulated keyboard (design/ux/alpha-player-flow.md AC2, AC3, AC6, AC8): main menu to the
-/// game scene (How to Play first time), both seats joined on one keyboard, the countdown, pause and resume.
+/// game scene through the slot picker (story 037; How to Play the first time in a slot), both seats joined on one keyboard, the countdown, pause and resume.
 /// </summary>
 public class FlowTests : InputTestFixture
 {
     private Keyboard _kb;
+    private MemorySaveSlots _slots;
+    private int _lastSlotBefore;
 
     public override void Setup()
     {
@@ -19,8 +21,11 @@ public class FlowTests : InputTestFixture
         _kb = InputSystem.AddDevice<Keyboard>();
         PlayerPrefs.DeleteKey("pr.seenHowTo");
         Time.timeScale = 1f;
-        SavedProgress.Use(new MemoryProgressFile());   // story 019: the city select reads the save; never the player's
+        _slots = new MemorySaveSlots();
+        SavedProgress.UseFiles(_slots.File);   // stories 019 and 037: the menus read the saves; never the player's
         ShiftChoice.Clear();
+        _lastSlotBefore = PlayerPrefs.GetInt("pr.lastSlot", 0);
+        PlayerPrefs.DeleteKey("pr.lastSlot");
     }
 
     public override void TearDown()
@@ -28,8 +33,10 @@ public class FlowTests : InputTestFixture
         Time.timeScale = 1f;
         AudioListener.pause = false;
         PlayerPrefs.DeleteKey("pr.seenHowTo");
-        SavedProgress.Use(null);
+        SavedProgress.UseFiles(null);
         ShiftChoice.Clear();
+        if (_lastSlotBefore > 0) PlayerPrefs.SetInt("pr.lastSlot", _lastSlotBefore); else PlayerPrefs.DeleteKey("pr.lastSlot");
+        PlayerPrefs.Save();
         base.TearDown();
     }
 
@@ -62,9 +69,11 @@ public class FlowTests : InputTestFixture
     {
         yield return LoadScene("MainMenu");
         Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
-        Assert.IsFalse(GameSettings.SeenHowTo);
+        Assert.IsFalse(SavedProgress.Current.SeenHowTo);
 
-        yield return Tap(_kb.enterKey);            // PLAY (focused by default) -> How to Play, first run
+        yield return Tap(_kb.enterKey);            // PLAY (focused by default) -> the slot picker (story 037)
+        Assert.IsTrue(Object.FindFirstObjectByType<SlotPickerScreen>().IsOpen, "Play opens the slot picker");
+        yield return Tap(_kb.enterKey);            // slot 1 (the default) -> How to Play, first time in this slot
         Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name, "How to Play opens before the lobby");
         yield return Tap(_kb.enterKey);            // NEXT -> card 2
         yield return Tap(_kb.enterKey);            // NEXT -> card 3
@@ -73,15 +82,18 @@ public class FlowTests : InputTestFixture
         Assert.IsTrue(Object.FindFirstObjectByType<CitySelectScreen>().IsOpen);
         yield return Tap(_kb.enterKey);            // the first shift -> game
         yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Game", 10f, "the Game scene");
-        Assert.IsTrue(GameSettings.SeenHowTo, "How to Play is shown once");
+        Assert.IsTrue(SavedProgress.Current.SeenHowTo, "How to Play is shown once per slot");
+        StringAssert.Contains("\"seenHowTo\": true", _slots.File(1).Text, "kept in slot 1's file");
+        Assert.IsNull(_slots.File(2).Text, "the other slots are not touched");
     }
 
     [UnityTest]
     public IEnumerator MainMenu_SecondPlayGoesStraightToTheGame()
     {
-        GameSettings.SeenHowTo = true;
+        _slots.File(1).Text = new TourProgress { SeenHowTo = true }.ToJson();
         yield return LoadScene("MainMenu");
-        yield return Tap(_kb.enterKey);            // PLAY -> city select (story 019)
+        yield return Tap(_kb.enterKey);            // PLAY -> slot picker
+        yield return Tap(_kb.enterKey);            // slot 1, which saw How to Play -> city select (story 019)
         Assert.IsTrue(Object.FindFirstObjectByType<CitySelectScreen>().IsOpen, "Play opens the city select");
         yield return Tap(_kb.enterKey);            // the first shift
         yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Game", 10f, "the Game scene");
