@@ -16,6 +16,7 @@ using UnityEngine;
 public static class IngredientIconBuilder
 {
     private const string Folder = "Assets/Textures/Icons/Ingredients";
+    private const string PizzaIconPath = "Assets/Textures/Icons/pizza.png";
     private const int Size = 128;
     private const float Line = 5f;
     private static readonly Color Ink = new Color(0.17f, 0.12f, 0.1f);
@@ -54,24 +55,53 @@ public static class IngredientIconBuilder
                 continue;
             }
             string path = Folder + "/" + ingredient.id + ".png";
-            if (!File.Exists(path))
-            {
-                File.WriteAllBytes(path, Draw(drawing));
-                AssetDatabase.ImportAsset(path);
-                TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = false;
-                importer.SaveAndReimport();
-                Debug.Log("IngredientIconBuilder: drew " + path);
-            }
+            if (!File.Exists(path)) Save(path, drawing);
             ingredient.icon = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             EditorUtility.SetDirty(ingredient);
             ok &= ingredient.icon != null;
         }
         AssetDatabase.SaveAssets();
         return ok;
+    }
+
+    /// <summary>
+    /// The pizza icon of the rack's badge (the user's request of 2026-12-20: how many boxed pizzas wait in the rack),
+    /// drawn when it is missing. Null when it could not be made.
+    /// </summary>
+    public static Sprite PizzaIcon()
+    {
+        DrivingTestSceneBuilder.EnsureFolder("Assets/Textures");
+        DrivingTestSceneBuilder.EnsureFolder("Assets/Textures/Icons");
+        if (!File.Exists(PizzaIconPath))
+        {
+            Color pepperoni = new Color(0.63f, 0.11f, 0.11f);
+            Save(PizzaIconPath, new[]
+            {
+                new Layer(Circle(64f, 64f, 54f), new Color(0.86f, 0.6f, 0.3f), Line),
+                new Layer(Circle(64f, 64f, 43f), new Color(0.78f, 0.13f, 0.17f), 0f),
+                new Layer(Circle(64f, 64f, 39f), new Color(0.98f, 0.84f, 0.38f), 0f),
+                new Layer(Circle(46f, 80f, 8f), pepperoni, 3f),
+                new Layer(Circle(82f, 84f, 8f), pepperoni, 3f),
+                new Layer(Circle(64f, 58f, 8f), pepperoni, 3f),
+                new Layer(Circle(88f, 48f, 8f), pepperoni, 3f),
+                new Layer(Circle(44f, 44f, 8f), pepperoni, 3f),
+            });
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(PizzaIconPath);
+    }
+
+    // Writes a drawing as a PNG and imports it as a sprite with see-through edges
+    private static void Save(string path, Layer[] drawing)
+    {
+        File.WriteAllBytes(path, Draw(drawing));
+        AssetDatabase.ImportAsset(path);
+        TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.alphaIsTransparency = true;
+        importer.mipmapEnabled = false;
+        importer.SaveAndReimport();
+        Debug.Log("IngredientIconBuilder: drew " + path);
     }
 
     // ---- The drawings (pixels, y up, on a 128 square) ----

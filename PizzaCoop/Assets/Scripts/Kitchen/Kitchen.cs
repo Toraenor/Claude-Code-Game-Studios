@@ -464,10 +464,37 @@ public class Kitchen : MonoBehaviour, IKitchenHost
         slot = Vector3.zero;
         if (last < 0) return false;
         box = _rackBoxes[last];
+        slot = RackSpot(last);
         _rackBoxes[last] = null;
-        slot = transform.InverseTransformPoint(_rack.Slots[last].position);
         return true;
     }
+
+    // Slots of the same pile stand over each other: the same x and z on the rack, within this (m)
+    private const float PileTolerance = 0.01f;
+
+    // Where the box in a rack slot is drawn, kitchen-local (2026-12-20): boxes pile from the bottom of their pile, so
+    // one taken from the middle lets those above it drop instead of floating. A box sits on the pile's slot with as
+    // many slots under it as there are boxes under it.
+    private Vector3 RackSpot(int index)
+    {
+        Transform[] slots = _rack.Slots;
+        Vector3 mine = slots[index].localPosition;
+        int under = 0;
+        for (int j = 0; j < slots.Length; j++)
+            if (_rackBoxes[j] != null && j != index && SamePile(slots[j].localPosition, mine) && slots[j].localPosition.y < mine.y) under++;
+        for (int j = 0; j < slots.Length; j++)
+        {
+            Vector3 spot = slots[j].localPosition;
+            if (!SamePile(spot, mine)) continue;
+            int lower = 0;
+            for (int k = 0; k < slots.Length; k++)
+                if (SamePile(slots[k].localPosition, mine) && slots[k].localPosition.y < spot.y) lower++;
+            if (lower == under) return transform.InverseTransformPoint(slots[j].position);
+        }
+        return transform.InverseTransformPoint(slots[index].position);
+    }
+
+    private static bool SamePile(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) < PileTolerance && Mathf.Abs(a.z - b.z) < PileTolerance;
 
     /// <summary>
     /// Hands a customer their pizza (stories 008, 018 and 034): the oldest box of the open order's pizza leaves the rack,
@@ -581,7 +608,7 @@ public class Kitchen : MonoBehaviour, IKitchenHost
         foreach (KitchenMachine machine in _machines)
             if (machine.Holding != null) Show(machine.Holding, machine.HoldPoint);
         for (int i = 0; i < _rackBoxes.Length; i++)
-            if (_rackBoxes[i] != null) Show(_rackBoxes[i], transform.InverseTransformPoint(_rack.Slots[i].position));
+            if (_rackBoxes[i] != null) Show(_rackBoxes[i], RackSpot(i));
 
         foreach (KitchenItem gone in _visuals.Keys.Where(k => !_live.Contains(k)).ToList())
         {

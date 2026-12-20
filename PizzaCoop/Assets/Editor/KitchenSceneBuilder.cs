@@ -46,6 +46,9 @@ public static class KitchenSceneBuilder
     private const string LidIconMaterialPath = "Assets/Materials/BinLidIcon.mat";
     // The art bible's Cream (#F6E8C8): kitchen surfaces; a plain lid for the ingredient's icon to stand on
     private static readonly Color LidColor = new Color(0.965f, 0.91f, 0.784f);
+    // The low rack (2026-12-20): a table as high as the counter less a box, boxes piled on it in steps of a box (0.08 m) and a hair
+    private const float LowRackHeight = 0.8f;
+    private const float BoxStep = 0.085f;
     // Story 020: the ingredients of the old Ingredient enum, in its order (assets saved before stored them by this number)
     private static readonly (string Name, Color Color)[] FirstIngredients =
     {
@@ -73,7 +76,7 @@ public static class KitchenSceneBuilder
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<KitchenPhysicsTuning>(), PhysicsTuningPath);
 
         bool ok = CreateItemVisuals() && ConvertIngredients() && IngredientIconBuilder.CreateIcons() && CreateCook() && CookCharacterBuilder.Apply() && CreateKitchen() && AddPhysicsToKitchen() && AddOvenMachine() && MoveStationsToLayout() && PutIconsOnBins() && CreateTestTruck()
-            && CreateUi("OrderBoard", typeof(OrderBoard)) && CreateUi("CookPrompt", typeof(CookPrompt));
+            && CreateUi("OrderBoard", typeof(OrderBoard)) && CreateUi("CookPrompt", typeof(CookPrompt)) && UpdateRack();
         AssetDatabase.SaveAssets();
         return ok;
     }
@@ -767,6 +770,86 @@ public static class KitchenSceneBuilder
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The user's request of 2026-12-20: the boxed pizzas in the rack can be seen and counted. The tall rack becomes a
+    /// low table with its boxes in two piles on top (<see cref="LowerTheRack"/>), and the kitchen's labels get the pizza
+    /// icon of the rack's badge (<see cref="LinkRackIcon"/>). Command line: -executeMethod KitchenSceneBuilder.UpdateRack.
+    /// </summary>
+    [MenuItem("PizzaRush/Lower The Rack And Count Its Boxes")]
+    public static bool UpdateRack() => LowerTheRack() && LinkRackIcon();
+
+    // Turns each layout's tall shelf rack into a low table with its slots on top, two piles of three; a low rack is left alone
+    private static bool LowerTheRack()
+    {
+        Material steel = Mat("KitchenSteel", new Color(0.6f, 0.64f, 0.68f));
+        foreach (string path in new[] { NaplesLayoutPath, TestLayoutPath })
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                KitchenStation rack = root.GetComponentsInChildren<KitchenStation>().FirstOrDefault(s => s.Kind == StationKind.Rack);
+                if (rack == null)
+                {
+                    Debug.LogError("KitchenSceneBuilder: " + path + " has no rack; it was not lowered.");
+                    return false;
+                }
+                if (rack.Height <= LowRackHeight + 0.01f) continue;
+                SerializedObject so = new SerializedObject(rack);
+                Vector3 size = so.FindProperty("_size").vector3Value;
+                size.y = LowRackHeight;
+                so.FindProperty("_size").vector3Value = size;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                foreach (Transform part in rack.transform.Cast<Transform>().Where(t => t.name == "Post" || t.name == "Shelf").ToList())
+                    Object.DestroyImmediate(part.gameObject);
+                foreach (Vector2 corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+                    Part("Post", PrimitiveType.Cube, rack.transform, steel, new Vector3(corner.x * (size.x / 2f - 0.03f), (size.y - 0.03f) / 2f, corner.y * (size.z / 2f - 0.03f)), new Vector3(0.04f, size.y - 0.03f, 0.04f));
+                Part("Shelf", PrimitiveType.Cube, rack.transform, steel, new Vector3(0f, 0.1f, 0f), new Vector3(size.x, 0.03f, size.z));
+                Part("Top", PrimitiveType.Cube, rack.transform, steel, new Vector3(0f, size.y - 0.015f, 0f), new Vector3(size.x, 0.03f, size.z));
+
+                // Slots come in pairs, one per pile, level by level: each level now sits one box higher on the top
+                Transform[] slots = rack.Slots;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    Vector3 p = slots[i].localPosition;
+                    slots[i].localPosition = new Vector3(p.x, size.y + (i >> 1) * BoxStep, p.z);
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+        return true;
+    }
+
+    // Gives the kitchen's labels the pizza icon of the rack's badge
+    private static bool LinkRackIcon()
+    {
+        Sprite icon = IngredientIconBuilder.PizzaIcon();
+        if (icon == null)
+        {
+            Debug.LogError("KitchenSceneBuilder: the pizza icon could not be made; the rack shows no count.");
+            return false;
+        }
+        string path = PrefabFolder + "CookPrompt.prefab";
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            CookPrompt prompt = root.GetComponent<CookPrompt>();
+            if (Linked(prompt, "_rackIcon")) return true;
+            DrivingTestSceneBuilder.SetReference(prompt, "_rackIcon", icon);
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
         }
         return true;
     }

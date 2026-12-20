@@ -71,6 +71,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CookPrompt
   _kitchen: {fileID: 0}
   _camera: {fileID: 0}
+  _showActPrompt: 0
   _bakingText: BAKING
   _readyText: READY!
   _burntText: BURNT!
@@ -82,6 +83,11 @@ MonoBehaviour:
   _goodColor: {r: 0.49, g: 1, b: 0.54, a: 1}
   _badColor: {r: 1, g: 0.42, b: 0.36, a: 1}
   _backColor: {r: 0.1, g: 0.07, b: 0.06, a: 0.75}
+  _rackIcon: {fileID: 21300000, guid: 70efe10725da9d541a2187a99c55b9c2, type: 3}
+  _rackIconSize: 44
+  _rackCountSize: 20
+  _rackFullColor: {r: 0.847, g: 0.251, b: 0.18, a: 1}
   _promptHeight: 1.7
   _messageHeight: 2.1
   _ovenLabelHeight: 1.6
+  _rackBadgeHeight: 1.3

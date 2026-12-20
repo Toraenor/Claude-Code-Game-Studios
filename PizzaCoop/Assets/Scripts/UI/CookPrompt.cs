@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 /// <summary>
 /// Labels drawn over the kitchen: the prompt over the cook (what the act button does now; off by default since
 /// 2026-12-20, when a warm glow on the thing the cook would use took its place), the kitchen's short messages
-/// ("Raw! Bake it first"), and the oven's state (BAKING / READY! / BURNT!).
+/// ("Raw! Bake it first"), the oven's state (BAKING / READY! / BURNT!), and a badge over the rack: a pizza with the
+/// number of boxed pizzas waiting in it, hidden when it is empty and red when it is full (the user's request of 2026-12-20).
 /// Implements story-003 (design/game-brief.md, MVP feature 5). Built in code with UI Toolkit; each
 /// label follows a point in the world through the given camera.
 /// </summary>
@@ -33,15 +34,28 @@ public class CookPrompt : MonoBehaviour
     [SerializeField] private Color _badColor = new Color(1f, 0.42f, 0.36f);
     [SerializeField] private Color _backColor = new Color(0.1f, 0.07f, 0.06f, 0.75f);
 
+    [Header("Rack badge")]
+    [Tooltip("The pizza drawn on the badge over the rack, which counts the boxed pizzas in it (set by KitchenSceneBuilder).")]
+    [SerializeField] private Sprite _rackIcon;
+    [Tooltip("Size of the badge's pizza, in panel pixels.")]
+    [SerializeField] private float _rackIconSize = 44f;
+    [SerializeField] private int _rackCountSize = 20;
+    [Tooltip("Colour of the count when the rack is full and cannot take another box.")]
+    [SerializeField] private Color _rackFullColor = new Color(0.847f, 0.251f, 0.18f);
+
     [Header("Placement (metres above the floor)")]
     [SerializeField] private float _promptHeight = 1.7f;
     [SerializeField] private float _messageHeight = 2.1f;
     [SerializeField] private float _ovenLabelHeight = 1.6f;
+    [Tooltip("The rack badge sits this high over the rack's far edge, away from the aisle, above a full pile of boxes.")]
+    [SerializeField] private float _rackBadgeHeight = 1.3f;
 
     private CookController _cook;
     private Label _prompt;
     private Label _message;
     private Label _oven;
+    private VisualElement _rackBadge;
+    private Label _rackCount;
     // The label shows the oven's stage (story 020: the oven is a machine; a layout without one shows no label)
     private OvenMachine _ovenMachine;
     private float _messageLeft;
@@ -72,6 +86,7 @@ public class CookPrompt : MonoBehaviour
         _message = MakeLabel(root, _messageSize);
         _oven = MakeLabel(root, _ovenSize);
         _message.style.display = DisplayStyle.None;
+        _rackBadge = MakeRackBadge(root);
         _kitchen.Said += Show;
     }
 
@@ -113,10 +128,56 @@ public class CookPrompt : MonoBehaviour
             _oven.style.color = UiTheme.OnPaper(_ovenMachine.StatusColor);
             Place(_oven, _ovenMachine.transform.position + _kitchen.transform.up * _ovenLabelHeight);
         }
+
+        int boxes = _kitchen.BoxesInRack;
+        bool badge = _rackBadge != null && boxes > 0;
+        if (_rackBadge != null) _rackBadge.style.display = badge ? DisplayStyle.Flex : DisplayStyle.None;
+        if (badge)
+        {
+            _rackCount.text = boxes.ToString();
+            _rackCount.style.color = boxes >= _kitchen.Rack.Slots.Length ? _rackFullColor : UiTheme.Ink;
+            // Over the rack's far edge, away from the aisle the cook walks, so it hides neither the boxes nor the cook
+            Rect rack = _kitchen.Rack.Footprint;
+            float edge = rack.center.x < _kitchen.Floor.center.x ? rack.xMin : rack.xMax;
+            Place(_rackBadge, _kitchen.transform.TransformPoint(new Vector3(edge, _rackBadgeHeight, rack.center.y)));
+        }
+    }
+
+    // A pizza with the count on a small round chip over its lower right edge; none without a pizza icon
+    private VisualElement MakeRackBadge(VisualElement root)
+    {
+        if (_rackIcon == null)
+        {
+            Debug.LogWarning("CookPrompt: no rack icon is assigned, so the rack shows no count. Run PizzaRush/Create Kitchen Prefabs.", this);
+            return null;
+        }
+        VisualElement badge = new VisualElement { pickingMode = PickingMode.Ignore };
+        badge.style.position = Position.Absolute;
+        badge.style.width = badge.style.height = _rackIconSize;
+        badge.style.backgroundImage = new StyleBackground(_rackIcon);
+        badge.style.translate = new Translate(new Length(-50f, LengthUnit.Percent), new Length(-100f, LengthUnit.Percent));
+
+        _rackCount = new Label { pickingMode = PickingMode.Ignore };
+        _rackCount.style.position = Position.Absolute;
+        _rackCount.style.right = -_rackIconSize * 0.2f;
+        _rackCount.style.bottom = -_rackIconSize * 0.15f;
+        _rackCount.style.minWidth = _rackCount.style.height = _rackCountSize * 1.5f;
+        _rackCount.style.fontSize = _rackCountSize;
+        _rackCount.style.unityFontStyleAndWeight = FontStyle.Bold;
+        _rackCount.style.unityFontDefinition = UiTheme.FontDef();
+        _rackCount.style.unityTextAlign = TextAnchor.MiddleCenter;
+        _rackCount.style.backgroundColor = UiTheme.Panel;
+        UiTheme.Border(_rackCount, 2f, UiTheme.Ink);
+        UiTheme.Radius(_rackCount, _rackCountSize * 0.75f);
+        _rackCount.style.paddingLeft = _rackCount.style.paddingRight = 3f;
+        _rackCount.style.paddingTop = _rackCount.style.paddingBottom = 0f;
+        badge.Add(_rackCount);
+        root.Add(badge);
+        return badge;
     }
 
     // Centres the label just above a world point
-    private void Place(Label label, Vector3 world)
+    private void Place(VisualElement label, Vector3 world)
     {
         // Panel coordinates are for the whole screen; the root may be confined to one half of it
         Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(label.panel, world, _camera) - label.parent.worldBound.position;
