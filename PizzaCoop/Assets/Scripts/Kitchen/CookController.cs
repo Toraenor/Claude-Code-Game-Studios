@@ -41,6 +41,10 @@ public class CookController : MonoBehaviour
     public KitchenAction? Current { get; private set; }
     /// <summary>While true the cook ignores walk and act input (the start countdown, story 004).</summary>
     public bool ControlLocked { get; set; }
+    /// <summary>The station, machine or item highlighted as what the act button would use, or null.</summary>
+    public Transform Highlighted => _highlight.Target;
+
+    private readonly GlowHighlight _highlight = new GlowHighlight();
 
     private void Awake()
     {
@@ -61,6 +65,7 @@ public class CookController : MonoBehaviour
 
     private void OnDisable()
     {
+        _highlight.Clear();
         if (_moveAction == null || _actAction == null) return;
         _moveAction.action.Disable();
         _actAction.action.Disable();
@@ -132,11 +137,26 @@ public class CookController : MonoBehaviour
             _model.localRotation = Quaternion.LookRotation(new Vector3(Facing.x, 0f, Facing.y));
         }
 
-        Current = _kitchen.Plan(position);
+        Current = _kitchen.Plan(position, Facing);
         if (control && !ControlLocked && _actAction.action.WasPressedThisFrame() && Current?.Run != null)
         {
             Current.Value.Run();
-            Current = _kitchen.Plan(position);
+            Current = _kitchen.Plan(position, Facing);
         }
+    }
+
+    // After every Update, so the highlight follows whatever set Current this frame and wins over any tint set on the
+    // same renderers. Only what pressing act would do something to is highlighted (the user's request of 2026-12-20,
+    // in place of the text prompt).
+    private void LateUpdate()
+    {
+        if (!_kitchen.enabled)
+        {
+            _highlight.Clear();
+            return;
+        }
+        KitchenTuning tuning = _kitchen.Tuning;
+        KitchenAction? action = Current;
+        _highlight.Show(action?.Run != null ? action.Value.Target : null, tuning.highlightGlow);
     }
 }

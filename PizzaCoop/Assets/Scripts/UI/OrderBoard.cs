@@ -1,9 +1,9 @@
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// The order board: the open orders, one per row, each with its toppings and whether it is to do, boxed or on the floor.
+/// The order board: the open orders, one ticket per row: its name, whether it is to do, boxed or on the floor, and its
+/// toppings as icons only (story 020; an ingredient without an icon shows its name).
 /// A delivered or lost order's row goes to the order that replaces it, marked as new for a moment (story 018). In the
 /// city each row is a waiting customer: it carries their letter in their colour and a bar that shrinks with their wait,
 /// red when it is nearly over, and the board shows the score and the time left.
@@ -38,6 +38,8 @@ public class OrderBoard : MonoBehaviour
     [SerializeField] private int _titleSize = 26;
     [SerializeField] private int _nameSize = 22;
     [SerializeField] private int _detailSize = 15;
+    [Tooltip("Size of the ingredient icons on a ticket, as a multiple of the name text size (story 020): about twice, so the shapes read at a glance.")]
+    [SerializeField, Min(0.5f)] private float _iconToNameSize = 2f;
     [SerializeField] private Color _textColor = new Color(1f, 0.97f, 0.88f);
     [SerializeField] private Color _todoColor = new Color(1f, 0.8f, 0.3f);
     [SerializeField] private Color _boxedColor = new Color(0.45f, 1f, 0.55f);
@@ -56,7 +58,8 @@ public class OrderBoard : MonoBehaviour
     private class Row
     {
         public VisualElement Root;
-        public Label Name, Toppings, Status;
+        public Label Name, Status;
+        public VisualElement Icons;   // story 020: the ticket's ingredients
         public int Flag = -1;   // story 034: 0 none, 1 cold, 2 a rival is after them (-1 not shown yet)
         public VisualElement WaitFill;
         public int Order = -1;
@@ -138,10 +141,14 @@ public class OrderBoard : MonoBehaviour
             }
             VisualElement left = new VisualElement { pickingMode = PickingMode.Ignore };
             left.style.flexGrow = 1f;
+            // The text column ends before the status: it may shrink below its text, which then wraps inside it
+            left.style.flexShrink = 1f;
+            left.style.minWidth = 0f;
             left.Add(row.Name = MakeLabel("", _nameSize, _textColor));
-            left.Add(row.Toppings = MakeLabel("", _detailSize, _textColor));
             line.Add(left);
             line.Add(row.Status = MakeLabel("", _nameSize, _todoColor));
+            row.Status.style.flexShrink = 0f;
+            row.Status.style.marginLeft = 6f;
             if (_deliveries != null)
             {
                 VisualElement track = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -155,6 +162,13 @@ public class OrderBoard : MonoBehaviour
                 track.Add(row.WaitFill);
                 row.Root.Add(track);
             }
+            // Story 020: a ticket ends with its ingredients, under the name and the time left
+            row.Icons = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.Icons.style.flexDirection = FlexDirection.Row;
+            row.Icons.style.flexWrap = Wrap.Wrap;
+            row.Icons.style.alignItems = Align.Center;
+            row.Icons.style.marginTop = 3f;
+            row.Root.Add(row.Icons);
             board.Add(row.Root);
         }
         _kitchen.Orders.Changed += Refresh;
@@ -207,9 +221,32 @@ public class OrderBoard : MonoBehaviour
                 if (row.Order >= 0) row.NewUntil = Time.time + _newSeconds;   // the orders of the start are not news
                 row.Order = index;
                 row.Name.text = _deliveries != null ? order.Recipe.name : (i + 1) + ". " + order.Recipe.name;
-                row.Toppings.text = string.Join(", ", order.Recipe.toppings.Select(t => t.ToString().ToLowerInvariant()));
+                ShowIngredients(row.Icons, order.Recipe);
             }
             ShowStatus(row);
+        }
+    }
+
+    // Story 020: the ticket's ingredients as icons only, told apart by shape (a prepared one has its own); an ingredient
+    // without an icon shows its name. The base (dough) is on every pizza and is not a topping, so it is never shown.
+    private void ShowIngredients(VisualElement icons, Recipe recipe)
+    {
+        icons.Clear();
+        float size = _nameSize * _iconToNameSize;   // in the name text's units, so the ratio holds on every board
+        foreach (IngredientDefinition topping in recipe.toppings)
+        {
+            VisualElement item;
+            if (topping.icon != null)
+            {
+                item = new VisualElement { pickingMode = PickingMode.Ignore };
+                item.style.width = size;
+                item.style.height = size;
+                item.style.backgroundImage = new StyleBackground(topping.icon);
+            }
+            else item = MakeLabel(topping.displayName.ToLowerInvariant(), _detailSize, _textColor);
+            item.style.flexShrink = 0f;
+            item.style.marginRight = 6f * UiTheme.Scale;
+            icons.Add(item);
         }
     }
 

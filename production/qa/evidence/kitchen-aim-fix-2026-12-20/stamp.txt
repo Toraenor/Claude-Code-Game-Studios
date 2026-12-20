@@ -1,0 +1,15 @@
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Kitchen/Kitchen.cs 3cb4ce387bfbfdd3206dd73dae4c5e1263df3b29
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Kitchen/CookController.cs a056a9547657921e6c9c0225e08acbab339b6507
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Kitchen/GlowHighlight.cs 23df10a4fff2a82a8ea6e49590894050738b1141
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Kitchen/KitchenStation.cs 58305fc30b6fc58bb520bb106a6bec78bdc2076a
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/Kitchen/KitchenTuning.cs eba780ffc0fe699035f51bf544e7932306521a58
+Reviewed-Content-Hash: PizzaCoop/Assets/Data/KitchenTuning.asset 4870ed636b4a035750b508f5bb558955a55bcddf
+Reviewed-Content-Hash: PizzaCoop/Assets/Scripts/UI/CookPrompt.cs e638c416c3b0ea4132e2e3974338ba416fdc305f
+Reviewed-Content-Hash: PizzaCoop/Assets/Editor/KitchenSceneBuilder.cs 4a4f254189311adfc557abb471caf3049e27056f
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/Layouts/NaplesLayout.prefab 522791942510bc4dc6ecd29b7afb8dfa430f16a1
+Reviewed-Content-Hash: PizzaCoop/Assets/Prefabs/Layouts/TestCuttingLayout.prefab 8ef5aaf2d790f5d9e42152842ab5c46dbbf59804
+Reviewed-Content-Hash: PizzaCoop/Assets/Materials/BinLid.mat be1c85f50c2d21b346b7bc4cf37acdfa2ff04688
+Reviewed-Content-Hash: PizzaCoop/Assets/Materials/BinLidIcon.mat 26bcde37567dfbdc7b32e28cb1ce8730a7cfa2e8
+Reviewed-Content-Hash: PizzaCoop/Assets/Prototypes/BurgerGrill/BurgerGrill.cs bb1f320bb1562055d4f3dce59aa28104cb161afd
+Reviewed-Content-Hash: PizzaCoop/Assets/Tests/PlayMode/KitchenAimTests.cs 55ed0cb14c3d084cf0f10e72190588f94e56dcc1
+Reviewed-Content-Hash: PizzaCoop/Assets/Tests/EditMode/GlowHighlightTests.cs d46ea16295d575c7e31efd6b872a690b0f7cfeb4

@@ -5,6 +5,10 @@ using UnityEngine;
 /// <summary>Every value of the grill prototype, editable while playing.</summary>
 public class BurgerGrillTuning : ScriptableObject
 {
+    [Header("Kitchen")]
+    [Tooltip("To the kitchen a pile of patties is this ingredient: it goes on a pizza and counts for the recipes (story 020).")]
+    public IngredientDefinition patty;
+
     [Header("Cooking (seconds on the hot side)")]
     [Tooltip("A side is cooked after this long.")]
     public float cookSeconds = 6f;

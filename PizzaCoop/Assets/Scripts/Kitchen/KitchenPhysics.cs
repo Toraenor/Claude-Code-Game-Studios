@@ -137,6 +137,10 @@ public class KitchenPhysics : MonoBehaviour
         foreach (LooseItem item in _buffer) StepItem(item, dt, push, horizontal);
 
         _kitchen.Cook.Jolt(push, horizontal, dt);
+        KitchenPush felt = new KitchenPush(push, horizontal, dt);
+        // An index loop: a foreach over the list interface would box its enumerator every step
+        IReadOnlyList<KitchenMachine> machines = _kitchen.Machines;
+        for (int i = 0; i < machines.Count; i++) machines[i].Feel(felt);
     }
 
     /// <summary>
@@ -154,8 +158,8 @@ public class KitchenPhysics : MonoBehaviour
     }
 
     /// <summary>
-    /// Knocks a share of everything loose: what lies on the counter or another surface, what the cook holds, the pizza in
-    /// the oven and the boxes in the rack. What already lies on the floor does not count.
+    /// Knocks a share of everything loose: what lies on the counter or another surface, what the cook holds, what the machines
+    /// hold (the pizza in the oven) and the boxes in the rack. What already lies on the floor does not count.
     /// </summary>
     public void Knock(float severity, Vector3 push)
     {
@@ -165,7 +169,12 @@ public class KitchenPhysics : MonoBehaviour
                 for (int i = PiecesOf(lying.Item); i > 0; i--) _things.Add(() => KnockOff(lying));
         if (_kitchen.Held != null)
             for (int i = PiecesOf(_kitchen.Held); i > 0; i--) _things.Add(KnockOutOfHands);
-        if (!_kitchen.Oven.IsEmpty) _things.Add(EjectOven);
+        // Story 020: each machine says how many things a hit can knock off it, and knocks them off itself
+        for (int m = 0; m < _kitchen.Machines.Count; m++)
+        {
+            KitchenMachine machine = _kitchen.Machines[m];
+            for (int i = machine.Knockable; i > 0; i--) _things.Add(() => machine.KnockOne(push, _random));
+        }
         for (int i = _kitchen.BoxesInRack; i > 0; i--) _things.Add(() => SpillRack(push));
 
         int all = _things.Count, count = HowMany(all, severity, (float)_random.NextDouble());
@@ -234,20 +243,6 @@ public class KitchenPhysics : MonoBehaviour
             push.z * t.spillCrashShare + Centred(t.spillScatter));
         _kitchen.AddLoose(new LooseItem(box, position, velocity) { Knocked = true });
         _kitchen.Say("A box fell out!", false);
-    }
-
-    // The pizza in the oven is thrown off its side
-    private void EjectOven()
-    {
-        KitchenPhysicsTuning t = _tuning;
-        KitchenStation oven = _kitchen.OvenStation;
-        Rect footprint = oven.Footprint;
-        KitchenItem pizza = _kitchen.Oven.Take();
-        float x = t.ejectVelocity.x < 0f ? footprint.xMin - t.ejectOffset.x : footprint.xMax + t.ejectOffset.x;
-        Vector3 position = new Vector3(x, oven.Height + t.ejectOffset.y, footprint.center.y);
-        Vector3 velocity = new Vector3(t.ejectVelocity.x + Centred(t.ejectScatterX), t.ejectVelocity.y, Centred(t.ejectScatterZ));
-        _kitchen.AddLoose(new LooseItem(pizza, position, velocity) { Knocked = true });
-        _kitchen.Say("It flew off the oven!", false);
     }
 
     private void StepItem(LooseItem item, float dt, Vector3 push, float horizontal)

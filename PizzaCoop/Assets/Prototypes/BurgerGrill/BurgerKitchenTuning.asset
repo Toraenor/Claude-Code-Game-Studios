@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f7b2dd61f59d7e4ba9041ac0091c358, type: 3}
   m_Name: BurgerKitchenTuning
   m_EditorClassIdentifier: Assembly-CSharp::KitchenTuning
+  layout: {fileID: 6401613622629950510, guid: 6383b00755f5dba4cba2a0b98f9a955a, type: 3}
   bakeTime: 6
   burnTime: 13
   toppingCookLimit: 0.3
@@ -20,11 +21,18 @@ MonoBehaviour:
   orderSeed: 1
   recipes:
   - name: Pizzaburger
-    toppings: 010000000200000003000000i
+    toppings:
+    - {fileID: 11400000, guid: 4532d6e4f5a17e646b6b7f0dc3ec7ea2, type: 2}
+    - {fileID: 11400000, guid: 3a57bb2090f92a04aaa12b0c0d1e14eb, type: 2}
+    - {fileID: 11400000, guid: 728f4ccc25475ed4bb3739bd927f8e27, type: 2}
   - name: No-Sauce
-    toppings: 0200000003000000i
+    toppings:
+    - {fileID: 11400000, guid: 3a57bb2090f92a04aaa12b0c0d1e14eb, type: 2}
+    - {fileID: 11400000, guid: 728f4ccc25475ed4bb3739bd927f8e27, type: 2}
   - name: No-Cheese
-    toppings: 0100000003000000i
+    toppings:
+    - {fileID: 11400000, guid: 4532d6e4f5a17e646b6b7f0dc3ec7ea2, type: 2}
+    - {fileID: 11400000, guid: 728f4ccc25475ed4bb3739bd927f8e27, type: 2}
   walkSpeed: 2.6
   walkAccel: 20
   cookRadius: 0.26

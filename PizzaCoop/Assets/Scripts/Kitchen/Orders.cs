@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-/// <summary>What a bin holds, and what a topping can be. Dough is the base, never a topping.</summary>
-public enum Ingredient { Dough, Sauce, Cheese, Pepperoni, Mushrooms }
-
 /// <summary>
 /// A pizza recipe: a name and its toppings (dough is implied). Plain data, edited in KitchenTuning.
 /// Implements story-003 (design/game-brief.md, MVP feature 5); the four recipes are those of
@@ -16,17 +13,17 @@ public class Recipe
     /// <summary>Name shown on the order board.</summary>
     public string name;
     /// <summary>The toppings this pizza needs, each once.</summary>
-    public Ingredient[] toppings;
+    public IngredientDefinition[] toppings;
 
     /// <summary>True when the given toppings are exactly this recipe's toppings (order does not matter).</summary>
-    public bool Matches(IReadOnlyList<Ingredient> other)
+    public bool Matches(IReadOnlyList<IngredientDefinition> other)
     {
         // A plain loop: it runs for every rack box and board row each frame, so it must not allocate
         if (other.Count != toppings.Length) return false;
-        foreach (Ingredient t in toppings)
+        foreach (IngredientDefinition t in toppings)
         {
             bool found = false;
-            for (int i = 0; i < other.Count && !found; i++) found = other[i] == t;
+            for (int i = 0; i < other.Count && !found; i++) found = ReferenceEquals(other[i], t);
             if (!found) return false;
         }
         return true;
@@ -143,7 +140,7 @@ public class OrderList
     /// hands) makes the first open order of its pizza still to do BOXED; then each box in <paramref name="onFloor"/> does the
     /// same with FLOOR!. Open orders no box covers are TO DO. Raises <see cref="Changed"/> only when a state changed.
     /// </summary>
-    public void SyncBoxes(IEnumerable<IReadOnlyList<Ingredient>> kept, IEnumerable<IReadOnlyList<Ingredient>> onFloor)
+    public void SyncBoxes(IEnumerable<IReadOnlyList<IngredientDefinition>> kept, IEnumerable<IReadOnlyList<IngredientDefinition>> onFloor)
     {
         OrderStatus[] next = new OrderStatus[_open.Count];
         Assign(next, kept, OrderStatus.Boxed);
@@ -160,16 +157,16 @@ public class OrderList
     }
 
     /// <summary>How many open orders the given boxes cover, each box covering one order of its pizza.</summary>
-    public int CoveredBy(IEnumerable<IReadOnlyList<Ingredient>> boxes)
+    public int CoveredBy(IEnumerable<IReadOnlyList<IngredientDefinition>> boxes)
     {
         OrderStatus[] next = new OrderStatus[_open.Count];
         Assign(next, boxes, OrderStatus.Boxed);
         return next.Count(s => s == OrderStatus.Boxed);
     }
 
-    private void Assign(OrderStatus[] rows, IEnumerable<IReadOnlyList<Ingredient>> boxes, OrderStatus status)
+    private void Assign(OrderStatus[] rows, IEnumerable<IReadOnlyList<IngredientDefinition>> boxes, OrderStatus status)
     {
-        foreach (IReadOnlyList<Ingredient> box in boxes)
+        foreach (IReadOnlyList<IngredientDefinition> box in boxes)
             for (int row = 0; row < rows.Length; row++)
                 if (rows[row] == OrderStatus.ToDo && _orders[_open[row]].Recipe.Matches(box))
                 {

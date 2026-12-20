@@ -31,14 +31,19 @@ public abstract class RunFixture : InputTestFixture
         // The fixture restarts the input step counter, but the actions remember the step of their last press: without this,
         // a press of an earlier test comes back as "pressed this frame" when the counter reaches that number again
         // Story 019: a map left enabled by an earlier test also stops hearing the new keyboard (the key is down, the action
-        // stays Waiting); turning it off and on again hooks it up to this test's input system
+        // stays Waiting); turning it off and on again hooks it up to this test's input system.
+        // Story 020: when the map was enabled before the first fixture of the run (a test run on its own), turning it on
+        // again throws instead (its controls belong to the devices from before the fixture). It is then left off: the
+        // scene's components turn on the actions they use when they start
         foreach (InputActionAsset asset in Resources.FindObjectsOfTypeAll<InputActionAsset>())
             foreach (InputActionMap map in asset.actionMaps)
             {
                 bool on = map.enabled;
                 if (on) map.Disable();
                 foreach (InputAction action in map.actions) action.Reset();
-                if (on) map.Enable();
+                if (!on) continue;
+                try { map.Enable(); }
+                catch (System.IndexOutOfRangeException) { if (map.enabled) map.Disable(); }
             }
         Time.timeScale = 1f;
         // Story 019: a shift's end saves its result; tests keep it in memory and start on the tour's first shift.
@@ -145,7 +150,7 @@ public abstract class RunFixture : InputTestFixture
     protected void Box(Recipe recipe)
     {
         KitchenItem pizza = KitchenItem.NewBase();
-        foreach (Ingredient topping in recipe.toppings) pizza.AddTopping(topping);
+        foreach (IngredientDefinition topping in recipe.toppings) pizza.AddTopping(topping);
         pizza.CookSeconds = Kitchen.Tuning.bakeTime;
         Vector2 at = Kitchen.Rack.Footprint.center;
         Kitchen.AddLoose(new LooseItem(pizza, new Vector3(at.x, 0f, at.y), Vector3.zero));

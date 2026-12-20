@@ -1,9 +1,11 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Labels drawn over the kitchen: the prompt over the cook (what the act button does now), the
-/// kitchen's short messages ("Raw! Bake it first"), and the oven's state (BAKING / READY! / BURNT!).
+/// Labels drawn over the kitchen: the prompt over the cook (what the act button does now; off by default since
+/// 2026-12-20, when a warm glow on the thing the cook would use took its place), the kitchen's short messages
+/// ("Raw! Bake it first"), and the oven's state (BAKING / READY! / BURNT!).
 /// Implements story-003 (design/game-brief.md, MVP feature 5). Built in code with UI Toolkit; each
 /// label follows a point in the world through the given camera.
 /// </summary>
@@ -16,6 +18,8 @@ public class CookPrompt : MonoBehaviour
     [SerializeField] private Camera _camera;
 
     [Header("Text")]
+    [Tooltip("Show what the act button does over the cook's head. Off: the glow on the station or item says it (the user's choice, 2026-12-20).")]
+    [SerializeField] private bool _showActPrompt;
     [SerializeField] private string _bakingText = "BAKING";
     [SerializeField] private string _readyText = "READY!";
     [SerializeField] private string _burntText = "BURNT!";
@@ -38,6 +42,8 @@ public class CookPrompt : MonoBehaviour
     private Label _prompt;
     private Label _message;
     private Label _oven;
+    // The label shows the oven's stage (story 020: the oven is a machine; a layout without one shows no label)
+    private OvenMachine _ovenMachine;
     private float _messageLeft;
 
     private void Awake()
@@ -52,7 +58,8 @@ public class CookPrompt : MonoBehaviour
     private void Start()
     {
         _cook = _kitchen.GetComponentInChildren<CookController>();
-        if (_kitchen.Oven == null || _cook == null)
+        _ovenMachine = _kitchen.Machines?.OfType<OvenMachine>().FirstOrDefault();
+        if (_kitchen.Orders == null || _cook == null)
         {
             enabled = false;   // the kitchen has already logged what is missing
             return;
@@ -85,7 +92,7 @@ public class CookPrompt : MonoBehaviour
     {
         Vector3 cookWorld = _cook.transform.position;
 
-        KitchenAction? action = _cook.Current;
+        KitchenAction? action = _showActPrompt ? _cook.Current : null;
         _prompt.style.display = action.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
         if (action.HasValue)
         {
@@ -98,13 +105,13 @@ public class CookPrompt : MonoBehaviour
         if (_messageLeft <= 0f) _message.style.display = DisplayStyle.None;
         else Place(_message, cookWorld + _kitchen.transform.up * _messageHeight);
 
-        OvenSlot oven = _kitchen.Oven;
-        _oven.style.display = oven.IsEmpty ? DisplayStyle.None : DisplayStyle.Flex;
-        if (!oven.IsEmpty)
+        OvenSlot oven = _ovenMachine != null ? _ovenMachine.Slot : null;
+        _oven.style.display = oven == null || oven.IsEmpty ? DisplayStyle.None : DisplayStyle.Flex;
+        if (oven != null && !oven.IsEmpty)
         {
             _oven.text = oven.Stage == PizzaStage.Burnt ? _burntText : oven.Stage == PizzaStage.Baked ? _readyText : _bakingText;
-            _oven.style.color = UiTheme.OnPaper(_kitchen.OvenStation.OvenColor(oven));
-            Place(_oven, _kitchen.OvenStation.transform.position + _kitchen.transform.up * _ovenLabelHeight);
+            _oven.style.color = UiTheme.OnPaper(_ovenMachine.StatusColor);
+            Place(_oven, _ovenMachine.transform.position + _kitchen.transform.up * _ovenLabelHeight);
         }
     }
 

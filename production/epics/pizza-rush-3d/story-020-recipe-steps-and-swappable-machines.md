@@ -1,12 +1,12 @@
 # Story 020: Multi-step recipes and swappable machines
 
 > **Epic**: Pizza Rush 3D
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Core
 > **Type**: Logic + Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-15
+> **Last Updated**: 2026-12-20
 
 ## Context
 
@@ -44,7 +44,7 @@
 - [ ] **The oven uses that contract.** Baking, burning, the progress bar and being thrown off in a hard hit work exactly as before.
 - [ ] **Layouts are prefabs.** A kitchen layout holds its bins and machines and is placed in the truck when the run starts. Two layouts can be swapped by changing one link. A layout that misses something required (counter, trash, rack) reports it clearly.
 - [ ] **A first new machine proves it: the cutting board**, in a test layout only. Put mushrooms on it, press Act 3 times to slice them, take the slices. Walking away keeps the progress. A hard turn slides the item on the board and interrupts the slicing. Only an obstacle or a crash knocks it off, as story 033 says, and then the progress is lost.
-- [ ] **The order board shows the work.** For a recipe with a prepared ingredient it shows the chain (mushrooms, then sliced), with a drawing or icon and a word, never colour alone.
+- [ ] **The order board shows tickets, Overcooked style** (changed by the user, 2026-12-20). Each order is a ticket in the panel on the right: its name (a picture later), the time left as a bar, and its ingredients as icons only. A prepared ingredient has an icon of its own (sliced mushrooms look different from mushrooms). Icons differ by shape, never by colour alone. No chain of steps is shown.
 - [ ] **The basics do not change.** Take, place and box still use the one Act button. Prompts say only what the button does.
 - [ ] **Naples plays exactly as before**: the same 4 recipes, layout, timings and messages.
 - [ ] **Tests pass.** Edit-mode: the machine contract on the oven and the board (load, progress, finish, take, jolt), a recipe with a prepared ingredient, every recipe can be made in its layout (no missing bin or machine). Play-mode: slice, top, bake, box in the test layout. The existing suites still pass.
@@ -75,13 +75,18 @@
 
 ## Files
 
-*Expected, to confirm while building:*
-- PizzaCoop/Assets/Scripts/Kitchen/ (new: IngredientDefinition, KitchenMachine, OvenMachine, CuttingBoard, KitchenLayout)
-- PizzaCoop/Assets/Scripts/Kitchen/Kitchen.cs, KitchenPhysics.cs, KitchenStation.cs, Orders.cs, PizzaItem.cs, KitchenTuning.cs
-- PizzaCoop/Assets/Scripts/UI/OrderBoard.cs
-- PizzaCoop/Assets/Data/Ingredients/ (new), KitchenTuning.asset
-- PizzaCoop/Assets/Prefabs/ (layout prefabs, cutting board, GameTruck, Kitchen); Assets/Editor/KitchenSceneBuilder.cs
-- PizzaCoop/Assets/Tests/EditMode/KitchenMachineTests.cs (new), PlayMode tests
+- PizzaCoop/Assets/Scripts/Kitchen/ (new): IngredientDefinition.cs, KitchenMachine.cs, OvenMachine.cs, KitchenLayout.cs, CuttingBoard.cs, CuttingBoardTuning.cs
+- PizzaCoop/Assets/Scripts/Kitchen/Kitchen.cs, KitchenPhysics.cs, KitchenStation.cs, KitchenTuning.cs, Orders.cs, PizzaItem.cs
+- PizzaCoop/Assets/Scripts/UI/OrderBoard.cs (order tickets: name, status, time bar, ingredient icons), CookPrompt.cs
+- PizzaCoop/Assets/Editor/KitchenSceneBuilder.cs, RealModelsBuilder.cs, IngredientIconBuilder.cs (new)
+- PizzaCoop/Assets/Textures/Icons/Ingredients/ (new: one 128 px icon per ingredient, sliced mushrooms their own)
+- PizzaCoop/Assets/Data/Ingredients/ (new, 6 assets), CuttingBoardTuning.asset, CuttingTestKitchenTuning.asset (new); KitchenTuning.asset (converted)
+- PizzaCoop/Assets/Prefabs/Layouts/NaplesLayout.prefab, TestCuttingLayout.prefab, Machines/CuttingBoard.prefab, Toppings/ (5), KitchenIngredientSliced.prefab (new); Kitchen.prefab, KitchenPizza.prefab
+- PizzaCoop/Assets/Materials/BoardBarFill.mat, CuttingBoardWood.mat, SlicedMushroom.mat (new)
+- PizzaCoop/Assets/Scenes/MachineTest.unity (new, not in the build list)
+- PizzaCoop/Assets/Prototypes/BurgerGrill/: BurgerGrill.cs, BurgerGrillTuning.cs, PattyStacks.cs, Editor/BurgerGrillSceneBuilder.cs, Tests/BurgerGrillTests.cs, BurgerGrillTuning.asset, BurgerKitchenTuning.asset, BurgerGrill.prefab, PattyCrate.prefab, BurgerGrillTest.unity (rebuilt)
+- PizzaCoop/Assets/Tests/EditMode/ (new): IngredientAssetTests.cs, KitchenMachineTests.cs, KitchenLayoutTests.cs, CuttingBoardTests.cs, TestKitchenHost.cs; OrderListTests.cs
+- PizzaCoop/Assets/Tests/PlayMode/MachineLayoutTests.cs (new); KitchenKnockTests.cs, RunFixture.cs
 
 ## QA Test Cases
 

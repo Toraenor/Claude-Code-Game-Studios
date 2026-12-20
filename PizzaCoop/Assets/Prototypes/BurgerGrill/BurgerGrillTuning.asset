@@ -12,9 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e1a4a8585f9e7f4daabc242279e7d37, type: 3}
   m_Name: BurgerGrillTuning
   m_EditorClassIdentifier: PizzaRush.Proto.BurgerGrill::BurgerGrillTuning
+  patty: {fileID: 11400000, guid: 728f4ccc25475ed4bb3739bd927f8e27, type: 2}
   cookSeconds: 6
   burnSeconds: 15
   doneBurnRate: 0.35
+  stackSize: 4
+  restInset: 0.24
   noticeJolt: 0.6
   flipJolt: 1.6
   flingJolt: 3.4

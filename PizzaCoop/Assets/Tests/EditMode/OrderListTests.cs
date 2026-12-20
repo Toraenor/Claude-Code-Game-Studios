@@ -9,12 +9,23 @@ public class OrderListTests
     private const int OpenOrders = 3, MaxSame = 2, Seed = 1, Many = 200;
     private const float Bake = 6f, Burn = 13f;
 
+    // Stand-ins for the ingredient assets (story 020): recipes compare them by reference
+    private static readonly IngredientDefinition Sauce = Ingredient("sauce"), Cheese = Ingredient("cheese"),
+        Pepperoni = Ingredient("pepperoni"), Mushrooms = Ingredient("mushrooms");
+
+    private static IngredientDefinition Ingredient(string id)
+    {
+        IngredientDefinition ingredient = UnityEngine.ScriptableObject.CreateInstance<IngredientDefinition>();
+        ingredient.id = ingredient.displayName = id;
+        return ingredient;
+    }
+
     private static List<Recipe> Menu(int recipes)
     {
-        Ingredient[][] toppings =
+        IngredientDefinition[][] toppings =
         {
-            new[] { Ingredient.Sauce, Ingredient.Cheese }, new[] { Ingredient.Sauce, Ingredient.Cheese, Ingredient.Pepperoni },
-            new[] { Ingredient.Sauce, Ingredient.Cheese, Ingredient.Mushrooms }, new[] { Ingredient.Cheese, Ingredient.Mushrooms },
+            new[] { Sauce, Cheese }, new[] { Sauce, Cheese, Pepperoni },
+            new[] { Sauce, Cheese, Mushrooms }, new[] { Cheese, Mushrooms },
         };
         return toppings.Take(recipes).Select((t, i) => new Recipe { name = "Recipe " + i, toppings = t }).ToList();
     }
@@ -24,7 +35,7 @@ public class OrderListTests
     private static KitchenItem Baked(Recipe recipe)
     {
         KitchenItem pizza = KitchenItem.NewBase();
-        foreach (Ingredient topping in recipe.toppings) pizza.AddTopping(topping);
+        foreach (IngredientDefinition topping in recipe.toppings) pizza.AddTopping(topping);
         pizza.CookSeconds = Bake;
         return pizza;
     }
@@ -37,9 +48,9 @@ public class OrderListTests
 
     private static Recipe RecipeAt(OrderList orders, int row) => orders.Orders[orders.Open[row]].Recipe;
 
-    private static IReadOnlyList<Ingredient>[] Boxes(params Recipe[] recipes) => recipes.Select(r => (IReadOnlyList<Ingredient>)r.toppings).ToArray();
+    private static IReadOnlyList<IngredientDefinition>[] Boxes(params Recipe[] recipes) => recipes.Select(r => (IReadOnlyList<IngredientDefinition>)r.toppings).ToArray();
 
-    private static readonly IReadOnlyList<Ingredient>[] None = new IReadOnlyList<Ingredient>[0];
+    private static readonly IReadOnlyList<IngredientDefinition>[] None = new IReadOnlyList<IngredientDefinition>[0];
 
     // Closes the open order of a row that changes every time: delivered, or lost every third time. As the kitchen does,
     // the list is told afterwards that no box is left (the delivered one left the rack)

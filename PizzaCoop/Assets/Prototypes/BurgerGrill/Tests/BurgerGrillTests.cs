@@ -199,7 +199,7 @@ public class BurgerGrillTests : InputTestFixture
         _kitchen.AddLoose(pizza);
         yield return Stand(AtCounter);
         yield return Do("Add a patty");
-        Assert.IsTrue(pizza.Item.HasTopping(Ingredient.Pepperoni));
+        Assert.IsTrue(pizza.Item.HasTopping(_grill.Tuning.patty));
         Assert.AreEqual(1, _grill.Served);
         Assert.AreEqual(3, _grill.Stacks.Held.Count, "one press, one patty");
 
@@ -243,7 +243,7 @@ public class BurgerGrillTests : InputTestFixture
         _kitchen.AddLoose(pizza);
         yield return Stand(AtCounter);
         yield return Do("Put them down");
-        Assert.IsFalse(pizza.Item.HasTopping(Ingredient.Pepperoni));
+        Assert.IsFalse(pizza.Item.HasTopping(_grill.Tuning.patty));
     }
 
     [UnityTest]

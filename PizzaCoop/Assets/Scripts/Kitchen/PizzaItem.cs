@@ -13,22 +13,22 @@ public enum ItemKind { Ingredient, Pizza, Box }
 /// </summary>
 public class KitchenItem
 {
-    private readonly List<Ingredient> _toppings = new List<Ingredient>();
+    private readonly List<IngredientDefinition> _toppings = new List<IngredientDefinition>();
 
     /// <summary>Ingredient, pizza or box.</summary>
     public ItemKind Kind { get; }
-    /// <summary>Which ingredient this is (kind Ingredient only).</summary>
-    public Ingredient Ingredient { get; }
+    /// <summary>Which ingredient this is (kind Ingredient only; null otherwise).</summary>
+    public IngredientDefinition Ingredient { get; }
     /// <summary>Index of the order a box fills (kind Box only).</summary>
     public int Order { get; }
     /// <summary>Toppings on the pizza, or on the pizza inside the box.</summary>
-    public IReadOnlyList<Ingredient> Toppings => _toppings;
+    public IReadOnlyList<IngredientDefinition> Toppings => _toppings;
     /// <summary>Seconds spent in the oven.</summary>
     public float CookSeconds { get; set; }
     /// <summary>When the pizza was boxed (game time in seconds, kind Box only), so the box can cool (story 034).</summary>
     public float BoxedAt { get; set; }
 
-    private KitchenItem(ItemKind kind, Ingredient ingredient, int order)
+    private KitchenItem(ItemKind kind, IngredientDefinition ingredient, int order)
     {
         Kind = kind;
         Ingredient = ingredient;
@@ -36,24 +36,24 @@ public class KitchenItem
     }
 
     /// <summary>A fresh ingredient, as taken from its bin.</summary>
-    public static KitchenItem FromBin(Ingredient ingredient) => new KitchenItem(ItemKind.Ingredient, ingredient, -1);
+    public static KitchenItem FromBin(IngredientDefinition ingredient) => new KitchenItem(ItemKind.Ingredient, ingredient, -1);
 
     /// <summary>A rolled-out raw base with no toppings.</summary>
-    public static KitchenItem NewBase() => new KitchenItem(ItemKind.Pizza, Ingredient.Dough, -1);
+    public static KitchenItem NewBase() => new KitchenItem(ItemKind.Pizza, null, -1);
 
     /// <summary>A box filling the given order, holding a pizza with these toppings.</summary>
-    public static KitchenItem NewBox(int order, IEnumerable<Ingredient> toppings)
+    public static KitchenItem NewBox(int order, IEnumerable<IngredientDefinition> toppings)
     {
-        KitchenItem box = new KitchenItem(ItemKind.Box, Ingredient.Dough, order);
+        KitchenItem box = new KitchenItem(ItemKind.Box, null, order);
         box._toppings.AddRange(toppings);
         return box;
     }
 
     /// <summary>True when the pizza already has this topping.</summary>
-    public bool HasTopping(Ingredient ingredient) => _toppings.Contains(ingredient);
+    public bool HasTopping(IngredientDefinition ingredient) => _toppings.Contains(ingredient);
 
     /// <summary>Adds a topping to the pizza.</summary>
-    public void AddTopping(Ingredient ingredient) => _toppings.Add(ingredient);
+    public void AddTopping(IngredientDefinition ingredient) => _toppings.Add(ingredient);
 
     /// <summary>Raw below the bake time, burnt from the burn time on, baked in between.</summary>
     public PizzaStage StageFor(float bakeTime, float burnTime) =>

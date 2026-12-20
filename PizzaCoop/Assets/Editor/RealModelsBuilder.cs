@@ -21,6 +21,7 @@ public static class RealModelsBuilder
     private const string TruckPath = "Assets/Prefabs/Truck.prefab";
     private const string GameTruckPath = "Assets/Prefabs/GameTruck.prefab";
     private const string KitchenPath = "Assets/Prefabs/Kitchen.prefab";
+    private const string NaplesLayoutPath = "Assets/Prefabs/Layouts/NaplesLayout.prefab";
     private const string ShellPath = "Assets/Prefabs/KitchenShell.prefab";
     private const string LampPath = "Assets/Prefabs/StreetLamp.prefab";
     private const string WheelTuningPath = "Assets/Data/WheelTuning.asset";
@@ -131,6 +132,7 @@ public static class RealModelsBuilder
     private static bool PatchKitchen()
     {
         GameObject root = PrefabUtility.LoadPrefabContents(KitchenPath);
+        GameObject layout = null;
         try
         {
             Kitchen kitchen = root.GetComponent<Kitchen>();
@@ -141,15 +143,18 @@ public static class RealModelsBuilder
             floor.rectValue = new Rect(rect.x, FloorZMin, rect.width, FloorZMax - FloorZMin);
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            // Story 020: the stations may stand in the Naples layout prefab rather than on the kitchen
+            if (root.transform.Find("Counter") == null) layout = PrefabUtility.LoadPrefabContents(NaplesLayoutPath);
+            Transform holder = layout != null ? layout.transform : root.transform;
             foreach ((string name, float z) in StationZ)
             {
-                Transform station = root.transform.Find(name);
+                Transform station = holder.Find(name);
                 if (station == null) return Fail(KitchenPath, "station " + name + " not found");
                 Vector3 p = station.localPosition;
                 station.localPosition = new Vector3(p.x, p.y, z);
             }
 
-            Transform counter = root.transform.Find("Counter");
+            Transform counter = holder.Find("Counter");
             KitchenStation counterStation = counter.GetComponent<KitchenStation>();
             SerializedObject cs = new SerializedObject(counterStation);
             SerializedProperty size = cs.FindProperty("_size");
@@ -165,11 +170,13 @@ public static class RealModelsBuilder
                 t.localScale = new Vector3(s.x, s.y, s.z * ratio);
             }
             PrefabUtility.SaveAsPrefabAsset(root, KitchenPath);
+            if (layout != null) PrefabUtility.SaveAsPrefabAsset(layout, NaplesLayoutPath);
             return true;
         }
         finally
         {
             PrefabUtility.UnloadPrefabContents(root);
+            if (layout != null) PrefabUtility.UnloadPrefabContents(layout);
         }
     }
 

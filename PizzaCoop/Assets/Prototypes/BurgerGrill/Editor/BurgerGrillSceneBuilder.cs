@@ -42,9 +42,18 @@ public static class BurgerGrillSceneBuilder
         Set(city, "_tuning", cityTuning);
         Set(run, "_tuning", Load<DeliveryTuning>("BurgerDeliveryTuning"));
         Set(kitchen, "_tuning", Load<KitchenTuning>("BurgerKitchenTuning"));
-        GameObject grill = Replace(kitchen, "BinPepperoni", PrefabPath);
-        GameObject crate = Replace(kitchen, "BinMushrooms", CratePath);
+        // Story 020: the kitchen's stations stand in a layout. Here the Naples layout is placed in the scene, under the
+        // kitchen (which then uses it instead of its tuning's link), and two of its bins are swapped for the grill and the crate
+        KitchenTuning kitchenTuning = Load<KitchenTuning>("BurgerKitchenTuning");
+        if (kitchenTuning.layout == null) { Fail("BurgerKitchenTuning links no layout"); return; }
+        GameObject layout = (GameObject)PrefabUtility.InstantiatePrefab(kitchenTuning.layout.gameObject, kitchen.transform);
+        GameObject grill = Replace(layout.transform, "BinPepperoni", PrefabPath);
+        GameObject crate = Replace(layout.transform, "BinMushrooms", CratePath);
         Set(grill.GetComponent<BurgerGrill>(), "_crate", crate.GetComponent<KitchenStation>());
+        // The prototype plays its own tuning: the game's shift loader (story 019) would give the city, the kitchen and the run
+        // the Naples shift's values instead (no speed bumps, the Naples recipes)
+        ShiftLoader loader = Object.FindAnyObjectByType<ShiftLoader>();
+        if (loader != null) loader.gameObject.SetActive(false);
         Camera cookCamera = truck.GetComponentInChildren<Camera>();
         Set(grill.GetComponent<BurgerGrill>(), "_camera", cookCamera);
         if (cookCamera == null) { Fail("no cook camera on the truck"); return; }
@@ -58,12 +67,12 @@ public static class BurgerGrillSceneBuilder
     }
 
     // Last child: the kitchen takes its first Counter as the one pizzas are made on
-    private static GameObject Replace(Kitchen kitchen, string bin, string prefab)
+    private static GameObject Replace(Transform layout, string bin, string prefab)
     {
-        Transform old = kitchen.transform.Find(bin);
+        Transform old = layout.Find(bin);
         old.gameObject.SetActive(false);
-        GameObject station = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefab), kitchen.gameObject.scene);
-        station.transform.SetParent(kitchen.transform, false);
+        GameObject station = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefab), layout.gameObject.scene);
+        station.transform.SetParent(layout, false);
         station.transform.SetAsLastSibling();
         station.transform.localPosition = old.localPosition;
         return station;
@@ -75,19 +84,41 @@ public static class BurgerGrillSceneBuilder
         if (Application.isBatchMode) EditorApplication.Exit(1);
     }
 
-    // Copies of the game's values, made once, so they can be tuned here without touching the game
-    private static void EnsureTuning()
+    /// <summary>
+    /// Copies of the game's values, made once, so they can be tuned here without touching the game. Also links the
+    /// patty's ingredient on a grill tuning made before ingredients were assets (story 020).
+    /// Command line: -executeMethod BurgerGrillSceneBuilder.EnsureTuning.
+    /// </summary>
+    public static void EnsureTuning()
     {
         Copy<CityTuning>("CityTuning", "BurgerCityTuning", t => { t.hazardChance = 0.7f; t.speedBumpWeight = 6f; });
         Copy<DeliveryTuning>("DeliveryTuning", "BurgerDeliveryTuning", t => { });
+        // Story 020: ingredients are assets; a patty stands for pepperoni
+        IngredientDefinition Ingredient(string name) => AssetDatabase.LoadAssetAtPath<IngredientDefinition>("Assets/Data/Ingredients/" + name + ".asset");
+        IngredientDefinition sauce = Ingredient("Sauce"), cheese = Ingredient("Cheese"), patty = Ingredient("Pepperoni");
         Copy<KitchenTuning>("KitchenTuning", "BurgerKitchenTuning", t => t.recipes = new List<Recipe>
         {
-            new Recipe { name = "Pizzaburger", toppings = new[] { Ingredient.Sauce, Ingredient.Cheese, Ingredient.Pepperoni } },
-            new Recipe { name = "No-Sauce", toppings = new[] { Ingredient.Cheese, Ingredient.Pepperoni } },
-            new Recipe { name = "No-Cheese", toppings = new[] { Ingredient.Sauce, Ingredient.Pepperoni } },
+            new Recipe { name = "Pizzaburger", toppings = new[] { sauce, cheese, patty } },
+            new Recipe { name = "No-Sauce", toppings = new[] { cheese, patty } },
+            new Recipe { name = "No-Cheese", toppings = new[] { sauce, patty } },
         });
         if (Load<BurgerGrillTuning>("BurgerGrillTuning") == null)
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<BurgerGrillTuning>(), Folder + "BurgerGrillTuning.asset");
+        // Update step (story 020): a kitchen copy made before layouts links the game's kitchen layout
+        KitchenTuning burgerKitchen = Load<KitchenTuning>("BurgerKitchenTuning");
+        if (burgerKitchen.layout == null)
+        {
+            burgerKitchen.layout = AssetDatabase.LoadAssetAtPath<KitchenTuning>("Assets/Data/KitchenTuning.asset").layout;
+            EditorUtility.SetDirty(burgerKitchen);
+        }
+        // Update step (story 020): a grill tuning made before ingredients were assets gets its patty linked
+        BurgerGrillTuning grill = Load<BurgerGrillTuning>("BurgerGrillTuning");
+        if (grill.patty == null)
+        {
+            grill.patty = patty;
+            EditorUtility.SetDirty(grill);
+        }
+        AssetDatabase.SaveAssets();
     }
 
     private static void Copy<T>(string source, string name, System.Action<T> change) where T : ScriptableObject

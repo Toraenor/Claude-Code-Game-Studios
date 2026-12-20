@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde592459e5157b4b8490ff779c6554a, type: 3}
+  m_Name: Cheese
+  m_EditorClassIdentifier: PizzaRush.Game::IngredientDefinition
+  id: cheese
+  displayName: Cheese
+  color: {r: 0.97, g: 0.79, b: 0.28, a: 1}
+  looseLook: {fileID: 3401091172646118449, guid: 4fd3066b9bda4d64c83f921e515519c9, type: 3}
+  icon: {fileID: 21300000, guid: f3ce88dcdc564a14aa21563ee2bd7d40, type: 3}
+  pizzaLook: {fileID: 3919605307750044956, guid: 21f39b8868c160144a3dc1021cc06471, type: 3}
+  madeFrom: {fileID: 0}
+  isBase: 0

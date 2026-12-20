@@ -59,7 +59,7 @@ public class PattyStacks : MonoBehaviour, IItemPieces
     /// <summary>A kitchen item standing for these patties. The caller puts it somewhere.</summary>
     public KitchenItem NewItem(IEnumerable<GrillPatty> patties)
     {
-        KitchenItem item = KitchenItem.FromBin(Ingredient.Pepperoni);
+        KitchenItem item = KitchenItem.FromBin(_grill.Tuning.patty);
         Pile pile = new Pile();
         pile.Patties.AddRange(patties);
         _piles.Add(item, pile);

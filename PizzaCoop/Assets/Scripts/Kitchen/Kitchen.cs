@@ -10,12 +10,15 @@ public readonly struct KitchenAction
     public readonly string Label;
     /// <summary>What pressing act does, or null.</summary>
     public readonly Action Run;
+    /// <summary>The station, machine or item the action is done to, highlighted for the cook; null for none.</summary>
+    public readonly Transform Target;
 
     /// <summary>Creates an action; leave <paramref name="run"/> null for a prompt that does nothing.</summary>
-    public KitchenAction(string label, Action run = null)
+    public KitchenAction(string label, Action run = null, Transform target = null)
     {
         Label = label;
         Run = run;
+        Target = target;
     }
 }
 
@@ -31,23 +34,16 @@ public enum HandOver { Delivered, EmptyRack, WrongPizza }
 /// rack are <see cref="LooseItem"/>s (on the counter, on the floor, in flight); <see cref="KitchenPhysics"/>
 /// moves them with the truck (story 005, MVP feature 3).
 /// </summary>
-public class Kitchen : MonoBehaviour
+public class Kitchen : MonoBehaviour, IKitchenHost
 {
     [SerializeField] private KitchenTuning _tuning;
     [Tooltip("The walkable floor in kitchen-local metres: x, z (as y), width, depth.")]
     [SerializeField] private Rect _floor = new Rect(-1.12f, -3.05f, 2.24f, 4.5f);
 
-    [Header("Item visuals (plain prefabs)")]
-    [SerializeField] private GameObject _ingredientPrefab;
-    [Tooltip("Has a 'Base' child and one child per topping, named after the ingredient.")]
+    [Header("Item visuals (plain prefabs; an ingredient's looks are on its asset, story 020)")]
+    [Tooltip("Has a 'Base' child; each topping's own look is placed on it.")]
     [SerializeField] private GameObject _pizzaPrefab;
     [SerializeField] private GameObject _boxPrefab;
-    [Tooltip("One per ingredient, in the order of the Ingredient enum.")]
-    [SerializeField] private Color[] _ingredientColors =
-    {
-        new Color(0.93f, 0.85f, 0.66f), new Color(0.78f, 0.13f, 0.17f), new Color(0.97f, 0.79f, 0.28f),
-        new Color(0.63f, 0.11f, 0.11f), new Color(0.61f, 0.42f, 0.27f),
-    };
     [SerializeField] private Color _rawColor = new Color(0.93f, 0.85f, 0.66f);
     [SerializeField] private Color _bakedColor = new Color(0.85f, 0.58f, 0.25f);
     [SerializeField] private Color _burntColor = new Color(0.16f, 0.11f, 0.08f);
@@ -66,16 +62,18 @@ public class Kitchen : MonoBehaviour
     private CookCharacter _character;
     private KitchenStation[] _bins;
     private KitchenStation _counter;
-    private KitchenStation _oven;
     private KitchenStation _trash;
     private KitchenStation _rack;
     private KitchenStation[] _stations;
+    private KitchenMachine[] _machines;
 
     private readonly List<LooseItem> _loose = new List<LooseItem>();
     private KitchenPhysics _physics;
     private KitchenItem[] _rackBoxes;
     private readonly Dictionary<KitchenItem, Transform> _visuals = new Dictionary<KitchenItem, Transform>();
     private readonly HashSet<KitchenItem> _live = new HashSet<KitchenItem>();
+    // How many toppings each pizza visual already shows
+    private readonly Dictionary<Transform, int> _toppingsShown = new Dictionary<Transform, int>();
     private MaterialPropertyBlock _block;
     private float _hotSeconds = float.PositiveInfinity, _coolingSeconds = 1f;
     private Color? _boxColor;
@@ -88,10 +86,8 @@ public class Kitchen : MonoBehaviour
     public KitchenTuning Tuning => _tuning;
     /// <summary>The orders of this shift.</summary>
     public OrderList Orders { get; private set; }
-    /// <summary>The oven's slot and timing.</summary>
-    public OvenSlot Oven { get; private set; }
-    /// <summary>The oven station (for labels over it).</summary>
-    public KitchenStation OvenStation => _oven;
+    /// <summary>The machines (story 020): the oven and any other, each asked through the one contract.</summary>
+    public IReadOnlyList<KitchenMachine> Machines => _machines;
     /// <summary>What the cook is carrying, or null.</summary>
     public KitchenItem Held { get; private set; }
     /// <summary>The cook.</summary>
@@ -161,30 +157,48 @@ public class Kitchen : MonoBehaviour
 
     private void Awake()
     {
+        // Story 020: the layout (stations and machines) is placed when the run starts, from the tuning's link. One already
+        // under the kitchen (placed by a prototype's scene builder) is used as it is.
+        KitchenLayout layout = GetComponentInChildren<KitchenLayout>();
+        if (layout == null && _tuning != null && _tuning.layout != null) layout = Instantiate(_tuning.layout, transform, false);
+        string missing = layout != null ? layout.Missing() : null;
+        if (_tuning != null && (layout == null || missing != null))
+        {
+            Debug.LogError(layout == null
+                ? "Kitchen: KitchenTuning '" + _tuning.name + "' links no layout. Link one of Assets/Prefabs/Layouts (NaplesLayout for Naples)."
+                : "Kitchen: layout '" + layout.name.Replace("(Clone)", "") + "' has no " + missing + ". Every layout needs a counter, a trash can and a rack.", this);
+            enabled = false;
+            return;
+        }
         _cook = GetComponentInChildren<CookController>();
         _character = _cook != null ? _cook.GetComponent<CookCharacter>() : null;   // optional (story 013)
         _stations = GetComponentsInChildren<KitchenStation>();
         _bins = _stations.Where(s => s.Kind == StationKind.Bin).ToArray();
         _counter = _stations.FirstOrDefault(s => s.Kind == StationKind.Counter);
-        _oven = _stations.FirstOrDefault(s => s.Kind == StationKind.Oven);
+        // A machine missing its references logs it itself and is left out
+        _machines = GetComponentsInChildren<KitchenMachine>().Where(m => m.Valid()).ToArray();
         _trash = _stations.FirstOrDefault(s => s.Kind == StationKind.Trash);
         _rack = _stations.FirstOrDefault(s => s.Kind == StationKind.Rack);
         _physics = GetComponent<KitchenPhysics>();
-        if (_tuning == null || _physics == null || _physics.Tuning == null || _ingredientPrefab == null || _pizzaPrefab == null || _boxPrefab == null || _cook == null
-            || _bins.Length == 0 || _counter == null || _oven == null || _trash == null || _rack == null || _rack.Slots == null
-            || _ingredientColors.Length < Enum.GetValues(typeof(Ingredient)).Length)
+        if (_tuning == null || _physics == null || _physics.Tuning == null || _pizzaPrefab == null || _boxPrefab == null || _cook == null
+            || _bins.Length == 0 || _counter == null || _trash == null || _rack == null || _rack.Slots == null
+            || _bins.Any(b => b.Ingredient == null || b.Ingredient.looseLook == null)
+            || _tuning.recipes.Any(r => r.toppings == null || r.toppings.Length == 0 || r.toppings.Any(t => t == null)))
         {
-            Debug.LogError("Kitchen: tuning, KitchenPhysics (with its tuning), item prefabs, ingredient colours, the cook or a station is missing. Use the Kitchen prefab (Assets/Prefabs/Kitchen.prefab).", this);
+            Debug.LogError("Kitchen: tuning, KitchenPhysics (with its tuning), item prefabs, the cook, a station, a bin's ingredient (with its loose look) or a recipe's topping is missing. Use the Kitchen prefab (Assets/Prefabs/Kitchen.prefab) and the ingredients of Assets/Data/Ingredients.", this);
             enabled = false;
             return;
         }
         Orders = new OrderList(_tuning.recipes, _tuning.openOrders, _tuning.maxSameRecipe, _tuning.orderSeed);
-        Oven = new OvenSlot(_tuning.bakeTime, _tuning.burnTime);
+        foreach (KitchenMachine machine in _machines) machine.Attach(this);
         _rackBoxes = new KitchenItem[_rack.Slots.Length];
         _block = new MaterialPropertyBlock();
     }
 
-    private void Update() => Oven.Tick(Time.deltaTime);
+    private void Update()
+    {
+        foreach (KitchenMachine machine in _machines) machine.Tick(Time.deltaTime);
+    }
 
     private void LateUpdate()
     {
@@ -193,7 +207,7 @@ public class Kitchen : MonoBehaviour
         SyncVisuals();
     }
 
-    private IEnumerable<IReadOnlyList<Ingredient>> RackToppings() => _rackBoxes.Where(b => b != null).Select(b => b.Toppings);
+    private IEnumerable<IReadOnlyList<IngredientDefinition>> RackToppings() => _rackBoxes.Where(b => b != null).Select(b => b.Toppings);
 
     /// <summary>
     /// Tells the orders where the boxes are, so the board shows BOXED (in the rack or the cook's hands) and FLOOR! (lying
@@ -202,7 +216,7 @@ public class Kitchen : MonoBehaviour
     public void SyncBoxes()
     {
         if (Orders == null) return;
-        IEnumerable<IReadOnlyList<Ingredient>> kept = RackToppings();
+        IEnumerable<IReadOnlyList<IngredientDefinition>> kept = RackToppings();
         if (Held != null && Held.Kind == ItemKind.Box) kept = kept.Append(Held.Toppings);
         Orders.SyncBoxes(kept, _loose.Where(l => l.Item.Kind == ItemKind.Box).Select(l => l.Item.Toppings));
     }
@@ -235,97 +249,165 @@ public class Kitchen : MonoBehaviour
         return p;
     }
 
-    /// <summary>What the act button does for a cook standing at <paramref name="cook"/> (kitchen-local x, z), or null for nothing.</summary>
-    public KitchenAction? Plan(Vector2 cook)
+    /// <summary>
+    /// What the act button does for a cook standing at <paramref name="cook"/> (kitchen-local x, z) and facing
+    /// <paramref name="facing"/> (a unit vector, or zero for no facing), or null for nothing. Everything within reach of
+    /// the cook's centre may be used; the one nearest the point <see cref="KitchenTuning.aimAhead"/> in front of the cook
+    /// wins, so the crate the cook stands at or faces wins over the one beside it (the user's report of 2026-12-20). On an
+    /// exact tie the order below decides. A prompt that only says what to do next is shown when nothing is in reach.
+    /// </summary>
+    public KitchenAction? Plan(Vector2 cook, Vector2 facing)
     {
+        Vector2 aim = cook + facing * _tuning.aimAhead;
+        Pick pick = Pick.None;
         KitchenItem h = Held;
         if (h == null)
         {
-            if (!Oven.IsEmpty && Near(cook, _oven))
-                return new KitchenAction("Take pizza off the oven", () => Held = Oven.Take());
-            LooseItem lying = NearestLoose(cook);
-            if (lying != null)
-                return new KitchenAction("Pick up " + NameOf(lying.Item), () =>
+            OfferMachines(ref pick, cook, aim, null);
+            for (int i = 0; i < _loose.Count; i++)
+            {
+                LooseItem lying = _loose[i];
+                if (EdgeGap(cook, lying) >= _tuning.reach) continue;
+                float gap = EdgeGap(aim, lying);
+                if (pick.Beats(gap)) pick.Take(gap, new KitchenAction("Pick up " + NameOf(lying.Item), () =>
                 {
                     Held = lying.Item;
                     _loose.Remove(lying);
-                });
+                }), VisualOf(lying.Item));
+            }
             int lastBox = Array.FindLastIndex(_rackBoxes, b => b != null);
-            if (lastBox >= 0 && Near(cook, _rack))
-                return new KitchenAction("Take a box out", () =>
-                {
-                    Held = _rackBoxes[lastBox];
-                    _rackBoxes[lastBox] = null;
-                });
-            foreach (KitchenStation bin in _bins)
-                if (Near(cook, bin))
-                {
-                    Ingredient kind = bin.Ingredient;
-                    return new KitchenAction("Take " + kind, () => Held = KitchenItem.FromBin(kind));
-                }
-            return null;
+            if (lastBox >= 0) Offer(ref pick, cook, aim, _rack, () => new KitchenAction("Take a box out", () =>
+            {
+                Held = _rackBoxes[lastBox];
+                _rackBoxes[lastBox] = null;
+            }));
+            for (int i = 0; i < _bins.Length; i++)
+            {
+                IngredientDefinition kind = _bins[i].Ingredient;
+                Offer(ref pick, cook, aim, _bins[i], () => new KitchenAction("Take " + kind.displayName, () => Held = KitchenItem.FromBin(kind)));
+            }
+            return pick.Result;
         }
 
-        if (Near(cook, _trash))
-            return new KitchenAction("Throw away", () =>
-            {
-                Held = null;
-                SyncBoxes();
-            });
+        Offer(ref pick, cook, aim, _trash, () => new KitchenAction("Throw away", () =>
+        {
+            Held = null;
+            SyncBoxes();
+        }));
+        OfferMachines(ref pick, cook, aim, h);
 
         if (h.Kind == ItemKind.Box)
         {
             int free = Array.IndexOf(_rackBoxes, null);
-            if (free >= 0 && Near(cook, _rack))
-                return new KitchenAction("Put back in the rack", () =>
-                {
-                    _rackBoxes[free] = h;
-                    Held = null;
-                    SyncBoxes();
-                });
-            return new KitchenAction("Take it to the rack or the trash");
+            if (free >= 0) Offer(ref pick, cook, aim, _rack, () => new KitchenAction("Put back in the rack", () =>
+            {
+                _rackBoxes[free] = h;
+                Held = null;
+                SyncBoxes();
+            }));
+            return pick.Result ?? new KitchenAction("Take it to the rack or the trash");
         }
 
         if (h.Kind == ItemKind.Pizza)
         {
-            if (Near(cook, _oven))
-                return Oven.IsEmpty ? new KitchenAction("Bake it", () => { Oven.Put(h); Held = null; }) : new KitchenAction("Oven is busy");
-            if (Near(cook, _rack)) return new KitchenAction("Box it", () => BoxIt(h));
-            if (Near(cook, _counter)) return new KitchenAction("Put on counter", () => PlaceOnCounter(cook, h));
-            return new KitchenAction("Carry it to the counter");
+            Offer(ref pick, cook, aim, _rack, () => new KitchenAction("Box it", () => BoxIt(h)));
+            Offer(ref pick, cook, aim, _counter, () => new KitchenAction("Put on counter", () => PlaceOnCounter(cook, h)));
+            return pick.Result ?? new KitchenAction("Carry it to the counter");
         }
 
         // A raw ingredient
-        bool nearOwnBin = _bins.Any(b => b.Ingredient == h.Ingredient && Near(cook, b));
-        if (h.Ingredient == Ingredient.Dough)
+        if (h.Ingredient.isBase)
         {
-            if (Near(cook, _counter)) return new KitchenAction("Roll out the dough", () => PlaceOnCounter(cook, KitchenItem.NewBase()));
-            if (nearOwnBin) return new KitchenAction("Put it back", () => Held = null);
-            return new KitchenAction("Take the dough to the counter");
+            Offer(ref pick, cook, aim, _counter, () => new KitchenAction("Roll out the dough", () => PlaceOnCounter(cook, KitchenItem.NewBase())));
+            OfferOwnBins(ref pick, cook, aim, h.Ingredient);
+            return pick.Result ?? new KitchenAction("Take the dough to the counter");
         }
-        LooseItem target = NearestOnCounter(cook, _tuning.counterPizzaReach);
-        if (target != null)
+        for (int i = 0; i < _loose.Count; i++)
         {
-            KitchenItem pizza = target.Item;
-            if (pizza.HasTopping(h.Ingredient)) return new KitchenAction("Already has " + h.Ingredient);
-            if (pizza.CookSeconds > _tuning.toppingCookLimit) return new KitchenAction("Too late, it is baked");
-            return new KitchenAction("Add " + h.Ingredient, () =>
-            {
-                Held = null;
-                // A topping thrown at a pizza that is sliding or in the air misses it
-                KitchenPhysicsTuning physics = _physics.Tuning;
-                float speed = new Vector2(target.Velocity.x, target.Velocity.z).magnitude;
-                if (target.Position.y > _counter.Height + physics.missHeight || speed > physics.missSpeed)
-                {
-                    Said?.Invoke("Missed! It was sliding", false);
-                    return;
-                }
-                pizza.AddTopping(h.Ingredient);
-            });
+            LooseItem target = _loose[i];
+            if (!OnCounter(target) || CentreGap(cook, target) >= _tuning.counterPizzaReach) continue;
+            float gap = EdgeGap(aim, target);
+            if (pick.Beats(gap)) pick.Take(gap, AddTopping(target, h), VisualOf(target.Item));
         }
-        if (nearOwnBin) return new KitchenAction("Put it back", () => Held = null);
-        return new KitchenAction("Put it on a pizza on the counter");
+        OfferOwnBins(ref pick, cook, aim, h.Ingredient);
+        return pick.Result ?? new KitchenAction("Put it on a pizza on the counter");
     }
+
+    /// <summary>What the act button does for a cook at <paramref name="cook"/> with no facing: the nearest thing in reach wins.</summary>
+    public KitchenAction? Plan(Vector2 cook) => Plan(cook, Vector2.zero);
+
+    /// <summary>The visual of an item in the kitchen (lying about, held, in a machine or the rack), or null before it has one.</summary>
+    public Transform VisualOf(KitchenItem item) => item != null && _visuals.TryGetValue(item, out Transform visual) ? visual : null;
+
+    // The best action found so far, what it is done to, and how far that is from the cook's aim point
+    private struct Pick
+    {
+        public float Gap;
+        public KitchenAction? Action;
+        public Transform Target;
+
+        public static Pick None => new Pick { Gap = float.MaxValue };
+
+        // Strictly nearer, so on a tie the one offered first keeps the button
+        public bool Beats(float gap) => gap < Gap;
+
+        public void Take(float gap, KitchenAction? action, Transform target)
+        {
+            Gap = gap;
+            Action = action;
+            Target = target;
+        }
+
+        // The winner, carrying its target
+        public KitchenAction? Result => Action.HasValue ? new KitchenAction(Action.Value.Label, Action.Value.Run, Target) : (KitchenAction?)null;
+    }
+
+    // A station within reach of the cook's centre, ranked by its gap to the aim point; the action is only made when it wins
+    private void Offer(ref Pick pick, Vector2 cook, Vector2 aim, KitchenStation station, Func<KitchenAction> action)
+    {
+        if (!Near(cook, station)) return;
+        float gap = Gap(aim, station);
+        if (pick.Beats(gap)) pick.Take(gap, action(), station.transform);
+    }
+
+    private void OfferOwnBins(ref Pick pick, Vector2 cook, Vector2 aim, IngredientDefinition ingredient)
+    {
+        for (int i = 0; i < _bins.Length; i++)
+            if (_bins[i].Ingredient == ingredient) Offer(ref pick, cook, aim, _bins[i], () => new KitchenAction("Put it back", () => Held = null));
+    }
+
+    // What a held topping does to a pizza on the counter
+    private KitchenAction AddTopping(LooseItem target, KitchenItem h)
+    {
+        KitchenItem pizza = target.Item;
+        if (pizza.HasTopping(h.Ingredient)) return new KitchenAction("Already has " + h.Ingredient.displayName);
+        if (pizza.CookSeconds > _tuning.toppingCookLimit) return new KitchenAction("Too late, it is baked");
+        return new KitchenAction("Add " + h.Ingredient.displayName, () =>
+        {
+            Held = null;
+            // A topping thrown at a pizza that is sliding or in the air misses it
+            KitchenPhysicsTuning physics = _physics.Tuning;
+            float speed = new Vector2(target.Velocity.x, target.Velocity.z).magnitude;
+            if (target.Position.y > _counter.Height + physics.missHeight || speed > physics.missSpeed)
+            {
+                Said?.Invoke("Missed! It was sliding", false);
+                return;
+            }
+            pizza.AddTopping(h.Ingredient);
+        });
+    }
+
+    // A pizza resting on the counter top
+    private bool OnCounter(LooseItem item)
+    {
+        Vector2 at = new Vector2(item.Position.x, item.Position.z);
+        return item.Item.Kind == ItemKind.Pizza && _counter.Footprint.Contains(at) && item.Position.y >= _counter.Height - CounterSurfaceTolerance;
+    }
+
+    private static float CentreGap(Vector2 point, LooseItem item) => Vector2.Distance(new Vector2(item.Position.x, item.Position.z), point);
+
+    // Distance from a point to an item's edge (zero inside it)
+    private float EdgeGap(Vector2 point, LooseItem item) => Mathf.Max(0f, CentreGap(point, item) - RadiusOf(item.Item));
 
     private void BoxIt(KitchenItem pizza)
     {
@@ -429,50 +511,48 @@ public class Kitchen : MonoBehaviour
         return lost;
     }
 
-    // The loose item nearest to the cook within reach of its edge, whatever it is and wherever it lies
-    private LooseItem NearestLoose(Vector2 cook)
-    {
-        LooseItem best = null;
-        float bestDistance = _tuning.reach;
-        foreach (LooseItem item in _loose)
-        {
-            float d = Vector2.Distance(new Vector2(item.Position.x, item.Position.z), cook) - RadiusOf(item.Item);
-            if (d < bestDistance)
-            {
-                bestDistance = d;
-                best = item;
-            }
-        }
-        return best;
-    }
-
-    // The nearest pizza resting on the counter top within the given distance of the cook's centre
-    private LooseItem NearestOnCounter(Vector2 cook, float within)
-    {
-        LooseItem best = null;
-        float bestDistance = within;
-        foreach (LooseItem item in _loose)
-        {
-            Vector2 at = new Vector2(item.Position.x, item.Position.z);
-            if (item.Item.Kind != ItemKind.Pizza || !_counter.Footprint.Contains(at) || item.Position.y < _counter.Height - CounterSurfaceTolerance) continue;
-            float d = Vector2.Distance(at, cook);
-            if (d < bestDistance)
-            {
-                bestDistance = d;
-                best = item;
-            }
-        }
-        return best;
-    }
-
     private static string NameOf(KitchenItem item) =>
-        item.Kind == ItemKind.Pizza ? "Pizza" : item.Kind == ItemKind.Box ? "Box" : item.Ingredient.ToString();
+        item.Kind == ItemKind.Pizza ? "Pizza" : item.Kind == ItemKind.Box ? "Box" : item.Ingredient.displayName;
 
-    private bool Near(Vector2 cook, KitchenStation station)
+    private bool Near(Vector2 cook, KitchenStation station) => Gap(cook, station) < _tuning.reach;
+
+    // Distance from a point (the cook's centre or aim point) to a station's footprint
+    private static float Gap(Vector2 point, KitchenStation station)
     {
         Rect r = station.Footprint;
-        Vector2 closest = new Vector2(Mathf.Clamp(cook.x, r.xMin, r.xMax), Mathf.Clamp(cook.y, r.yMin, r.yMax));
-        return Vector2.Distance(cook, closest) < _tuning.reach;
+        Vector2 closest = new Vector2(Mathf.Clamp(point.x, r.xMin, r.xMax), Mathf.Clamp(point.y, r.yMin, r.yMax));
+        return Vector2.Distance(point, closest);
+    }
+
+    // Story 020: each machine within reach that has something to do with what the cook holds (a prompt that only
+    // explains counts too) competes like any station. One action is picked, so two machines side by side never fight
+    // over the button.
+    private void OfferMachines(ref Pick pick, Vector2 cook, Vector2 aim, KitchenItem held)
+    {
+        for (int i = 0; i < _machines.Length; i++)
+        {
+            KitchenMachine machine = _machines[i];
+            if (!Near(cook, machine.Station)) continue;
+            float gap = Gap(aim, machine.Station);
+            if (!pick.Beats(gap)) continue;
+            KitchenAction? offer = machine.Offer(held);
+            if (offer != null) pick.Take(gap, offer, machine.transform);
+        }
+    }
+
+    // ---- What a machine may do with the kitchen (IKitchenHost, story 020) ----
+
+    KitchenPhysicsTuning IKitchenHost.PhysicsTuning => _physics.Tuning;
+
+    void IKitchenHost.PutInHands(KitchenItem item) => Held = item;
+
+    void IKitchenHost.Lose(KitchenItem item, Vector3 from) => _physics.Lose(item, from);
+
+    KitchenItem IKitchenHost.TakeFromHands()
+    {
+        KitchenItem item = Held;
+        Held = null;
+        return item;
     }
 
     // ---- Visuals: one plain prefab instance per item, placed where the item is ----
@@ -498,17 +578,15 @@ public class Kitchen : MonoBehaviour
             visual.localRotation = lost.Rotation;
             visual.localScale = Vector3.one * lost.Scale;
         }
-        if (!Oven.IsEmpty)
-        {
-            Vector3 c = _oven.transform.localPosition;
-            Show(Oven.Pizza, new Vector3(c.x, _oven.Height, c.z));
-        }
+        foreach (KitchenMachine machine in _machines)
+            if (machine.Holding != null) Show(machine.Holding, machine.HoldPoint);
         for (int i = 0; i < _rackBoxes.Length; i++)
             if (_rackBoxes[i] != null) Show(_rackBoxes[i], transform.InverseTransformPoint(_rack.Slots[i].position));
 
         foreach (KitchenItem gone in _visuals.Keys.Where(k => !_live.Contains(k)).ToList())
         {
             _boxLooks.Remove(_visuals[gone]);
+            _toppingsShown.Remove(_visuals[gone]);
             Destroy(_visuals[gone].gameObject);
             _visuals.Remove(gone);
         }
@@ -519,10 +597,10 @@ public class Kitchen : MonoBehaviour
         _live.Add(item);
         if (!_visuals.TryGetValue(item, out Transform visual))
         {
-            GameObject prefab = item.Kind == ItemKind.Pizza ? _pizzaPrefab : item.Kind == ItemKind.Box ? _boxPrefab : _ingredientPrefab;
+            GameObject prefab = item.Kind == ItemKind.Pizza ? _pizzaPrefab : item.Kind == ItemKind.Box ? _boxPrefab : item.Ingredient.looseLook;
             visual = Instantiate(prefab, transform).transform;
             _visuals.Add(item, visual);
-            if (item.Kind == ItemKind.Ingredient) Tint(visual.GetComponentsInChildren<Renderer>(), _ingredientColors[(int)item.Ingredient]);
+            if (item.Kind == ItemKind.Ingredient) Tint(visual.GetComponentsInChildren<Renderer>(), item.Ingredient.color);
         }
         visual.localPosition = localPosition;
         visual.localRotation = Quaternion.identity;
@@ -533,11 +611,11 @@ public class Kitchen : MonoBehaviour
         Transform pizzaBase = visual.Find("Base");
         if (pizzaBase != null)
             Tint(pizzaBase.GetComponentsInChildren<Renderer>(), stage == PizzaStage.Burnt ? _burntColor : stage == PizzaStage.Baked ? _bakedColor : _rawColor);
-        foreach (Ingredient topping in Enum.GetValues(typeof(Ingredient)))
-        {
-            Transform part = visual.Find(topping.ToString());
-            if (part != null) part.gameObject.SetActive(item.HasTopping(topping));
-        }
+        // Story 020: each topping's own look is placed on the pizza once, when it is added (toppings are never taken off)
+        _toppingsShown.TryGetValue(visual, out int shown);
+        for (int i = shown; i < item.Toppings.Count; i++)
+            if (item.Toppings[i].pizzaLook != null) Instantiate(item.Toppings[i].pizzaLook, visual, false);
+        _toppingsShown[visual] = item.Toppings.Count;
         return visual;
     }
 

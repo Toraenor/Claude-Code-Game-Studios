@@ -64,7 +64,7 @@ public class BurgerGrill : MonoBehaviour
         _truck = GetComponentInParent<TruckController>();
         _station = GetComponent<KitchenStation>();
         _stacks = GetComponent<PattyStacks>();
-        if (_tuning == null || _actAction == null || _camera == null || _kitchen == null || _truck == null || _station == null || _stacks == null || _crate == null || _patties.Length == 0)
+        if (_tuning == null || _tuning.patty == null || _actAction == null || _camera == null || _kitchen == null || _truck == null || _station == null || _stacks == null || _crate == null || _patties.Length == 0)
         {
             Debug.LogError("BurgerGrill: a reference is missing. Rebuild with PizzaRush/Prototypes/Build Burger Grill Scene.", this);
             enabled = false;
@@ -192,13 +192,13 @@ public class BurgerGrill : MonoBehaviour
         Vector2 cook = _cook.Position;
         KitchenStation near = NearestStation(cook, out float gap);
         if (hand == null && near != null && NearestLoose(cook, gap, _ => true) != null) return null;
-        if (near == _station) return PlanGrill(cook, hand);
+        if (near == _station) return Aimed(PlanGrill(cook, hand), _station.transform);
         if (near == _crate && (hand == null || (!Cooked(hand) && hand.Count < _tuning.stackSize)))
             return new KitchenAction("Take a patty", () =>
             {
                 if (hand != null) hand.Add(NewPatty());
                 else _stacks.Hold(_stacks.NewItem(new[] { NewPatty() }));
-            });
+            }, _crate.transform);
         return hand != null ? PlanCarried(cook, near, hand) : null;
     }
 
@@ -255,8 +255,8 @@ public class BurgerGrill : MonoBehaviour
         // Only when the trash is the closest thing: it is within reach of the crate too, and one press too many must not bin the pile
         if (near == _trash) return null;
         bool cooked = Cooked(hand);
-        KitchenAction? game = _kitchen.Plan(cook);
-        if (cooked && game?.Label == "Add " + Ingredient.Pepperoni) return new KitchenAction("Add a patty", () =>
+        KitchenAction? game = _kitchen.Plan(cook, _cook.Facing);
+        if (cooked && game?.Label == "Add " + _tuning.patty.displayName) return new KitchenAction("Add a patty", () =>
         {
             KitchenItem pile = _kitchen.Held;
             int before = Dressed();
@@ -265,7 +265,7 @@ public class BurgerGrill : MonoBehaviour
             hand.RemoveAt(hand.Count - 1);
             Served += Dressed() - before;
             if (hand.Count > 0) _stacks.Hold(pile);
-        });
+        }, game.Value.Target);
 
         LooseItem other = NearestLoose(cook, _kitchen.Tuning.reach, item =>
             _stacks.Of(item) is List<GrillPatty> lying && Cooked(lying) == cooked && lying.Count + hand.Count <= _tuning.stackSize);
@@ -273,14 +273,14 @@ public class BurgerGrill : MonoBehaviour
         {
             hand.AddRange(_stacks.Of(other.Item));
             _kitchen.RemoveLoose(other);
-        });
+        }, _kitchen.VisualOf(other.Item));
 
         if (near == _counter) return new KitchenAction("Put " + Them(hand.Count) + " down", () =>
         {
             Vector2 at = FreeSpot(cook);
             _kitchen.AddLoose(new LooseItem(_kitchen.Held, new Vector3(at.x, _counter.Height, at.y), Vector3.zero));
             _stacks.Hold(null);
-        });
+        }, _counter.transform);
         return new KitchenAction(cooked ? "Put " + Them(hand.Count) + " on a pizza" : "Take " + Them(hand.Count) + " to the grill");
     }
 
@@ -288,7 +288,7 @@ public class BurgerGrill : MonoBehaviour
     private int Dressed()
     {
         int n = 0;
-        foreach (LooseItem item in _kitchen.Loose) if (item.Item.HasTopping(Ingredient.Pepperoni)) n++;
+        foreach (LooseItem item in _kitchen.Loose) if (item.Item.HasTopping(_tuning.patty)) n++;
         return n;
     }
 
@@ -338,6 +338,10 @@ public class BurgerGrill : MonoBehaviour
         return best;
     }
 
+    // The grill's own actions are done to the grill unless they already name what they are done to (a pizza, the counter)
+    private static KitchenAction? Aimed(KitchenAction? action, Transform target) =>
+        action.HasValue && action.Value.Target == null ? new KitchenAction(action.Value.Label, action.Value.Run, target) : action;
+
     // A pile is all raw or all cooked: the grill only gives back cooked ones
     private static bool Cooked(List<GrillPatty> pile) => pile[0].Ready;
     private static string Them(int count) => count > 1 ? "them" : "it";
@@ -361,10 +365,10 @@ public class BurgerGrill : MonoBehaviour
         }
 
         KitchenAction? shown = _handSlot >= 0 ? new KitchenAction("Flipping...") : Plan() ?? _cook.Current;
-        if (shown.HasValue && shown.Value.Label == "Pick up " + Ingredient.Pepperoni)
+        if (shown.HasValue && shown.Value.Label == "Pick up " + _tuning.patty.displayName)
         {
             LooseItem lying = NearestLoose(_cook.Position, _kitchen.Tuning.reach, _ => true);
-            shown = new KitchenAction("Pick up " + ThePatties(_stacks.Of(lying?.Item)?.Count ?? 1), shown.Value.Run);
+            shown = new KitchenAction("Pick up " + ThePatties(_stacks.Of(lying?.Item)?.Count ?? 1), shown.Value.Run, shown.Value.Target);
         }
         Shown = shown;
         SetCurrent.Invoke(_cook, new object[] { shown });

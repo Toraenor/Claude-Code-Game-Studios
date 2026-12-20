@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f7b2dd61f59d7e4ba9041ac0091c358, type: 3}
+  m_Name: CuttingTestKitchenTuning
+  m_EditorClassIdentifier: Assembly-CSharp::KitchenTuning
+  layout: {fileID: 2316547824721948200, guid: b1724790a5176b6428d8cd2332c8f483, type: 3}
+  bakeTime: 6
+  burnTime: 13
+  toppingCookLimit: 0.3
+  openOrders: 3
+  maxSameRecipe: 2
+  orderSeed: 1
+  recipes:
+  - name: Margherita
+    toppings:
+    - {fileID: 11400000, guid: 4532d6e4f5a17e646b6b7f0dc3ec7ea2, type: 2}
+    - {fileID: 11400000, guid: 3a57bb2090f92a04aaa12b0c0d1e14eb, type: 2}
+  - name: Funghi Tagliati
+    toppings:
+    - {fileID: 11400000, guid: 4532d6e4f5a17e646b6b7f0dc3ec7ea2, type: 2}
+    - {fileID: 11400000, guid: 3a57bb2090f92a04aaa12b0c0d1e14eb, type: 2}
+    - {fileID: 11400000, guid: edc7927b79312c24194c9a12153e389d, type: 2}
+  walkSpeed: 2.6
+  walkAccel: 20
+  cookRadius: 0.26
+  reach: 0.5
+  counterPizzaReach: 0.8
+  pizzaRadius: 0.24
+  messageSeconds: 1.4

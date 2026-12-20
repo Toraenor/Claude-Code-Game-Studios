@@ -15,6 +15,13 @@ public class KitchenKnockTests : RunFixture
 {
     private const float CounterTop = 0.85f;
 
+    // Story 020: the oven is a machine of the kitchen
+    private OvenSlot Oven => Kitchen.Machines.OfType<OvenMachine>().Single().Slot;
+
+    // Story 020: ingredients are assets; these come from the kitchen's own bins
+    private static IngredientDefinition Ingredient(string id) =>
+        Object.FindObjectsByType<KitchenStation>(FindObjectsSortMode.None).First(s => s.Kind == StationKind.Bin && s.Ingredient.id == id).Ingredient;
+
     private LooseItem OnCounter(KitchenItem item, float z)
     {
         LooseItem lying = new LooseItem(item, new Vector3(0.78f, CounterTop, z), Vector3.zero);
@@ -25,12 +32,12 @@ public class KitchenKnockTests : RunFixture
     // One of each on the counter, a pizza in the oven
     private LooseItem[] Fill()
     {
-        Kitchen.Oven.Put(KitchenItem.NewBase());
+        Oven.Put(KitchenItem.NewBase());
         return new[]
         {
             OnCounter(KitchenItem.NewBase(), -0.3f),
-            OnCounter(KitchenItem.FromBin(Ingredient.Cheese), -0.7f),
-            OnCounter(KitchenItem.NewBox(0, new[] { Ingredient.Cheese }), -1f),
+            OnCounter(KitchenItem.FromBin(Ingredient("cheese")), -0.7f),
+            OnCounter(KitchenItem.NewBox(0, new[] { Ingredient("cheese") }), -1f),
         };
     }
 
@@ -69,7 +76,7 @@ public class KitchenKnockTests : RunFixture
                     if (Crashes > 0) continue;
                     clean++;
                     Assert.AreEqual(0, knocked);
-                    Assert.IsFalse(Kitchen.Oven.IsEmpty, "the oven keeps its pizza");
+                    Assert.IsFalse(Oven.IsEmpty, "the oven keeps its pizza");
                     foreach (LooseItem thing in things)
                     {
                         Assert.IsTrue(Kitchen.Loose.Contains(thing), thing.Item.Kind + " is still there");
@@ -119,8 +126,8 @@ public class KitchenKnockTests : RunFixture
         yield return StartRun();
         KitchenPhysics physics = Kitchen.Physics;
         KitchenPhysicsTuning t = physics.Tuning;
-        KitchenItem box = KitchenItem.NewBox(0, new[] { Ingredient.Cheese });
-        for (int i = 0; i < 4; i++) OnCounter(KitchenItem.FromBin(Ingredient.Cheese), -0.2f - i * 0.28f);
+        KitchenItem box = KitchenItem.NewBox(0, new[] { Ingredient("cheese") });
+        for (int i = 0; i < 4; i++) OnCounter(KitchenItem.FromBin(Ingredient("cheese")), -0.2f - i * 0.28f);
         OnCounter(box, -0.6f);
         int ingredientsLost = 0;
         // Hit after hit, until the kitchen is empty
@@ -155,9 +162,9 @@ public class KitchenKnockTests : RunFixture
     {
         KitchenPhysics physics = Kitchen.Physics;
         Vector3 from = new Vector3(0.7f, CounterTop, -0.6f);
-        physics.Lose(KitchenItem.FromBin(Ingredient.Cheese), from);
+        physics.Lose(KitchenItem.FromBin(Ingredient("cheese")), from);
         yield return new WaitForSeconds(physics.Tuning.exitSeconds + 0.3f);
-        physics.Lose(KitchenItem.FromBin(Ingredient.Sauce), from);
+        physics.Lose(KitchenItem.FromBin(Ingredient("sauce")), from);
         yield return null;
         yield return null;
         Assert.IsTrue(physics.Lost.Pieces[0].Outside);
