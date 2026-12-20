@@ -26,14 +26,26 @@ public abstract class RunFixture : InputTestFixture
         Kb = InputSystem.AddDevice<Keyboard>();
         // The fixture restarts the input step counter, but the actions remember the step of their last press: without this,
         // a press of an earlier test comes back as "pressed this frame" when the counter reaches that number again
+        // Story 019: a map left enabled by an earlier test also stops hearing the new keyboard (the key is down, the action
+        // stays Waiting); turning it off and on again hooks it up to this test's input system
         foreach (InputActionAsset asset in Resources.FindObjectsOfTypeAll<InputActionAsset>())
             foreach (InputActionMap map in asset.actionMaps)
+            {
+                bool on = map.enabled;
+                if (on) map.Disable();
                 foreach (InputAction action in map.actions) action.Reset();
+                if (on) map.Enable();
+            }
         Time.timeScale = 1f;
+        // Story 019: a shift's end saves its result; tests keep it in memory and start on the tour's first shift
+        SavedProgress.Use(new MemoryProgressFile());
+        ShiftChoice.Clear();
     }
 
     public override void TearDown()
     {
+        SavedProgress.Use(null);
+        ShiftChoice.Clear();
         if (_tuning != null) JsonUtility.FromJsonOverwrite(_tuningBefore, _tuning);   // the asset outlives the scene
         _tuning = null;
         Time.timeScale = 1f;

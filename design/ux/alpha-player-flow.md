@@ -10,7 +10,7 @@ Visual style is owned by the art-director: cream panels, ink text, tomato-red ac
 - A2. At the Main Menu no seats exist yet, so ANY connected device (keyboard/mouse or any gamepad) can navigate. In Lobby, Pause, End and sub-screens, ANY joined device can navigate. Unjoined devices are ignored after the Lobby.
 - A3. Whoever presses first wins; there is no lock. The last input device used drives the on-screen button glyphs (keyboard keys or gamepad face buttons).
 - A4. UI Toolkit, one UIDocument per screen, a shared navigation helper. Screens are prefabs with inputs exposed in the editor (project rule).
-- A5. No profile or save data beyond PlayerPrefs (settings, first-run flag, best stars per run optional and out of scope).
+- A5. Settings and the first-run flag stay in PlayerPrefs. Story 019 adds one save file (`progress.json` in the player's data folder): per shift id, the best stars and the most deliveries. Nothing personal.
 - A6. Time budget: this is alpha. No animated transitions longer than 0.25 s, no loading screens beyond a single scene load.
 
 ## 1. Screen flow
@@ -25,6 +25,9 @@ Main Menu --+--> How to Play (3 cards) --> back to Main Menu
   |         |
   |         +--> Play
   |               v
+  |            City select (story 019)  --Back--> Main Menu
+  |               |  an open shift
+  |               v
   |            Lobby / Join (existing)  --Back--> Main Menu
   |               |  both seats filled + Start
   |               v
@@ -38,14 +41,15 @@ Main Menu --+--> How to Play (3 cards) --> back to Main Menu
   |               |    +--> Quit to Menu (confirm) --> Main Menu
   |               v
   |            End screen (Win | Fail)
-  |               +--> Retry (default) --> Countdown, same seats and devices
-  |               +--> Change Seats    --> Lobby
-  +---------------+--> Main Menu
+  |               +--> Next shift (default when it is open) --> Countdown of the next shift, same seats
+  |               +--> Retry (default otherwise) --> Countdown, same shift, same seats and devices
+  |               +--> Change Seats    --> Lobby, same shift
+  +---------------+--> Cities          --> City select (Back from there: Main Menu)
 ```
 
-First-run rule: the first time the player picks Play, How to Play opens automatically between Main Menu and Lobby (shown once; flag `firstRunHowToPlaySeen` in PlayerPrefs). It stays reachable from the menu afterwards.
+First-run rule: the first time the player picks Play, How to Play opens automatically between Main Menu and the city select (shown once; flag `firstRunHowToPlaySeen` in PlayerPrefs). It stays reachable from the menu afterwards.
 
-Step accounting (kept short on purpose): Boot to Lobby is 2 inputs for a returning player (Play, then join). Retry from End is 1 input. Nothing from the earlier flow was removed; the old "End then Join screen" return is now an explicit Change Seats option so players who want to swap roles still can.
+Step accounting (kept short on purpose): Boot to Lobby is 2 inputs for a returning player (Play, then Enter on the focused shift, which is the next one to play). Retry from End is 1 input. Nothing from the earlier flow was removed; the old "End then Join screen" return is now an explicit Change Seats option so players who want to swap roles still can.
 
 ## 2. Screens
 
@@ -71,15 +75,24 @@ Rules: focus is always visible (thick tomato-red outline plus a pointer arrow ic
 - States: default; first-run (Play shows a small "New!" ticket on How to Play until seen); Quit hidden on web/console builds.
 - Esc/B on the menu does nothing (no accidental quit).
 
+### 2.2b City select (story 019)
+- Content: title "PICK A SHIFT", the stars held on the tour ("3 / 9 stars", with a star icon), then one card per city side by side. A card: the city's name, "Pizza of the city: <pizza>", and one row per shift: "<number>. <name>" with its earned stars (filled/empty star shapes). Footer: "Arrows / D-pad: move | Enter / A: play | Esc / B: back".
+- Locked: a locked shift's row is greyed, shows a padlock instead of stars, and the line under it says what opens it ("Get 1 star in Busy Afternoon to open"). A locked city's card is greyed with a padlock and "Collect 9 stars on the tour to open - you have 3"; its shifts show padlocks. Locks are a shape and words, never colour alone.
+- Rules: the first shift of the first city is open from the start; a shift opens when the one before it has at least 1 star (`TourDefinition.starsToOpenNextShift`); a city opens when the tour holds its `starsToOpen` (starting value: one star per shift of the cities before it).
+- Focus: up/down move within a card (wrapping, skipping locked shifts), left/right go to the nearest open shift of the next card. Default focus: the shift picked last if open, else the first open shift without a star, else the first open shift. Mouse: hover focuses, click plays, right click goes back.
+- Input: Enter/A on a shift loads the lobby with that shift; Esc/B returns to the Main Menu.
+- States: fresh save (one open shift), with stars, locked city.
+
 ### 2.3 How to Play
 - Content: 3 cards, see section 5. Page dots, Previous/Next/Done buttons.
 - Focus order: Next (default), Previous, Done. On the last card, Done becomes default.
 - Input: Left/Right (or D-pad, or A/D) change cards; Enter/A advances; Esc/B closes at any time.
-- States: card 1, 2, 3; first-run (Done leads on to Lobby); revisit (Done returns to Main Menu).
+- States: card 1, 2, 3; first-run (Done leads on to the city select); revisit (Done returns to Main Menu).
 
 ### 2.4 Settings (also used as Pause overlay)
 - Content and behaviour in section 3.
-- Focus order: Master volume, Music volume, SFX volume, Reduce effects, Fullscreen, Back.
+- Focus order: Master volume, Music volume, SFX volume, Reduce effects, Fullscreen, Reset progress (main menu only), Back.
+- Reset progress (story 019) asks first: "Reset progress? Every star and record is lost. Settings stay." with Cancel (default) and Reset; Esc/B cancels.
 - States: default; changed values apply immediately (no Apply button); Fullscreen hidden on web/console.
 - Back always returns to the screen that opened it (Main Menu or Pause).
 
@@ -157,6 +170,7 @@ Existing EndScreen is extended; Win is at least one star, Fail is none (story 01
   - Driver: crashes avoided, hardest bump count (optional), top speed or time on target (pick one, see Open question).
   - Cook: pizzas made, pizzas dropped or burned, deliveries boxed.
 - Buttons and focus order: Retry (default), Change Seats, Main Menu. Retry has initial focus both on Win and on Fail, because the brief's loop is "they retry".
+- After a shift of the tour (story 019): a line under the heading names it ("Naples - Shift 2: Busy Afternoon"); the result is saved the moment the shift ends; "NEW BEST!" stands by the star count when the stars beat the saved best, and "- most yet!" ends the deliveries line when the deliveries do; each city or shift the result opened is announced in a yellow ticket ("NEW SHIFT OPEN: Busy Afternoon", "NEW CITY OPEN: Rome"). Buttons: Next shift (shown, and the default, when the next shift is open; same seats, straight to its countdown), Retry (the default when there is no Next shift), Change Seats, Cities (back to the city select). Left/right walk the row and wrap. The next shift after a city's last is the next city's first.
 - Input guard: End buttons ignore input for the first 0.7 s so a button mashed in the final seconds does not skip the results.
 - Input: any joined device navigates; Enter/A confirms; Esc/B does nothing (no accidental exit).
 - States: result reveal (stars pop in one by one, 0.25 s each; skipped by Confirm or with Reduce effects on), idle, loading.
@@ -204,7 +218,8 @@ Settings
 - AC13 (T): Master at 0% makes the master mixer output at the minimum floor; at 100% it equals the SFX/music setting.
 
 End screen
-- AC14 (T): On both Win and Fail the focused element is Retry; Retry restarts with the same seats and devices (no Lobby visit); Change Seats opens Lobby; Main Menu loads Main Menu.
+- AC22 (T, story 019): Play opens the city select; an open shift loads the lobby with it; a shift's end saves its result and, when the next shift is open, Next shift is focused and starts it with the same seats; Back on the city select returns to the Main Menu.
+- AC14 (T): On both Win and Fail the focused element is Retry (Next shift after a tour shift whose next shift is open); Retry restarts with the same seats and devices (no Lobby visit); Change Seats opens Lobby; Main Menu loads Main Menu.
 - AC15 (T): Confirm pressed within 0.7 s of the End screen opening does nothing.
 - AC16 (S): End screenshot shows stars as filled/empty shapes with a "n / 3" text, two stat columns labelled with device glyphs, the points line and the deliveries line.
 - AC17 (T): Star count shown equals the value computed by the existing star rule for the same run data (unit test below, on and above each target, in points).

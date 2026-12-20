@@ -245,6 +245,47 @@ public static class UiParts
         return art;
     }
 
+    /// <summary>A padlock (story 019): an ink shackle over a rounded body with a keyhole, so "locked" is a shape, not a colour.</summary>
+    public static VisualElement Lock(VisualElement parent, float size)
+    {
+        float S = size * UiTheme.Scale;
+        VisualElement art = new VisualElement { pickingMode = PickingMode.Ignore };
+        art.style.width = S; art.style.height = S;
+        art.generateVisualContent += ctx =>
+        {
+            Painter2D p = ctx.painter2D;
+            float line = Mathf.Max(2f, S * 0.09f);
+            p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+            // shackle
+            p.BeginPath();
+            p.MoveTo(new Vector2(S * 0.3f, S * 0.5f));
+            p.LineTo(new Vector2(S * 0.3f, S * 0.32f));
+            p.Arc(new Vector2(S * 0.5f, S * 0.32f), S * 0.2f, 180f, 360f);
+            p.LineTo(new Vector2(S * 0.7f, S * 0.5f));
+            p.lineWidth = line * 1.4f; p.strokeColor = UiTheme.Ink; p.Stroke();
+            // body
+            p.BeginPath();
+            p.MoveTo(new Vector2(S * 0.16f, S * 0.46f));
+            p.LineTo(new Vector2(S * 0.84f, S * 0.46f));
+            p.LineTo(new Vector2(S * 0.84f, S * 0.92f));
+            p.LineTo(new Vector2(S * 0.16f, S * 0.92f));
+            p.ClosePath();
+            p.fillColor = UiTheme.Success; p.Fill();
+            p.lineWidth = line; p.strokeColor = UiTheme.Ink; p.Stroke();
+            // keyhole
+            p.BeginPath();
+            p.Arc(new Vector2(S * 0.5f, S * 0.64f), S * 0.07f, 0f, 360f);
+            p.ClosePath();
+            p.fillColor = UiTheme.Ink; p.Fill();
+            p.BeginPath();
+            p.MoveTo(new Vector2(S * 0.5f, S * 0.66f));
+            p.LineTo(new Vector2(S * 0.5f, S * 0.8f));
+            p.lineWidth = line; p.Stroke();
+        };
+        parent?.Add(art);
+        return art;
+    }
+
     /// <summary>A pill with an ink border (a tag such as "READY").</summary>
     public static VisualElement Pill(VisualElement parent, string text, Color fill, Color textColor, int size = 24)
     {

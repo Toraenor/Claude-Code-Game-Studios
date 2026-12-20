@@ -168,6 +168,15 @@ public class CityBuilder : MonoBehaviour, IRoadSurface, IDriveWorld
         }
     }
 
+    /// <summary>
+    /// Plays the city with these values instead of the prefab's (story 019, called by <see cref="ShiftLoader"/> before
+    /// Awake). Null keeps the prefab's. The map comes from the values' seed, so the same seed draws the same map.
+    /// </summary>
+    public void UseShift(CityTuning tuning)
+    {
+        if (tuning != null) _tuning = tuning;
+    }
+
     private void Awake()
     {
         bool missing = _tuning == null || _routeTuning == null || _crash == null || _truck == null || _potholePrefab == null || _speedBumpPrefab == null

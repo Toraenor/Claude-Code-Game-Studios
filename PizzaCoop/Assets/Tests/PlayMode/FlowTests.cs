@@ -19,6 +19,8 @@ public class FlowTests : InputTestFixture
         _kb = InputSystem.AddDevice<Keyboard>();
         PlayerPrefs.DeleteKey("pr.seenHowTo");
         Time.timeScale = 1f;
+        SavedProgress.Use(new MemoryProgressFile());   // story 019: the city select reads the save; never the player's
+        ShiftChoice.Clear();
     }
 
     public override void TearDown()
@@ -26,6 +28,8 @@ public class FlowTests : InputTestFixture
         Time.timeScale = 1f;
         AudioListener.pause = false;
         PlayerPrefs.DeleteKey("pr.seenHowTo");
+        SavedProgress.Use(null);
+        ShiftChoice.Clear();
         base.TearDown();
     }
 
@@ -64,7 +68,10 @@ public class FlowTests : InputTestFixture
         Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name, "How to Play opens before the lobby");
         yield return Tap(_kb.enterKey);            // NEXT -> card 2
         yield return Tap(_kb.enterKey);            // NEXT -> card 3
-        yield return Tap(_kb.enterKey);            // DONE -> game
+        yield return Tap(_kb.enterKey);            // DONE -> city select (story 019)
+        Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name, "the city select opens before the lobby");
+        Assert.IsTrue(Object.FindFirstObjectByType<CitySelectScreen>().IsOpen);
+        yield return Tap(_kb.enterKey);            // the first shift -> game
         yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Game", 10f, "the Game scene");
         Assert.IsTrue(GameSettings.SeenHowTo, "How to Play is shown once");
     }
@@ -74,7 +81,9 @@ public class FlowTests : InputTestFixture
     {
         GameSettings.SeenHowTo = true;
         yield return LoadScene("MainMenu");
-        yield return Tap(_kb.enterKey);
+        yield return Tap(_kb.enterKey);            // PLAY -> city select (story 019)
+        Assert.IsTrue(Object.FindFirstObjectByType<CitySelectScreen>().IsOpen, "Play opens the city select");
+        yield return Tap(_kb.enterKey);            // the first shift
         yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Game", 10f, "the Game scene");
     }
 

@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 /// <summary>
 /// The main menu (design/ux/alpha-player-flow.md sections 2.2-2.4 and 5): title lockup, Play / How to Play / Settings /
 /// Quit, the three How to Play cards (shown automatically the first time Play is chosen) and the settings screen.
-/// Play loads the game scene, which opens on the join screen. Built in code with UI Toolkit; navigation comes from
+/// Play opens the city select (story 019, its own prefab in the scene), whose shift loads the game scene on the join screen.
+/// Settings has Reset progress, with a confirmation. Built in code with UI Toolkit; navigation comes from
 /// <see cref="MenuInput"/>. Lives on the MainMenu prefab.
 /// </summary>
 [RequireComponent(typeof(UIDocument))]
@@ -17,10 +18,14 @@ public class MainMenuScreen : MonoBehaviour
     [SerializeField] private string _title1 = "PIZZA";
     [SerializeField] private string _title2 = "RUSH";
     [SerializeField] private string _tagline = "Drive. Cook. Deliver.";
+    [Tooltip("Scene link: the city select opened by Play (Assets/Prefabs/CitySelect.prefab).")]
+    [SerializeField] private CitySelectScreen _citySelect;
+    [SerializeField] private string _resetQuestion = "Reset progress? Every star and record is lost. Settings stay.";
+    [SerializeField] private string _resetYes = "RESET";
 
     private MenuInput _input;
-    private VisualElement _main, _how, _settings;
-    private UiNav _mainNav, _howNav, _settingsNav;
+    private VisualElement _main, _how, _settings, _confirm;
+    private UiNav _mainNav, _howNav, _settingsNav, _confirmNav;
     private int _card;
     private bool _firstRun;
     private VisualElement _cardFace;
@@ -48,11 +53,35 @@ public class MainMenuScreen : MonoBehaviour
         BuildMain(root);
         BuildHow(root);
         BuildSettings(root);
+        BuildConfirm(root);
         Show(_main, _mainNav);
         GameSettings.Changed += OnSettingsChanged;
+        if (_citySelect != null) _citySelect.Closed += OnCitiesClosed;
+        else Debug.LogError("MainMenuScreen: the city select is not linked. Build the menu scene with PizzaRush/Build Alpha; Play loads the first shift meanwhile.", this);
+        // The end screen's way back to the city select
+        if (ShiftChoice.OpenCitySelect)
+        {
+            ShiftChoice.OpenCitySelect = false;
+            OpenCities();
+        }
     }
 
-    private void OnDestroy() => GameSettings.Changed -= OnSettingsChanged;
+    private void OnDestroy()
+    {
+        GameSettings.Changed -= OnSettingsChanged;
+        if (_citySelect != null) _citySelect.Closed -= OnCitiesClosed;
+    }
+
+    private void OnCitiesClosed() => Show(_main, _mainNav);
+
+    // Play: the city select, whose shift loads the game
+    private void OpenCities()
+    {
+        if (_citySelect == null || !_citySelect.isActiveAndEnabled) { LoadGame(); return; }   // never an empty screen
+        foreach (VisualElement l in new[] { _main, _how, _settings, _confirm }) l.style.display = DisplayStyle.None;
+        _input.Nav = null;
+        _citySelect.Open();
+    }
 
     // Run-and-observe hook (ScreenshotOnArg --ui <name>): opens a screen so it can be photographed
     private void DebugShow(string screen)
@@ -61,18 +90,19 @@ public class MainMenuScreen : MonoBehaviour
         else if (screen == "how2") { OpenHow(false); SetCard(1); }
         else if (screen == "how3") { OpenHow(false); SetCard(2); }
         else if (screen == "settings") Show(_settings, _settingsNav);
+        else if (screen == "cities") OpenCities();
     }
 
     private void OnSettingsChanged()
     {
         // Reduce effects changes the focus look; refresh the visible rows
-        foreach (UiNav nav in new[] { _mainNav, _howNav, _settingsNav })
+        foreach (UiNav nav in new[] { _mainNav, _howNav, _settingsNav, _confirmNav })
             if (nav != null) foreach (UiItem item in nav.Items) item.Refresh();
     }
 
     private void Show(VisualElement layer, UiNav nav)
     {
-        foreach (VisualElement l in new[] { _main, _how, _settings }) l.style.display = l == layer ? DisplayStyle.Flex : DisplayStyle.None;
+        foreach (VisualElement l in new[] { _main, _how, _settings, _confirm }) l.style.display = l == layer ? DisplayStyle.Flex : DisplayStyle.None;
         _input.Nav = nav;
         if (!GameSettings.ReduceEffects) PopIn(layer);
     }
@@ -132,7 +162,7 @@ public class MainMenuScreen : MonoBehaviour
     private void OnPlay()
     {
         if (!GameSettings.SeenHowTo) OpenHow(true);
-        else LoadGame();
+        else OpenCities();
     }
 
     private void LoadGame() => SceneManager.LoadScene(_gameScene);
@@ -196,7 +226,7 @@ public class MainMenuScreen : MonoBehaviour
     private void FinishHow()
     {
         GameSettings.SeenHowTo = true;
-        if (_firstRun) LoadGame(); else CloseHow();
+        if (_firstRun) OpenCities(); else CloseHow();
     }
 
     private void CloseHow()
@@ -265,6 +295,29 @@ public class MainMenuScreen : MonoBehaviour
         _settings.style.alignItems = Align.Center;
         _settings.style.justifyContent = Justify.Center;
         _settingsNav = new UiNav();
-        SettingsPanel.Build(_settings, _settingsNav, () => Show(_main, _mainNav));
+        SettingsPanel.Build(_settings, _settingsNav, () => Show(_main, _mainNav), () => { Show(_confirm, _confirmNav); _confirmNav.SetIndex(0, false); });
+    }
+
+    // Reset progress asks first; Cancel is the default
+    private void BuildConfirm(VisualElement root)
+    {
+        _confirm = UiTheme.Layer(root, UiTheme.Scrim);
+        _confirm.style.alignItems = Align.Center;
+        _confirm.style.justifyContent = Justify.Center;
+        _confirmNav = new UiNav();
+        VisualElement face = UiTheme.MakePanel(_confirm, out VisualElement holder, 860f);
+        face.style.alignItems = Align.Center;
+        Label question = UiTheme.Text(face, _resetQuestion, UiTheme.BodySize + 4, UiTheme.Ink, true, TextAnchor.MiddleCenter);
+        question.style.whiteSpace = WhiteSpace.Normal;
+        question.style.marginBottom = 28f * UiTheme.Scale;
+        _confirmNav.AddButton(face, "CANCEL", () => Show(_settings, _settingsNav), true, 420f);
+        UiItem yes = _confirmNav.AddButton(face, _resetYes, () =>
+        {
+            SavedProgress.Reset();
+            Show(_settings, _settingsNav);
+        }, false, 420f);
+        yes.Label.name = "confirm-yes";
+        _confirmNav.Back = () => Show(_settings, _settingsNav);
+        _confirmNav.FocusFirst();
     }
 }

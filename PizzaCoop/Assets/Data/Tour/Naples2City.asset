@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24eeaa5dabeddd84eb49b0d730e2c5af, type: 3}
+  m_Name: Naples2City
+  m_EditorClassIdentifier: Assembly-CSharp::CityTuning
+  seed: 7
+  blocksX: 4
+  blocksZ: 4
+  blockSize: 105
+  streetWidth: 16
+  sidewalkWidth: 4
+  sidewalkSlowdown: 1
+  parkSlowdown: 1
+  parkChance: 0.2
+  lotsPerSide: 2
+  buildingHeightMin: 12
+  buildingHeightMax: 40
+  boundaryWallHeight: 4
+  boundaryWallThickness: 2
+  treeSpacing: 15
+  treeTrunkHalfSize: 0.25
+  furnitureSpacing: 26
+  furnitureHalfSize: 0.1
+  hydrantHalfSize: 0.3
+  furnitureInset: 0.8
+  stormDrainSpacing: 48
+  stormDrainJitter: 8
+  stormDrainEdgeInset: 0.55
+  stormDrainCrossingClear: 12
+  stormDrainFurnitureClear: 3
+  stormDrainHazardClear: 3.5
+  stormDrainSeedOffset: 51251
+  bushSpacing: 16
+  bushChance: 0.6
+  bushInset: 1
+  parkBushInset: 1.3
+  hayBalesPerPark: 3
+  decorPathClear: 4
+  decorFurnitureClear: 2.5
+  decorTreeClear: 3
+  decorSeedOffset: 90211
+  alleyBlocks: 2
+  alleyWidth: 8
+  alleyHazards: 3
+  parkPathBlocks: 1
+  parkPathWidth: 7
+  jumpBlocks: 1
+  canalWidth: 9
+  hazardChance: 0.7
+  hazardCrossingClear: 14
+  hazardStartClear: 45
+  speedBumpWeight: 1
+  oilWeight: 1
+  potholeWeight: 2
+  coneWeight: 2
+  hazardScatter: 2
+  loopCount: 10
+  carsPerLoop: 3
+  loopSpeedMin: 8
+  loopSpeedMax: 14
+  laneOffset: 4
+  turnWaypoints: 6
+  vanChance: 0.3
+  tractorChance: 0.1
+  wallCrashSpeed: 1.5
+  layerHeight: 0.03
+  dashPeriod: 9
+  dashLength: 4
+  dashWidth: 0.18

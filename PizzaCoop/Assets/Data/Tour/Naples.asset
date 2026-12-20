@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43a9197ad20b95143b8c1c5416b00330, type: 3}
+  m_Name: Naples
+  m_EditorClassIdentifier: PizzaRush.Game::CityDefinition
+  id: naples
+  displayName: Naples
+  pizzaName: Margherita
+  shifts:
+  - {fileID: 11400000, guid: ecfe50d089fdc9443bc4c829d944abc9, type: 2}
+  - {fileID: 11400000, guid: d5c14473e9f7ab24e8ed869c98a14b0f, type: 2}
+  - {fileID: 11400000, guid: 192c7a6d3e5db8a4b9bfb699263cf3ff, type: 2}
+  starsToOpen: 0

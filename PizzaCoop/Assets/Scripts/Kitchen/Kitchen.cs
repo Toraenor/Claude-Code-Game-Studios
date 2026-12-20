@@ -150,6 +150,15 @@ public class Kitchen : MonoBehaviour
     /// <summary>Raised when the cook loses what they hold (<see cref="DropHeld"/>); the cook's character plays its "oops" (story 013).</summary>
     public event Action HeldDropped;
 
+    /// <summary>
+    /// Runs the kitchen with these values instead of the prefab's (story 019, called by <see cref="ShiftLoader"/> before
+    /// Awake): recipes, order seed, oven. Null keeps the prefab's.
+    /// </summary>
+    public void UseShift(KitchenTuning tuning)
+    {
+        if (tuning != null) _tuning = tuning;
+    }
+
     private void Awake()
     {
         _cook = GetComponentInChildren<CookController>();

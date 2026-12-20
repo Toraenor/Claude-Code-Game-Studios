@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Builds the alpha's flow pieces: the AudioDirector, RunAudio, PauseMenu, MainMenu and MenuBackdrop prefabs, the
+/// Builds the alpha's flow pieces: the AudioDirector, RunAudio, PauseMenu, MainMenu, CitySelect (story 019) and MenuBackdrop prefabs, the
 /// MainMenu scene, and the small migrations of existing prefabs (EndScreen and JoinScreen get their Menu-map actions,
 /// GameTruck gets its engine sound). Menu: PizzaRush/Build Alpha; batch: -executeMethod AlphaBuilder.BuildAll.
 /// Prefabs are created only when missing (the user's edits stay); the migrations only add what is absent.
@@ -78,6 +78,24 @@ public static class AlphaBuilder
             go.AddComponent<MainMenuScreen>();
             WireMenuInput(go.GetComponent<MenuInput>());
             Save(go, "MainMenu");
+        }
+        if (!Exists("CitySelect"))
+        {
+            // Story 019: the city select between Play and the lobby
+            TourDefinition tour = TourBuilder.EnsureTour();
+            GameObject go = new GameObject("CitySelect");
+            UIDocument doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = menuPanel; doc.sortingOrder = 6;
+            go.AddComponent<MenuInput>();
+            CitySelectScreen screen = go.AddComponent<CitySelectScreen>();
+            WireMenuInput(go.GetComponent<MenuInput>());
+            DrivingTestSceneBuilder.SetReference(screen, "_tour", tour);
+            if (tour == null || menuPanel == null || new SerializedObject(go.GetComponent<MenuInput>()).FindProperty("_navigate").objectReferenceValue == null)
+            {
+                Object.DestroyImmediate(go);
+                Debug.LogError("AlphaBuilder: the CitySelect prefab needs the tour, the menu panel settings and the Menu-map actions; not created.");
+            }
+            else Save(go, "CitySelect");
         }
         if (!Exists("MenuBackdrop")) BuildBackdrop();
         MigrateEndScreen(menuPanel);
@@ -226,6 +244,8 @@ public static class AlphaBuilder
         DrivingTestSceneBuilder.Instantiate(PrefabFolder + "AudioDirector.prefab", scene);
         GameObject runAudio = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "RunAudio.prefab", scene);
         GameObject menu = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "MainMenu.prefab", scene);
+        GameObject cities = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "CitySelect.prefab", scene);
+        DrivingTestSceneBuilder.SetReference(menu.GetComponent<MainMenuScreen>(), "_citySelect", cities.GetComponent<CitySelectScreen>());
 
         AtmospherePreset preset = AssetDatabase.LoadAssetAtPath<AtmospherePreset>("Assets/Data/Atmosphere/Menu.asset");
         DrivingTestSceneBuilder.SetReference(atmosphere.GetComponent<Atmosphere>(), "_preset", preset);
@@ -233,9 +253,11 @@ public static class AlphaBuilder
         audio.FindProperty("_bed").enumValueIndex = (int)RunAudio.Bed.Menu;
         audio.ApplyModifiedPropertiesWithoutUndo();
 
-        if (preset == null || !backdrop.GetComponentInChildren<MenuCameraOrbit>() || menu.GetComponent<MainMenuScreen>() == null)
+        if (preset == null || !backdrop.GetComponentInChildren<MenuCameraOrbit>() || menu.GetComponent<MainMenuScreen>() == null
+            || new SerializedObject(menu.GetComponent<MainMenuScreen>()).FindProperty("_citySelect").objectReferenceValue == null
+            || new SerializedObject(cities.GetComponent<CitySelectScreen>()).FindProperty("_tour").objectReferenceValue == null)
         {
-            Debug.LogError("AlphaBuilder: the menu scene is missing its Menu atmosphere preset, backdrop camera or menu; scene not saved.");
+            Debug.LogError("AlphaBuilder: the menu scene is missing its Menu atmosphere preset, backdrop camera, menu or city select (with its tour); scene not saved.");
             return;
         }
         EditorSceneManager.SaveScene(scene, MenuScenePath);

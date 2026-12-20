@@ -57,7 +57,7 @@ public static class GameSceneBuilder
 
         NameLayers(tuning);
         bool ok = CreateCookCamera(tuning) && CreateShell(tuning) && CreateGameTruck(tuning) && CreateSplitHud() && CreateSplitBoard()
-            && CreateSwayGauge() && CreateEndScreen() && CreateJoinScreen() && CreateGameRun() && CreateSplitScreenSetup();
+            && CreateSwayGauge() && CreateEndScreen() && CreateJoinScreen() && CreateGameRun() && CreateSplitScreenSetup() && CreateShiftLoader();
         AssetDatabase.SaveAssets();
         return ok;
     }
@@ -92,6 +92,7 @@ public static class GameSceneBuilder
         DrivingTestSceneBuilder.Instantiate(PrefabFolder + "AudioDirector.prefab", scene);
         GameObject runAudio = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "RunAudio.prefab", scene);
         GameObject pause = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "PauseMenu.prefab", scene);
+        GameObject loader = DrivingTestSceneBuilder.Instantiate(PrefabFolder + "ShiftLoader.prefab", scene);
         CityTuning cityTuning = AssetDatabase.LoadAssetAtPath<CityTuning>(CityTuningPath);
         RouteTuning routeTuning = AssetDatabase.LoadAssetAtPath<RouteTuning>(RouteTuningPath);
         TruckTuning truckTuning = AssetDatabase.LoadAssetAtPath<TruckTuning>(TruckTuningPath);
@@ -110,6 +111,7 @@ public static class GameSceneBuilder
         CookPrompt cookPrompt = prompt.GetComponent<CookPrompt>();
         GameRun gameRunComponent = gameRun.GetComponent<GameRun>();
         SplitScreenSetup splitSetup = split.GetComponent<SplitScreenSetup>();
+        ShiftLoader shiftLoader = loader.GetComponent<ShiftLoader>();
 
         DrivingTestSceneBuilder.SetReference(builder, "_truck", controller);
         DrivingTestSceneBuilder.SetReference(controller, "_roadSource", builder);
@@ -128,6 +130,10 @@ public static class GameSceneBuilder
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_run", run);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_kitchen", kitchen);
         DrivingTestSceneBuilder.SetReference(gameRunComponent, "_endScreen", endScreen.GetComponent<EndScreen>());
+        DrivingTestSceneBuilder.SetReference(gameRunComponent, "_shift", shiftLoader);
+        DrivingTestSceneBuilder.SetReference(shiftLoader, "_city", builder);
+        DrivingTestSceneBuilder.SetReference(shiftLoader, "_delivery", run);
+        DrivingTestSceneBuilder.SetReference(shiftLoader, "_kitchen", kitchen);
         DrivingTestSceneBuilder.SetReference(runAudio.GetComponent<RunAudio>(), "_kitchen", kitchen);
         DrivingTestSceneBuilder.SetReference(runAudio.GetComponent<RunAudio>(), "_delivery", run);
         DrivingTestSceneBuilder.SetReference(pause.GetComponent<PauseMenu>(), "_run", gameRunComponent);
@@ -150,7 +156,8 @@ public static class GameSceneBuilder
             || !Linked(gameRunComponent, "_kitchen") || !Linked(gameRunComponent, "_endScreen") || !Linked(swayGauge, "_physics")
             || !Linked(pause.GetComponent<PauseMenu>(), "_run") || !Linked(runAudio.GetComponent<RunAudio>(), "_kitchen")
             || !Linked(splitSetup, "_cookCamera") || !Linked(splitSetup, "_driverCamera") || !Linked(splitSetup, "_tuning")
-            || !ListLinked(splitSetup, "_cookDocuments") || !ListLinked(splitSetup, "_driverDocuments"))
+            || !ListLinked(splitSetup, "_cookDocuments") || !ListLinked(splitSetup, "_driverDocuments")
+            || !Linked(gameRunComponent, "_shift") || !Linked(shiftLoader, "_tour") || !Linked(shiftLoader, "_city") || !Linked(shiftLoader, "_delivery") || !Linked(shiftLoader, "_kitchen"))
         {
             Debug.LogError("GameSceneBuilder: a scene link is missing (city truck, truck road, camera truck, delivery run, HUD run or camera, board or prompt kitchen, cook camera, game run, sway gauge or split-screen links); scene not saved.");
             return;
@@ -314,6 +321,17 @@ public static class GameSceneBuilder
         DrivingTestSceneBuilder.SetReference(run, "_cookMapAction", Action("Cook", "Move"));
         // _join, _truck, _cook and _run are scene links, set on the instance by the scene
         return Save(root, "GameRun", run, null, "_tuning", "_driverMapAction", "_cookMapAction");
+    }
+
+    // Story 019: builds the scene from the picked shift; the city, run and kitchen are scene links
+    private static bool CreateShiftLoader()
+    {
+        if (Exists("ShiftLoader")) return true;
+        TourDefinition tour = TourBuilder.EnsureTour();
+        GameObject root = new GameObject("ShiftLoader");
+        ShiftLoader loader = root.AddComponent<ShiftLoader>();
+        DrivingTestSceneBuilder.SetReference(loader, "_tour", tour);
+        return Save(root, "ShiftLoader", loader, null, "_tour");
     }
 
     private static bool CreateSplitScreenSetup()

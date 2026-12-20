@@ -100,7 +100,7 @@ public class MenuInput : MonoBehaviour
     private void Step(Vector2Int dir)
     {
         if (dir.y != 0) _nav.Move(-dir.y);   // up = previous row
-        else _nav.AdjustFocused(dir.x);
+        else _nav.Sideways(dir.x);   // a value row changes; on a grid of cards, the next card
     }
 
     private void Mouse()

@@ -33,6 +33,8 @@ public class GameRun : MonoBehaviour
     [SerializeField] private Kitchen _kitchen;
     [Tooltip("Scene link: shown when the run ends.")]
     [SerializeField] private EndScreen _endScreen;
+    [Tooltip("Scene link, optional (story 019): the shift's loader, which saves a delivery shift's result. Empty: nothing is saved.")]
+    [SerializeField] private ShiftLoader _shift;
 
     private Phase _phase;
     private int _crashes, _dropped;
@@ -112,7 +114,9 @@ public class GameRun : MonoBehaviour
             Score = delivery != null ? delivery.Score : 0,
             StarPoints = delivery != null ? delivery.Tuning.starPoints : null,
         };
-        _endScreen.Show(stats);
+        // Story 019: the result is saved as soon as the shift ends
+        ShiftEnd shiftEnd = delivery != null && _shift != null && _shift.Shift != null ? _shift.Record(delivery.Stars, delivery.Delivered) : null;
+        _endScreen.Show(stats, shiftEnd);
     }
 
     private void OnDestroy()

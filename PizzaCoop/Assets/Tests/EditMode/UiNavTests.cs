@@ -91,4 +91,57 @@ public class UiNavTests
 
     [Test]
     public void Hit_ReturnsMinusOneOutsideEveryRow() => Assert.AreEqual(-1, _nav.Hit(new UnityEngine.Vector2(-5000f, -5000f)));
+
+    // ---- Grid of cards (story 019) ----
+
+    private static UiNav Grid(VisualElement root, params int[] columns)
+    {
+        UiNav nav = new UiNav();
+        foreach (int c in columns) nav.AddButton(root, "x", () => { }).Column = c;
+        return nav;
+    }
+
+    [Test]
+    public void OnAGrid_UpDownStayInTheColumn()
+    {
+        UiNav nav = Grid(new VisualElement(), 0, 0, 0, 1, 1);
+        nav.SetIndex(2, false);
+        nav.Move(1);
+        Assert.AreEqual(0, nav.Index, "wraps inside column 0");
+        nav.SetIndex(3, false);
+        nav.Move(1);
+        Assert.AreEqual(4, nav.Index);
+    }
+
+    [Test]
+    public void OnAGrid_SidewaysGoesToTheNearestRowOfTheNextColumn()
+    {
+        UiNav nav = Grid(new VisualElement(), 0, 0, 0, 1, 1);
+        nav.SetIndex(2, false);
+        Assert.IsTrue(nav.Sideways(1));
+        Assert.AreEqual(4, nav.Index, "row 3 of column 0 lands on the last row of column 1");
+        Assert.IsTrue(nav.Sideways(-1));
+        Assert.AreEqual(1, nav.Index, "row 2 of column 1 comes back to row 2");
+        Assert.IsFalse(nav.Sideways(-1), "nothing further left");
+    }
+
+    [Test]
+    public void OnAGrid_SidewaysSkipsAColumnWithNothingOpen()
+    {
+        UiNav nav = Grid(new VisualElement(), 0, 1, 2);
+        nav.Items[1].SetEnabled(false);
+        nav.SetIndex(0, false);
+        nav.Sideways(1);
+        Assert.AreEqual(2, nav.Index);
+    }
+
+    [Test]
+    public void Sideways_OnAValueRow_ChangesItsValue()
+    {
+        _nav.AddSlider(_root, "Volume", () => _volume, v => _volume = v);
+        _nav.SetIndex(3, false);
+        _nav.Sideways(1);
+        Assert.AreEqual(0.6f, _volume, 0.001f);
+        Assert.AreEqual(3, _nav.Index);
+    }
 }

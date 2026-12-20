@@ -10,7 +10,8 @@ using UnityEngine.UIElements;
 public static class SettingsPanel
 {
     /// <summary>Builds the panel inside <paramref name="parent"/> (centred) and fills <paramref name="nav"/> with its rows.</summary>
-    public static VisualElement Build(VisualElement parent, UiNav nav, Action onBack)
+    /// <param name="onResetProgress">When set, a RESET PROGRESS row is added (story 019); it should ask for a confirmation.</param>
+    public static VisualElement Build(VisualElement parent, UiNav nav, Action onBack, Action onResetProgress = null)
     {
         VisualElement face = UiTheme.MakePanel(parent, out VisualElement holder, 900f);
         holder.style.alignSelf = Align.Center;
@@ -25,6 +26,7 @@ public static class SettingsPanel
         nav.AddToggle(face, "Reduce effects", () => GameSettings.ReduceEffects, v => GameSettings.ReduceEffects = v);
         if (Application.platform != RuntimePlatform.WebGLPlayer)
             nav.AddToggle(face, "Fullscreen", () => GameSettings.Fullscreen, v => GameSettings.Fullscreen = v);
+        if (onResetProgress != null) nav.AddButton(face, "RESET PROGRESS", onResetProgress, false, 520f);
         UiItem back = nav.AddButton(face, "BACK", onBack, true, 420f);
         Label hint = UiTheme.Text(face, "Reduce effects turns off screen shake, hit-stop and bouncing menus.", UiTheme.SmallSize, UiTheme.DisabledText, false, TextAnchor.MiddleCenter);
         hint.style.marginTop = 4f * UiTheme.Scale;

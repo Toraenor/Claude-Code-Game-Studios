@@ -175,6 +175,17 @@ public class DeliveryRun : DriveRun
         set { if (_city != null) _city.TrafficPaused = value; }
     }
 
+    /// <summary>
+    /// Runs the shift with these values instead of the prefab's (story 019, called by <see cref="ShiftLoader"/> before
+    /// Awake): its length, star numbers, customer seed, points, cooling and gang. Null keeps the prefab's.
+    /// </summary>
+    public void UseShift(DeliveryTuning tuning)
+    {
+        if (tuning == null) return;
+        if (_prepared) Debug.LogWarning("DeliveryRun: the shift's values came after the run was prepared; they are ignored.", this);
+        else _tuning = tuning;
+    }
+
     private void Awake()
     {
         Prepare();

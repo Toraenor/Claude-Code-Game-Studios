@@ -34,7 +34,7 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 016 | Steam friends on the main menu: invite a friend into your party | Integration + UI | Blocked (needs 015) | N/A (minimal) |
 | 017 | Brainstorm: how the game grows into a complete game | Design | Ready | N/A (minimal) |
 | 018 | Timed shift, customers who wait, stars by points | Logic + Integration + UI | Complete | N/A (minimal) |
-| 019 | Level data, city select and saved stars | Logic + Integration + UI | Ready (build after 018) | N/A (minimal) |
+| 019 | Level data, city select and saved stars | Logic + Integration + UI | Complete | N/A (minimal) |
 | 020 | Multi-step recipes and swappable machines | Logic + Integration | Ready | N/A (minimal) |
 | 021 | New York kitchen: the pizza burger | Logic + Visual/Feel | Draft | N/A (minimal) |
 | 022 | New York look and roads | Visual/Feel + Integration | Draft | N/A (minimal) |
@@ -52,5 +52,6 @@ for a later slice; features 6 and 8 are marked built in the prototype.
 | 034 | Keep the truck moving (hot pizzas, rival gang) | Logic + Integration + Visual/Feel | Complete | N/A (minimal) |
 | 035 | The cook throws things at chasers | Logic + Integration + Visual/Feel | Draft | N/A (minimal) |
 | 036 | Police | Logic + Integration + Visual/Feel | Draft | N/A (minimal) |
+| 037 | Save slots | Logic + Integration + UI | Ready | N/A (minimal) |
 
 **Ready** can be built as written. **Draft** records the idea: its open questions are answered with the person first. Build order and sizes: `design/expansion/expansion-directions.md`.

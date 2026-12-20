@@ -18,6 +18,8 @@ public class UiItem
     public Action Activate;
     public Action<int> Adjust;
     public bool Enabled = true;
+    /// <summary>The column of a grid of cards the row sits in (0 for a plain list). Up/down stay in it; left/right cross columns.</summary>
+    public int Column;
 
     internal VisualElement Face, Shadow, Ring, Pointer, Fill;
     internal Label Label, Value;
@@ -218,16 +220,51 @@ public class UiNav
     /// <summary>Removes the focus look from every row.</summary>
     public void Blur() { if (Focused != null) Focused.SetFocused(false); _index = -1; }
 
-    /// <summary>Up/down move the focus (wraps over disabled rows).</summary>
+    /// <summary>Up/down move the focus within the focused row's column (wraps over disabled rows).</summary>
     public void Move(int dir)
     {
         if (_items.Count == 0) return;
+        int column = Focused != null ? Focused.Column : _items[0].Column;
         int i = _index < 0 ? (dir > 0 ? -1 : 0) : _index;
         for (int n = 0; n < _items.Count; n++)
         {
             i = (i + dir + _items.Count) % _items.Count;
-            if (_items[i].Enabled) { SetIndex(i); return; }
+            if (_items[i].Enabled && _items[i].Column == column) { SetIndex(i); return; }
         }
+    }
+
+    /// <summary>
+    /// Left/right: changes the focused row's value when it has one (slider, toggle, choice); otherwise moves to the
+    /// nearest column that way, onto its enabled row nearest the same height. Returns false when nothing moved or changed.
+    /// </summary>
+    public bool Sideways(int dir)
+    {
+        UiItem it = Focused;
+        if (it != null && it.Enabled && it.Adjust != null)
+        {
+            AdjustFocused(dir);
+            return true;
+        }
+        if (it == null || dir == 0) return false;
+        int from = it.Column, row = RowOf(_index), best = -1, bestColumn = 0, bestRow = 0;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            UiItem other = _items[i];
+            if (!other.Enabled || (other.Column - from) * dir <= 0) continue;
+            int columnGap = System.Math.Abs(other.Column - from), rowGap = System.Math.Abs(RowOf(i) - row);
+            if (best < 0 || columnGap < bestColumn || (columnGap == bestColumn && rowGap < bestRow)) { best = i; bestColumn = columnGap; bestRow = rowGap; }
+        }
+        if (best < 0) return false;
+        SetIndex(best);
+        return true;
+    }
+
+    // Position of a row in its own column
+    private int RowOf(int index)
+    {
+        int row = 0;
+        for (int i = 0; i < index; i++) if (_items[i].Column == _items[index].Column) row++;
+        return row;
     }
 
     /// <summary>Left/right on the focused row: changes sliders, toggles and choices.</summary>

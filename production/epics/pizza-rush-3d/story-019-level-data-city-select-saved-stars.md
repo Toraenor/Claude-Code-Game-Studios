@@ -1,12 +1,12 @@
 # Story 019: Level data, city select and saved stars
 
 > **Epic**: Pizza Rush 3D
-> **Status**: Ready (build after 018)
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic + Integration + UI
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-15
+> **Last Updated**: 2026-12-20
 
 ## Context
 
@@ -73,12 +73,14 @@
 
 ## Files
 
-*Expected, to confirm while building:*
-- PizzaCoop/Assets/Scripts/Tour/ (new: ShiftDefinition, CityDefinition, TourDefinition, ShiftLoader, Progress, save file)
-- PizzaCoop/Assets/Scripts/Menu/CitySelectScreen.cs (new), MainMenuScreen.cs, SettingsPanel.cs, UiNav.cs
-- PizzaCoop/Assets/Scripts/UI/EndScreen.cs; City/CityBuilder.cs, City/DeliveryRun.cs, Kitchen/Kitchen.cs (accept their values)
-- PizzaCoop/Assets/Data/Tour/ (new assets), PizzaCoop/Assets/Prefabs/CitySelect.prefab (new)
-- PizzaCoop/Assets/Tests/EditMode/ProgressTests.cs, TourDataTests.cs (new); PlayMode/FlowTests.cs
+- PizzaCoop/Assets/Scripts/Tour/ (new): CityDefinition.cs, ProgressFile.cs, ShiftChoice.cs, ShiftDefinition.cs, ShiftLoader.cs, TourDefinition.cs, TourProgress.cs, TourRules.cs
+- PizzaCoop/Assets/Scripts/Menu/CitySelectScreen.cs (new); MainMenuScreen.cs, MenuInput.cs, SettingsPanel.cs, UiNav.cs, UiParts.cs
+- PizzaCoop/Assets/Scripts/UI/EndScreen.cs; City/CityBuilder.cs, City/DeliveryRun.cs, Kitchen/Kitchen.cs, Players/GameRun.cs
+- PizzaCoop/Assets/Editor/TourBuilder.cs (new); AlphaBuilder.cs, GameSceneBuilder.cs
+- PizzaCoop/Assets/Data/Tour/ (new, built by TourBuilder): Tour, Naples, Naples1-3, Naples2City, Naples3City, Naples2Delivery, Naples3Delivery
+- PizzaCoop/Assets/Prefabs/CitySelect.prefab, ShiftLoader.prefab (new); Scenes/Game.unity, Scenes/MainMenu.unity (rebuilt)
+- PizzaCoop/Assets/Tests/EditMode/ProgressTests.cs, TourDataTests.cs (new); UiNavTests.cs
+- PizzaCoop/Assets/Tests/PlayMode/TourFlowTests.cs (new); FlowTests.cs, RunFixture.cs
 - design/ux/alpha-player-flow.md
 
 ## QA Test Cases
@@ -105,3 +107,17 @@
 - 3 shifts in Naples for now; the final number per city is open and costs no code to change · 2026-12-15
 - One game scene for every city, filled from data · 2026-12-15
 - The current map becomes Naples as it is · 2026-12-15
+- Naples shifts: 1 = today's game; 2 = more hazards and traffic, seed 23, stars 300/450/600; 3 = hazards 0.8, 4 alley hazards, stars 350/525/700, seed 37. Shift 3's "both" is traffic plus hazards, not the rival gang (`Data/Tour/`) · kept 2026-12-20
+- Shifts 2 and 3 use copies of the base tuning, so later edits to the base do not reach them (`Editor/TourBuilder.cs`) · kept 2026-12-20
+- Save is `progress.json` in the data folder (an `Editor` subfolder in the editor); a damaged file is kept as `progress.broken-<date>.json` (`Scripts/Tour/ProgressFile.cs`) · kept 2026-12-20
+- NEW BEST! on more stars, "most yet!" on more deliveries, and NEW SHIFT / NEW CITY OPEN pills (`Scripts/UI/EndScreen.cs`) · kept 2026-12-20
+- After a city's last shift, NEXT SHIFT goes to the next city's first shift; end-screen buttons are NEXT SHIFT / RETRY / CHANGE SEATS / CITIES · kept 2026-12-20
+- City select: title "PICK A SHIFT", locks read "Get 1 star in ... to open", no BACK button (Esc, B or right click), default focus on the shift picked last (`Scripts/Menu/CitySelectScreen.cs`) · kept 2026-12-20
+- Reset progress only in the main-menu settings, CANCEL as the default (`Scripts/Menu/SettingsPanel.cs`) · kept 2026-12-20
+
+## Completion Notes
+**Completed**: 2026-12-20
+**Criteria**: 12/12 passing (none deferred)
+**Deviations**: Advisory: a shift's length, star numbers and seeds are read through its linked delivery, kitchen and city assets, not fields on the shift. Accepted by the user.
+**Test Evidence**: edit-mode 129/129, play-mode 45 passed with 4 screenshot tests skipped; pictures in `production/qa/evidence/story-019-level-data-city-select-saved-stars/` (01 to 04); restart check passed by the user.
+**Reviewed by**: self, no independent review (unity-specialist engine check done in /dev-story)

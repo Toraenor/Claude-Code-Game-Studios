@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97ac9ea041a10ad4c8fc8c68d4e08a5e, type: 3}
+  m_Name: Naples2Delivery
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryTuning
+  shiftSeconds: 300
+  starPoints: 2c010000c201000058020000i
+  patienceSeconds: 120
+  blinkSeconds: 20
+  customerColors:
+  - {r: 1, g: 0.25, b: 0.55, a: 1}
+  - {r: 0.12, g: 0.71, b: 0.66, a: 1}
+  - {r: 1, g: 0.54, b: 0.12, a: 1}
+  customerLetters: ABC
+  maxPoints: 100
+  minPoints: 40
+  pointStep: 5
+  lostOrderPoints: 30
+  hotSeconds: 20
+  coolingSeconds: 40
+  coldLoss: 0.5
+  coldShownAbove: 0.5
+  rivalsOn: 1
+  firstRivalSeconds: 10
+  rivalIntervalMin: 25
+  rivalIntervalMax: 35
+  rivalStartDistance: 260
+  rivalStartSlack: 0.25
+  rivalSpeed: 8
+  parkedSpeed: 1.5
+  parkedSeconds: 6
+  rammerStartDistance: 70
+  rammerSpeed: 15
+  rammerGiveUpDistance: 20
+  rivalSpawnClear: 60
+  rivalDriveOnMetres: 30
+  rivalVanishDistance: 90
+  rivalLeaveSeconds: 20
+  rivalColor: {r: 0.36, g: 0.16, b: 0.5, a: 1}
+  seed: 23
+  minLegDistance: 160
+  minCustomerGap: 80
+  endClearance: 25
+  zoneRadius: 10
+  slowSpeed: 8
